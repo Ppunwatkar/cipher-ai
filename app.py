@@ -1,13 +1,5 @@
 # ==========================================================
-# app.py (UPDATED - Phase 1 Tool Fusion)
-# Existing Chat + Login + History preserved
-# Added:
-# Hash Tool
-# Base64 Tool
-# Password Checker
-# JWT Decoder
-# WHOIS Lookup
-# DNS Lookup
+# app.py (FINAL STABLE VERSION)
 # ==========================================================
 
 from fastapi import FastAPI, Request
@@ -29,7 +21,6 @@ import jwt
 import whois
 import dns.resolver
 import re
-import json
 
 # ==========================================================
 # CONFIG
@@ -51,12 +42,18 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
 # ==========================================================
-# DB
+# SAFE DATABASE INIT (FIXED)
 # ==========================================================
 
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
-SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
+
+if DATABASE_URL:
+    engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+    SessionLocal = sessionmaker(bind=engine)
+else:
+    print("⚠️ DATABASE_URL not set — running without DB")
+    engine = None
+    SessionLocal = None
 
 # ==========================================================
 # TABLES
@@ -81,7 +78,8 @@ class Message(Base):
     role = Column(String(50))
     content = Column(Text)
 
-Base.metadata.create_all(bind=engine)
+if engine:
+    Base.metadata.create_all(bind=engine)
 
 # ==========================================================
 # AI CLIENTS
@@ -136,11 +134,7 @@ def ask_openrouter(prompt, model):
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="index.html",
-        context={}
-    )
+    return templates.TemplateResponse("index.html", {"request": request})
 
 # ==========================================================
 # AUTH
@@ -148,73 +142,55 @@ async def home(request: Request):
 
 @app.post("/signup")
 async def signup(request: Request):
-    try:
-        data = await request.json()
+    data = await request.json()
+    email = data["email"].strip().lower()
+    password = data["password"].strip()
 
-        email = data["email"].strip().lower()
-        password = data["password"].strip()
+    if not SessionLocal:
+        return {"ok": False, "msg": "Database not configured"}
 
-        db = SessionLocal()
+    db = SessionLocal()
 
-        old = db.query(User).filter(User.username == email).first()
-
-        if old:
-            db.close()
-            return {"ok":False,"msg":"User already exists"}
-
-        user = User(username=email,password=password)
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
-        request.session["user_id"] = user.id
-        request.session["email"] = user.username
-
+    if db.query(User).filter(User.username == email).first():
         db.close()
-        return {"ok":True}
+        return {"ok":False,"msg":"User exists"}
 
-    except Exception as e:
-        return {"ok":False,"msg":str(e)}
+    user = User(username=email, password=password)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    request.session["user_id"] = user.id
+    request.session["email"] = user.username
+
+    db.close()
+    return {"ok":True}
 
 @app.post("/login")
 async def login(request: Request):
-    try:
-        data = await request.json()
+    data = await request.json()
+    email = data["email"].strip().lower()
+    password = data["password"].strip()
 
-        email = data["email"].strip().lower()
-        password = data["password"].strip()
+    if not SessionLocal:
+        return {"ok": False, "msg": "Database not configured"}
 
-        db = SessionLocal()
+    db = SessionLocal()
 
-        user = db.query(User).filter(
-            User.username == email,
-            User.password == password
-        ).first()
+    user = db.query(User).filter(
+        User.username == email,
+        User.password == password
+    ).first()
 
-        db.close()
+    db.close()
 
-        if not user:
-            return {"ok":False,"msg":"Invalid credentials"}
+    if not user:
+        return {"ok":False,"msg":"Invalid login"}
 
-        request.session["user_id"] = user.id
-        request.session["email"] = user.username
+    request.session["user_id"] = user.id
+    request.session["email"] = user.username
 
-        return {"ok":True}
-
-    except Exception as e:
-        return {"ok":False,"msg":str(e)}
-
-@app.get("/me")
-async def me(request: Request):
-    uid = get_user_id(request)
-
-    if uid:
-        return {
-            "logged_in":True,
-            "email":request.session.get("email")
-        }
-
-    return {"logged_in":False}
+    return {"ok":True}
 
 @app.get("/logout")
 async def logout(request: Request):
@@ -228,118 +204,46 @@ async def logout(request: Request):
 @app.post("/chat")
 async def chat(request: Request):
 
-    try:
-        data = await request.json()
+    data = await request.json()
 
-        prompt = data["message"]
-        mode = data["mode"]
-        chat_id = data.get("chat_id")
+    prompt = data["message"]
+    mode = data["mode"]
+    chat_id = data.get("chat_id")
 
-        if not chat_id:
-            chat_id = "chat_" + str(uuid.uuid4())[:8]
-
-        uid = get_user_id(request)
-
-        if mode == "thinking":
-            answer = ask_openrouter(prompt, "openai/gpt-4o-mini")
-            label = "🧠 THINK • GPT"
-
-        elif mode == "code":
-            answer = ask_openrouter(prompt, "anthropic/claude-3-haiku")
-            label = "💻 CODE • CLAUDE"
-
-        else:
-            answer = ask_groq(prompt)
-            label = "⚡ FAST • GROQ"
-
-        if uid:
-            db = SessionLocal()
-
-            exists = db.query(Chat).filter(Chat.id == chat_id).first()
-
-            if not exists:
-                db.add(Chat(
-                    id=chat_id,
-                    title=prompt[:40],
-                    user_id=uid
-                ))
-
-            db.add(Message(chat_id=chat_id, role="user", content=prompt))
-            db.add(Message(chat_id=chat_id, role="assistant", content=answer))
-
-            db.commit()
-            db.close()
-
-        return {
-            "ok":True,
-            "chat_id":chat_id,
-            "label":label,
-            "response":answer
-        }
-
-    except Exception as e:
-        return {"ok":False,"msg":str(e)}
-
-# ==========================================================
-# HISTORY
-# ==========================================================
-
-@app.get("/history")
-async def history(request: Request):
+    if not chat_id:
+        chat_id = "chat_" + str(uuid.uuid4())[:8]
 
     uid = get_user_id(request)
 
-    if not uid:
-        return {"items":[]}
+    if mode == "thinking":
+        answer = ask_openrouter(prompt, "openai/gpt-4o-mini")
+        label = "🧠 THINK • GPT"
+    elif mode == "code":
+        answer = ask_openrouter(prompt, "anthropic/claude-3-haiku")
+        label = "💻 CODE • CLAUDE"
+    else:
+        answer = ask_groq(prompt)
+        label = "⚡ FAST • GROQ"
 
-    db = SessionLocal()
+    # SAVE IF DB EXISTS
+    if uid and SessionLocal:
+        db = SessionLocal()
 
-    chats = db.query(Chat).filter(Chat.user_id == uid).all()
+        if not db.query(Chat).filter(Chat.id == chat_id).first():
+            db.add(Chat(id=chat_id, title=prompt[:40], user_id=uid))
 
-    result = []
+        db.add(Message(chat_id=chat_id, role="user", content=prompt))
+        db.add(Message(chat_id=chat_id, role="assistant", content=answer))
 
-    for c in chats:
-        result.append({
-            "id":c.id,
-            "title":c.title
-        })
-
-    db.close()
-    return {"items":result}
-
-@app.get("/chat/{chat_id}")
-async def load_chat(chat_id: str, request: Request):
-
-    uid = get_user_id(request)
-
-    if not uid:
-        return {"items":[]}
-
-    db = SessionLocal()
-
-    owner = db.query(Chat).filter(
-        Chat.id == chat_id,
-        Chat.user_id == uid
-    ).first()
-
-    if not owner:
+        db.commit()
         db.close()
-        return {"items":[]}
 
-    msgs = db.query(Message).filter(
-        Message.chat_id == chat_id
-    ).all()
-
-    result = []
-
-    for m in msgs:
-        result.append({
-            "role":m.role,
-            "content":m.content
-        })
-
-    db.close()
-    return {"items":result}
+    return {
+        "ok":True,
+        "chat_id":chat_id,
+        "label":label,
+        "response":answer
+    }
 
 # ==========================================================
 # TOOLS
@@ -360,7 +264,6 @@ async def tool_hash(request: Request):
 @app.post("/tool/base64")
 async def tool_base64(request: Request):
     data = await request.json()
-
     text = data["text"]
     mode = data["mode"]
 
@@ -381,27 +284,12 @@ async def tool_password(request: Request):
     pwd = data["text"]
 
     score = 0
+    if len(pwd)>=8: score+=1
+    if re.search(r"[A-Z]",pwd): score+=1
+    if re.search(r"[0-9]",pwd): score+=1
+    if re.search(r"[^A-Za-z0-9]",pwd): score+=1
 
-    if len(pwd) >= 8: score += 1
-    if re.search(r"[A-Z]", pwd): score += 1
-    if re.search(r"[a-z]", pwd): score += 1
-    if re.search(r"[0-9]", pwd): score += 1
-    if re.search(r"[^A-Za-z0-9]", pwd): score += 1
-
-    levels = {
-        0:"Very Weak",
-        1:"Weak",
-        2:"Medium",
-        3:"Good",
-        4:"Strong",
-        5:"Very Strong"
-    }
-
-    return {
-        "ok":True,
-        "score":score,
-        "strength":levels[score]
-    }
+    return {"ok":True,"score":score}
 
 @app.post("/tool/jwt")
 async def tool_jwt(request: Request):
@@ -409,51 +297,29 @@ async def tool_jwt(request: Request):
     token = data["text"]
 
     try:
-        decoded = jwt.decode(
-            token,
-            options={"verify_signature":False}
-        )
-
+        decoded = jwt.decode(token, options={"verify_signature":False})
         return {"ok":True,"payload":decoded}
-
     except Exception as e:
         return {"ok":False,"msg":str(e)}
 
-@app.post("/tool/whois")
-async def tool_whois(request: Request):
+@app.post("/tool/headers")
+async def tool_headers(request: Request):
     data = await request.json()
-    domain = data["text"]
+    url = data["text"]
 
     try:
-        w = whois.whois(domain)
-
-        return {
-            "ok":True,
-            "domain":domain,
-            "registrar":str(w.registrar),
-            "creation_date":str(w.creation_date),
-            "expiration_date":str(w.expiration_date),
-            "name_servers":str(w.name_servers)
-        }
-
+        r = requests.get(url, timeout=10)
+        return {"ok":True,"headers":dict(r.headers),"status":r.status_code}
     except Exception as e:
         return {"ok":False,"msg":str(e)}
 
-@app.post("/tool/dns")
-async def tool_dns(request: Request):
+@app.post("/tool/logs")
+async def tool_logs(request: Request):
     data = await request.json()
+    logs = data["text"]
 
-    domain = data["text"]
-    rtype = data.get("rtype","A")
+    issues = []
+    if "error" in logs.lower(): issues.append("Errors detected")
+    if "fail" in logs.lower(): issues.append("Failures detected")
 
-    try:
-        answers = dns.resolver.resolve(domain, rtype)
-
-        result = []
-        for r in answers:
-            result.append(str(r))
-
-        return {"ok":True,"records":result}
-
-    except Exception as e:
-        return {"ok":False,"msg":str(e)}
+    return {"ok":True,"analysis":issues or ["No issues"]}
