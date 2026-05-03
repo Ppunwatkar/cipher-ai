@@ -1,162 +1,296 @@
+<!-- templates/index.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>CIPHER AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
 
 <style>
-body {
-    margin: 0;
-    font-family: Arial;
-    background: #020c2b;
-    color: white;
+*{box-sizing:border-box}
+html,body{
+margin:0;
+padding:0;
+height:100%;
+overflow:hidden;
+font-family:Consolas,monospace;
+color:#fff;
+background:linear-gradient(135deg,#020617,#07113b,#020617);
+}
+body{user-select:none}
+input,textarea,button,select{font-family:inherit}
+
+.glass{
+background:rgba(8,12,35,.72);
+backdrop-filter:blur(18px);
 }
 
-.container {
-    display: flex;
-    height: 100vh;
+.scrollbar::-webkit-scrollbar{width:5px;height:5px}
+.scrollbar::-webkit-scrollbar-thumb{
+background:#7c3aed;
+border-radius:20px;
 }
 
-.sidebar {
-    width: 250px;
-    background: #010a26;
-    padding: 20px;
+.inputbox,.authInput,.toolInput{
+background:#020617;
+border:1px solid rgba(255,255,255,.08);
+color:#fff;
+outline:none;
 }
 
-.tool {
-    background: #0b1640;
-    padding: 12px;
-    margin: 10px 0;
-    border-radius: 10px;
-    cursor: pointer;
+.inputbox:focus,.authInput:focus,.toolInput:focus{
+border-color:#8b5cf6;
+box-shadow:0 0 0 1px #8b5cf6;
 }
 
-.main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
+.modeBtn{
+border:1px solid rgba(255,255,255,.08);
+transition:.2s;
+}
+.modeBtn:hover{border-color:#8b5cf6}
+.modeActive{
+background:rgba(124,58,237,.18);
+border-color:#8b5cf6!important;
 }
 
-.content {
-    flex: 1;
-    padding: 20px;
-    overflow-y: auto;
+.userBubble{
+background:#101844;
+padding:14px 16px;
+border-radius:18px;
+display:inline-block;
+max-width:75%;
+word-break:break-word;
 }
 
-.input-bar {
-    display: flex;
-    padding: 10px;
-    background: #020c2b;
+.msgbox{
+background:rgba(72,55,170,.12);
+border-left:2px solid #8b5cf6;
+padding:16px;
+border-radius:18px;
 }
 
-input {
-    flex: 1;
-    padding: 10px;
-    border-radius: 10px;
-    border: none;
+.toolCard{
+padding:12px 14px;
+border-radius:18px;
+border:1px solid rgba(255,255,255,.06);
+background:rgba(255,255,255,.02);
+display:flex;
+justify-content:space-between;
+align-items:center;
+cursor:pointer;
+transition:.2s;
+}
+.toolCard:hover{
+border-color:#8b5cf6;
+background:rgba(124,58,237,.08);
 }
 
-button {
-    margin-left: 10px;
-    padding: 10px;
-    border-radius: 10px;
-    border: none;
-    background: purple;
-    color: white;
+#menu{
+display:none;
+position:absolute;
+left:0;
+bottom:72px;
+width:290px;
+background:#11162f;
+border:1px solid rgba(255,255,255,.08);
+border-radius:22px;
+padding:8px;
+z-index:99999;
 }
 
-.card {
-    background: #0b1640;
-    padding: 15px;
-    border-radius: 10px;
-    margin-bottom: 10px;
+.menuItem{
+padding:12px 14px;
+border-radius:14px;
+cursor:pointer;
+transition:.2s;
+}
+.menuItem:hover{
+background:rgba(255,255,255,.08);
+}
+
+.sep{
+height:1px;
+background:rgba(255,255,255,.08);
+margin:8px 0;
+}
+
+#chatBox pre{
+margin:0;
+white-space:pre-wrap;
+overflow:auto;
+}
+
+#authModal,#panelModal{
+position:fixed;
+inset:0;
+display:none;
+align-items:center;
+justify-content:center;
+background:rgba(0,0,0,.55);
+z-index:999999;
+}
+
+.modalCard{
+width:420px;
+max-width:92%;
+background:#070d2c;
+border:1px solid rgba(255,255,255,.08);
+border-radius:24px;
+padding:24px;
+}
+
+.btn{
+padding:12px;
+border-radius:14px;
+background:#7c3aed;
+width:100%;
 }
 </style>
 </head>
 
 <body>
 
-<div class="container">
+<div id="layout" class="h-screen flex gap-3 p-3">
 
-    <!-- Sidebar -->
-    <div class="sidebar">
-        <h2>CIPHER</h2>
+<!-- SIDEBAR -->
+<div id="sidebar" class="w-[300px] glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden">
 
-        <div class="tool" onclick="selectTool('chat')">Chat</div>
-        <div class="tool" onclick="selectTool('hash')">Hash</div>
-        <div class="tool" onclick="selectTool('base64')">Base64</div>
-        <div class="tool" onclick="selectTool('password')">Password</div>
-        <div class="tool" onclick="selectTool('headers')">Headers</div>
-    </div>
+<div class="text-3xl text-violet-300 mb-4">CIPHER</div>
 
-    <!-- Main -->
-    <div class="main">
-        <div id="content" class="content"></div>
+<div id="toolsPanel" class="space-y-2">
 
-        <div class="input-bar">
-            <input id="inputBox" placeholder="Ask anything...">
-            <button onclick="send()">Send</button>
-        </div>
-    </div>
+<div class="toolCard" onclick="openTool('hash')">🔐 Hash Tool</div>
+<div class="toolCard" onclick="openTool('base64')">📦 Base64 Tool</div>
+<div class="toolCard" onclick="openTool('password')">🔑 Password Check</div>
 
+</div>
+
+</div>
+
+<!-- MAIN -->
+<div class="flex-1 flex flex-col gap-3 min-w-0">
+
+<div id="chatBox" class="flex-1 glass rounded-3xl border border-white/10 p-5 overflow-y-auto scrollbar space-y-4"></div>
+
+<div class="glass rounded-3xl border border-white/10 p-3 flex gap-3">
+
+<textarea id="prompt" class="inputbox flex-1 rounded-2xl px-5 py-4"></textarea>
+
+<button onclick="sendMsg()" class="w-24 rounded-2xl bg-violet-500">➤</button>
+
+</div>
+
+</div>
 </div>
 
 <script>
 
-let currentTool = "chat";
+/* TOOL OPEN */
+function openTool(type){
 
-function selectTool(tool) {
-    currentTool = tool;
-    document.getElementById("content").innerHTML = `<div class="card">Switched to ${tool}</div>`;
+let html="";
+let id="tool_"+Date.now();
+
+if(type==="hash"){
+html=`
+<input id="${id}_input" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Enter text">
+<select id="${id}_mode" class="toolInput w-full px-4 py-3 rounded-xl mb-3">
+<option value="md5">MD5</option>
+<option value="sha256">SHA256</option>
+</select>
+<button onclick="runTool('${type}','${id}')" class="btn">Run</button>`;
 }
 
-async function send() {
-    const input = document.getElementById("inputBox").value;
-    if (!input) return;
-
-    addMessage("You", input);
-
-    let endpoint = "/chat";
-    let payload = { message: input };
-
-    if (currentTool !== "chat") {
-        endpoint = `/tool/${currentTool}`;
-        payload = { text: input };
-    }
-
-    try {
-        const res = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-
-        const data = await res.json();
-
-        addMessage("CIPHER", formatOutput(data));
-
-    } catch (err) {
-        addMessage("Error", "Something went wrong");
-    }
-
-    document.getElementById("inputBox").value = "";
+if(type==="base64"){
+html=`
+<input id="${id}_input" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Enter text">
+<select id="${id}_mode" class="toolInput w-full px-4 py-3 rounded-xl mb-3">
+<option value="encode">Encode</option>
+<option value="decode">Decode</option>
+</select>
+<button onclick="runTool('${type}','${id}')" class="btn">Run</button>`;
 }
 
-function addMessage(sender, text) {
-    const div = document.createElement("div");
-    div.className = "card";
-    div.innerHTML = `<b>${sender}:</b><br>${text}`;
-    document.getElementById("content").appendChild(div);
+if(type==="password"){
+html=`
+<input id="${id}_input" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Enter password">
+<button onclick="runTool('${type}','${id}')" class="btn">Check</button>`;
 }
 
-function formatOutput(data) {
-    if (typeof data !== "object") return data;
+chatBox.innerHTML+=`
+<div class="msgbox">
+<div class="text-violet-300 mb-3">TOOL PANEL • ${type.toUpperCase()}</div>
+${html}
+<div id="${id}_result" class="mt-4 text-sm"></div>
+</div>`;
+}
 
-    let output = "";
-    for (let key in data) {
-        output += `<b>${key}:</b> ${data[key]}<br>`;
-    }
-    return output;
+/* TOOL RUN */
+async function runTool(type,id){
+
+let text=document.getElementById(id+"_input").value;
+let mode=document.getElementById(id+"_mode")?.value || "";
+let resultBox=document.getElementById(id+"_result");
+
+resultBox.innerHTML="⏳ Running...";
+
+try{
+let res=await fetch("/tool/"+type,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+text:text,
+mode:mode
+})
+});
+
+let data=await res.json();
+
+let formatted="";
+
+for(let key in data){
+
+let value=data[key];
+
+if(typeof value==="object"){
+value=JSON.stringify(value,null,2);
+}
+
+formatted+=`
+<div class="bg-[#05091f] border border-white/10 rounded-xl p-3 mb-2">
+<div class="text-xs text-violet-300 mb-1">${key}</div>
+<pre>${value}</pre>
+</div>`;
+}
+
+resultBox.innerHTML=formatted;
+
+}catch{
+resultBox.innerHTML="Tool Error";
+}
+}
+
+/* CHAT */
+async function sendMsg(){
+
+let text=document.getElementById("prompt").value;
+
+chatBox.innerHTML+=`
+<div class="text-right">
+<div class="userBubble">${text}</div>
+</div>`;
+
+let res=await fetch("/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:text})
+});
+
+let data=await res.json();
+
+chatBox.innerHTML+=`
+<div class="msgbox">${data.response}</div>`;
 }
 
 </script>
