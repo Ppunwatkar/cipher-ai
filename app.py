@@ -1,17 +1,14 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 import hashlib
 import base64
+import os
 
 app = FastAPI()
 
-# ✅ Templates
-templates = Jinja2Templates(directory="templates")
-
-# ✅ CORS
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -21,14 +18,11 @@ app.add_middleware(
 )
 
 # =========================
-# HOME ROUTE (FIXED)
+# HOME (NO JINJA - FIXED)
 # =========================
 @app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
-    return templates.TemplateResponse(
-        "index.html",   # ✅ REQUIRED
-        {"request": request}  # ✅ REQUIRED
-    )
+async def home():
+    return FileResponse("templates/index.html")
 
 # =========================
 # CHAT
@@ -49,7 +43,7 @@ async def hash_tool(req: Request):
     text = data.get("text", "")
 
     if not text:
-        return {"ok": False, "msg": "No input provided"}
+        return {"ok": False, "msg": "No input"}
 
     return {
         "ok": True,
@@ -70,11 +64,7 @@ async def base64_tool(req: Request):
         encoded = base64.b64encode(text.encode()).decode()
         decoded = base64.b64decode(text.encode()).decode()
 
-        return {
-            "ok": True,
-            "encoded": encoded,
-            "decoded": decoded
-        }
+        return {"ok": True, "encoded": encoded, "decoded": decoded}
     except:
         return {"ok": False, "msg": "Invalid input"}
 
@@ -92,18 +82,14 @@ async def password_tool(req: Request):
     if len(pwd) > 12 and any(c.isdigit() for c in pwd) and any(c.isupper() for c in pwd):
         strength = "Strong"
 
-    return {
-        "ok": True,
-        "length": len(pwd),
-        "strength": strength
-    }
+    return {"ok": True, "length": len(pwd), "strength": strength}
 
 # =========================
-# OTHER TOOLS (SAFE)
+# OTHER TOOLS
 # =========================
 @app.post("/tool/jwt")
 async def jwt_tool():
-    return {"ok": True, "msg": "JWT decode coming soon"}
+    return {"ok": True, "msg": "JWT coming soon"}
 
 @app.post("/tool/headers")
 async def headers_tool(req: Request):
