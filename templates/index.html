@@ -79,12 +79,9 @@ padding:10px;
 
 <script>
 
-/* FIXED DOM */
 const chat = document.getElementById("chat");
 const prompt = document.getElementById("prompt");
 
-
-/* ================= TOOL ================= */
 
 function openTool(type){
 
@@ -131,8 +128,6 @@ ${html}
 }
 
 
-/* RUN TOOL */
-
 async function runTool(type,id){
 
 let text=document.getElementById(id+"_input").value;
@@ -151,15 +146,12 @@ document.getElementById(id+"_result").innerHTML =
 }
 
 
-/* ================= CHAT ================= */
-
 async function sendMsg(){
 
 let text=prompt.value;
 if(!text) return;
 
 chat.innerHTML += "<div>"+text+"</div>";
-
 prompt.value="";
 
 let res=await fetch("/chat",{
