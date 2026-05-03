@@ -1,108 +1,87 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, FileResponse
-from fastapi.middleware.cors import CORSMiddleware
-
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 import hashlib
 import base64
-import os
+import json
 
 app = FastAPI()
 
-# CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Templates
+templates = Jinja2Templates(directory="templates")
 
-# =========================
-# HOME (NO JINJA - FIXED)
-# =========================
+# ---------------- HOME ----------------
 @app.get("/", response_class=HTMLResponse)
-async def home():
-    return FileResponse("templates/index.html")
+async def home(request: Request):
+    return templates.TemplateResponse(
+        "index.html",
+        {"request": request}
+    )
 
-# =========================
-# CHAT
-# =========================
+# ---------------- CHAT ----------------
 @app.post("/chat")
-async def chat(req: Request):
-    data = await req.json()
-    message = data.get("message", "")
+async def chat(data: dict):
+    msg = data.get("message", "")
 
-    return {"response": f"AI: {message}"}
+    # Dummy AI response (replace with your models)
+    return {"response": f"CIPHER AI Response → {msg}"}
 
-# =========================
-# HASH TOOL
-# =========================
+
+# ---------------- TOOLS ----------------
+
 @app.post("/tool/hash")
-async def hash_tool(req: Request):
-    data = await req.json()
+async def hash_tool(data: dict):
     text = data.get("text", "")
+    mode = data.get("mode", "md5")
 
-    if not text:
-        return {"ok": False, "msg": "No input"}
+    if mode == "md5":
+        return {"hash": hashlib.md5(text.encode()).hexdigest()}
+    elif mode == "sha256":
+        return {"hash": hashlib.sha256(text.encode()).hexdigest()}
 
-    return {
-        "ok": True,
-        "md5": hashlib.md5(text.encode()).hexdigest(),
-        "sha1": hashlib.sha1(text.encode()).hexdigest(),
-        "sha256": hashlib.sha256(text.encode()).hexdigest()
-    }
+    return {"error": "Invalid mode"}
 
-# =========================
-# BASE64 TOOL
-# =========================
+
 @app.post("/tool/base64")
-async def base64_tool(req: Request):
-    data = await req.json()
+async def base64_tool(data: dict):
     text = data.get("text", "")
+    mode = data.get("mode", "encode")
 
     try:
-        encoded = base64.b64encode(text.encode()).decode()
-        decoded = base64.b64decode(text.encode()).decode()
-
-        return {"ok": True, "encoded": encoded, "decoded": decoded}
+        if mode == "encode":
+            return {"result": base64.b64encode(text.encode()).decode()}
+        else:
+            return {"result": base64.b64decode(text.encode()).decode()}
     except:
-        return {"ok": False, "msg": "Invalid input"}
+        return {"error": "Invalid input"}
 
-# =========================
-# PASSWORD TOOL
-# =========================
+
 @app.post("/tool/password")
-async def password_tool(req: Request):
-    data = await req.json()
-    pwd = data.get("text", "")
+async def password_tool(data: dict):
+    text = data.get("text", "")
 
     strength = "Weak"
-    if len(pwd) > 8:
+    if len(text) >= 8:
         strength = "Medium"
-    if len(pwd) > 12 and any(c.isdigit() for c in pwd) and any(c.isupper() for c in pwd):
+    if len(text) >= 12 and any(c.isdigit() for c in text):
         strength = "Strong"
 
-    return {"ok": True, "length": len(pwd), "strength": strength}
+    return {"password": text, "strength": strength}
 
-# =========================
-# OTHER TOOLS
-# =========================
+
 @app.post("/tool/jwt")
-async def jwt_tool():
-    return {"ok": True, "msg": "JWT coming soon"}
+async def jwt_tool(data: dict):
+    token = data.get("text", "")
 
-@app.post("/tool/headers")
-async def headers_tool(req: Request):
-    return {"ok": True, "headers": dict(req.headers)}
+    try:
+        parts = token.split(".")
+        header = json.loads(base64.urlsafe_b64decode(parts[0] + "=="))
+        payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=="))
 
-@app.post("/tool/logs")
-async def logs_tool():
-    return {"ok": True, "msg": "Logs coming soon"}
-
-@app.post("/tool/whois")
-async def whois_tool():
-    return {"ok": True, "msg": "Whois coming soon"}
-
-@app.post("/tool/dns")
-async def dns_tool():
-    return {"ok": True, "msg": "DNS coming soon"}
+        return {
+            "header": header,
+            "payload": payload
+        }
+    except:
+        return {"error": "Invalid JWT"}
