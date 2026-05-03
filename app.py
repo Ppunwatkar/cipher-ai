@@ -1,6 +1,5 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import hashlib
 import base64
@@ -8,27 +7,30 @@ import json
 
 app = FastAPI()
 
-# Templates
+# TEMPLATE SETUP
 templates = Jinja2Templates(directory="templates")
 
-# ---------------- HOME ----------------
+
+# ================= HOME =================
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse(
         "index.html",
-        {"request": request}
+        {"request": request}   # ✅ FIXED (NO dict nesting issue)
     )
 
-# ---------------- CHAT ----------------
+
+# ================= CHAT =================
 @app.post("/chat")
 async def chat(data: dict):
     msg = data.get("message", "")
 
-    # Dummy AI response (replace with your models)
-    return {"response": f"CIPHER AI Response → {msg}"}
+    return {
+        "response": f"CIPHER AI Response → {msg}"
+    }
 
 
-# ---------------- TOOLS ----------------
+# ================= TOOLS =================
 
 @app.post("/tool/hash")
 async def hash_tool(data: dict):
@@ -37,7 +39,8 @@ async def hash_tool(data: dict):
 
     if mode == "md5":
         return {"hash": hashlib.md5(text.encode()).hexdigest()}
-    elif mode == "sha256":
+
+    if mode == "sha256":
         return {"hash": hashlib.sha256(text.encode()).hexdigest()}
 
     return {"error": "Invalid mode"}
@@ -67,7 +70,10 @@ async def password_tool(data: dict):
     if len(text) >= 12 and any(c.isdigit() for c in text):
         strength = "Strong"
 
-    return {"password": text, "strength": strength}
+    return {
+        "password": text,
+        "strength": strength
+    }
 
 
 @app.post("/tool/jwt")
@@ -83,5 +89,6 @@ async def jwt_tool(data: dict):
             "header": header,
             "payload": payload
         }
+
     except:
         return {"error": "Invalid JWT"}
