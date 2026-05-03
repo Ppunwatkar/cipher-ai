@@ -8,10 +8,10 @@ import base64
 
 app = FastAPI()
 
-# Templates
+# ✅ Templates
 templates = Jinja2Templates(directory="templates")
 
-# CORS
+# ✅ CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -21,13 +21,13 @@ app.add_middleware(
 )
 
 # =========================
-# HOME (FIXED)
+# HOME ROUTE (FIXED)
 # =========================
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse(
-        "index.html",
-        {"request": request}
+        "index.html",   # ✅ REQUIRED
+        {"request": request}  # ✅ REQUIRED
     )
 
 # =========================
@@ -38,9 +38,7 @@ async def chat(req: Request):
     data = await req.json()
     message = data.get("message", "")
 
-    return {
-        "response": f"AI: {message}"
-    }
+    return {"response": f"AI: {message}"}
 
 # =========================
 # HASH TOOL
@@ -101,39 +99,24 @@ async def password_tool(req: Request):
     }
 
 # =========================
-# JWT (placeholder)
+# OTHER TOOLS (SAFE)
 # =========================
 @app.post("/tool/jwt")
 async def jwt_tool():
     return {"ok": True, "msg": "JWT decode coming soon"}
 
-# =========================
-# HEADERS
-# =========================
 @app.post("/tool/headers")
 async def headers_tool(req: Request):
-    return {
-        "ok": True,
-        "headers": dict(req.headers)
-    }
+    return {"ok": True, "headers": dict(req.headers)}
 
-# =========================
-# LOGS
-# =========================
 @app.post("/tool/logs")
 async def logs_tool():
-    return {"ok": True, "msg": "Logs feature coming soon"}
+    return {"ok": True, "msg": "Logs coming soon"}
 
-# =========================
-# WHOIS
-# =========================
 @app.post("/tool/whois")
 async def whois_tool():
-    return {"ok": True, "msg": "Whois lookup coming soon"}
+    return {"ok": True, "msg": "Whois coming soon"}
 
-# =========================
-# DNS
-# =========================
 @app.post("/tool/dns")
 async def dns_tool():
-    return {"ok": True, "msg": "DNS lookup coming soon"}
+    return {"ok": True, "msg": "DNS coming soon"}
