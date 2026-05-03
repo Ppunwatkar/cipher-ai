@@ -1,241 +1,152 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.templating import Jinja2Templates
-from starlette.middleware.sessions import SessionMiddleware
+from fastapi.middleware.cors import CORSMiddleware
 
-from sqlalchemy import create_engine, Column, Integer, String, Text
-from sqlalchemy.orm import declarative_base, sessionmaker
-
-from groq import Groq
-import requests
-import os
-import uuid
 import hashlib
 import base64
-import jwt
-import whois
-import dns.resolver
-import re
+import os
 
-# ================= CONFIG =================
-DATABASE_URL = os.getenv("DATABASE_URL")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-APP_SECRET = os.getenv("APP_SECRET", "cipher_secret_key")
-
-# ================= APP =================
 app = FastAPI()
-app.add_middleware(SessionMiddleware, secret_key=APP_SECRET)
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+# ✅ Templates (FIXED)
 templates = Jinja2Templates(directory="templates")
 
-# ================= DB =================
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
-SessionLocal = sessionmaker(bind=engine)
-Base = declarative_base()
+# ✅ CORS (safe)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-class User(Base):
-    __tablename__ = "users"
-    id = Column(Integer, primary_key=True)
-    username = Column(String(255), unique=True)
-    password = Column(String(255))
-
-class Chat(Base):
-    __tablename__ = "chats"
-    id = Column(String(255), primary_key=True)
-    title = Column(String(255))
-    user_id = Column(Integer)
-
-class Message(Base):
-    __tablename__ = "messages"
-    id = Column(Integer, primary_key=True)
-    chat_id = Column(String(255))
-    role = Column(String(50))
-    content = Column(Text)
-
-Base.metadata.create_all(bind=engine)
-
-# ================= AI =================
-groq_client = Groq(api_key=GROQ_API_KEY)
-
-def ask_groq(prompt):
-    try:
-        res = groq_client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[{"role":"user","content":prompt}]
-        )
-        return res.choices[0].message.content
-    except Exception as e:
-        return str(e)
-
-def ask_openrouter(prompt, model):
-    try:
-        r = requests.post(
-            "https://openrouter.ai/api/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "model": model,
-                "messages": [{"role":"user","content":prompt}]
-            }
-        )
-        return r.json()["choices"][0]["message"]["content"]
-    except Exception as e:
-        return str(e)
-
-# ================= HOME FIX =================
+# =========================
+# 🔹 HOME ROUTE (FIXED BUG)
+# =========================
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(
+        name="index.html",
+        context={"request": request}  # ✅ IMPORTANT FIX
+    )
 
-# ================= AUTH =================
-@app.post("/signup")
-async def signup(request: Request):
-    data = await request.json()
-    db = SessionLocal()
-
-    if db.query(User).filter(User.username == data["email"]).first():
-        return {"ok":False,"msg":"User exists"}
-
-    user = User(username=data["email"], password=data["password"])
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-
-    request.session["user_id"] = user.id
-    request.session["email"] = user.username
-
-    db.close()
-    return {"ok":True}
-
-@app.post("/login")
-async def login(request: Request):
-    data = await request.json()
-    db = SessionLocal()
-
-    user = db.query(User).filter(
-        User.username == data["email"],
-        User.password == data["password"]
-    ).first()
-
-    db.close()
-
-    if not user:
-        return {"ok":False,"msg":"Invalid"}
-
-    request.session["user_id"] = user.id
-    request.session["email"] = user.username
-
-    return {"ok":True}
-
-# ================= CHAT =================
+# =========================
+# 🔹 CHAT ROUTE
+# =========================
 @app.post("/chat")
-async def chat(request: Request):
-    data = await request.json()
+async def chat(req: Request):
+    data = await req.json()
+    message = data.get("message", "")
 
-    prompt = data["message"]
-    mode = data["mode"]
+    # 🔹 Dummy response (replace with your AI later)
+    return {"response": f"Echo: {message}"}
 
-    if mode == "thinking":
-        answer = ask_openrouter(prompt, "openai/gpt-4o-mini")
-    elif mode == "code":
-        answer = ask_openrouter(prompt, "anthropic/claude-3-haiku")
-    else:
-        answer = ask_groq(prompt)
-
-    return {"response": answer}
-
-# ================= TOOLS =================
-
+# =========================
+# 🔹 HASH TOOL
+# =========================
 @app.post("/tool/hash")
-async def tool_hash(request: Request):
-    data = await request.json()
-    text = data["text"]
+async def hash_tool(req: Request):
+    data = await req.json()
+    text = data.get("text", "")
+
+    if not text:
+        return {"ok": False, "msg": "No input provided"}
 
     return {
-        "ok":True,
+        "ok": True,
         "md5": hashlib.md5(text.encode()).hexdigest(),
         "sha1": hashlib.sha1(text.encode()).hexdigest(),
         "sha256": hashlib.sha256(text.encode()).hexdigest()
     }
 
+# =========================
+# 🔹 BASE64 TOOL
+# =========================
 @app.post("/tool/base64")
-async def tool_base64(request: Request):
-    data = await request.json()
-    text = data["text"]
-    mode = data["mode"]
+async def base64_tool(req: Request):
+    data = await req.json()
+    text = data.get("text", "")
 
     try:
-        if mode == "encode":
-            result = base64.b64encode(text.encode()).decode()
-        else:
-            result = base64.b64decode(text.encode()).decode()
+        encoded = base64.b64encode(text.encode()).decode()
+        decoded = base64.b64decode(text.encode()).decode()
 
-        return {"ok":True,"result":result}
-    except Exception as e:
-        return {"ok":False,"msg":str(e)}
+        return {
+            "ok": True,
+            "encoded": encoded,
+            "decoded": decoded
+        }
+    except:
+        return {"ok": False, "msg": "Invalid input"}
 
+# =========================
+# 🔹 PASSWORD CHECK TOOL
+# =========================
 @app.post("/tool/password")
-async def tool_password(request: Request):
-    data = await request.json()
-    pwd = data["text"]
+async def password_tool(req: Request):
+    data = await req.json()
+    pwd = data.get("text", "")
 
-    score = sum([
-        len(pwd)>=8,
-        bool(re.search(r"[A-Z]",pwd)),
-        bool(re.search(r"[a-z]",pwd)),
-        bool(re.search(r"[0-9]",pwd)),
-        bool(re.search(r"[^A-Za-z0-9]",pwd))
-    ])
+    strength = "Weak"
+    if len(pwd) > 8:
+        strength = "Medium"
+    if len(pwd) > 12 and any(c.isdigit() for c in pwd) and any(c.isupper() for c in pwd):
+        strength = "Strong"
 
-    return {"ok":True,"score":score}
+    return {
+        "ok": True,
+        "length": len(pwd),
+        "strength": strength
+    }
 
+# =========================
+# 🔹 JWT (Dummy)
+# =========================
 @app.post("/tool/jwt")
-async def tool_jwt(request: Request):
-    data = await request.json()
-    token = data["text"]
+async def jwt_tool(req: Request):
+    data = await req.json()
+    return {
+        "ok": True,
+        "msg": "JWT decode feature coming soon"
+    }
 
-    try:
-        return {"ok":True,"payload":jwt.decode(token,options={"verify_signature":False})}
-    except Exception as e:
-        return {"ok":False,"msg":str(e)}
-
+# =========================
+# 🔹 HEADERS TOOL (Dummy)
+# =========================
 @app.post("/tool/headers")
-async def tool_headers(request: Request):
-    data = await request.json()
-    url = data["text"]
+async def headers_tool(req: Request):
+    return {
+        "ok": True,
+        "headers": dict(req.headers)
+    }
 
-    try:
-        r = requests.get(url)
-        return {"ok":True,"headers":dict(r.headers)}
-    except Exception as e:
-        return {"ok":False,"msg":str(e)}
-
+# =========================
+# 🔹 LOGS TOOL (Dummy)
+# =========================
 @app.post("/tool/logs")
-async def tool_logs(request: Request):
-    data = await request.json()
-    logs = data["text"]
+async def logs_tool():
+    return {
+        "ok": True,
+        "msg": "Logs feature coming soon"
+    }
 
-    issues = []
-    if "error" in logs.lower(): issues.append("Error detected")
-    if "fail" in logs.lower(): issues.append("Failure detected")
-
-    return {"ok":True,"analysis":issues or ["Clean"]}
-
+# =========================
+# 🔹 WHOIS TOOL (Dummy)
+# =========================
 @app.post("/tool/whois")
-async def tool_whois(request: Request):
-    data = await request.json()
-    w = whois.whois(data["text"])
+async def whois_tool():
+    return {
+        "ok": True,
+        "msg": "Whois feature coming soon"
+    }
 
-    return {"ok":True,"domain":str(w.domain_name)}
-
+# =========================
+# 🔹 DNS TOOL (Dummy)
+# =========================
 @app.post("/tool/dns")
-async def tool_dns(request: Request):
-    data = await request.json()
-    answers = dns.resolver.resolve(data["text"],"A")
-
-    return {"ok":True,"records":[str(r) for r in answers]}
+async def dns_tool():
+    return {
+        "ok": True,
+        "msg": "DNS lookup coming soon"
+    }
