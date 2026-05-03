@@ -1,18 +1,17 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, HTMLResponse
+from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 
 import hashlib
 import base64
-import os
 
 app = FastAPI()
 
-# ✅ Templates (FIXED)
+# Templates
 templates = Jinja2Templates(directory="templates")
 
-# ✅ CORS (safe)
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -22,28 +21,29 @@ app.add_middleware(
 )
 
 # =========================
-# 🔹 HOME ROUTE (FIXED BUG)
+# HOME (FIXED)
 # =========================
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse(
-        name="index.html",
-        context={"request": request}  # ✅ IMPORTANT FIX
+        "index.html",
+        {"request": request}
     )
 
 # =========================
-# 🔹 CHAT ROUTE
+# CHAT
 # =========================
 @app.post("/chat")
 async def chat(req: Request):
     data = await req.json()
     message = data.get("message", "")
 
-    # 🔹 Dummy response (replace with your AI later)
-    return {"response": f"Echo: {message}"}
+    return {
+        "response": f"AI: {message}"
+    }
 
 # =========================
-# 🔹 HASH TOOL
+# HASH TOOL
 # =========================
 @app.post("/tool/hash")
 async def hash_tool(req: Request):
@@ -61,7 +61,7 @@ async def hash_tool(req: Request):
     }
 
 # =========================
-# 🔹 BASE64 TOOL
+# BASE64 TOOL
 # =========================
 @app.post("/tool/base64")
 async def base64_tool(req: Request):
@@ -81,7 +81,7 @@ async def base64_tool(req: Request):
         return {"ok": False, "msg": "Invalid input"}
 
 # =========================
-# 🔹 PASSWORD CHECK TOOL
+# PASSWORD TOOL
 # =========================
 @app.post("/tool/password")
 async def password_tool(req: Request):
@@ -101,18 +101,14 @@ async def password_tool(req: Request):
     }
 
 # =========================
-# 🔹 JWT (Dummy)
+# JWT (placeholder)
 # =========================
 @app.post("/tool/jwt")
-async def jwt_tool(req: Request):
-    data = await req.json()
-    return {
-        "ok": True,
-        "msg": "JWT decode feature coming soon"
-    }
+async def jwt_tool():
+    return {"ok": True, "msg": "JWT decode coming soon"}
 
 # =========================
-# 🔹 HEADERS TOOL (Dummy)
+# HEADERS
 # =========================
 @app.post("/tool/headers")
 async def headers_tool(req: Request):
@@ -122,31 +118,22 @@ async def headers_tool(req: Request):
     }
 
 # =========================
-# 🔹 LOGS TOOL (Dummy)
+# LOGS
 # =========================
 @app.post("/tool/logs")
 async def logs_tool():
-    return {
-        "ok": True,
-        "msg": "Logs feature coming soon"
-    }
+    return {"ok": True, "msg": "Logs feature coming soon"}
 
 # =========================
-# 🔹 WHOIS TOOL (Dummy)
+# WHOIS
 # =========================
 @app.post("/tool/whois")
 async def whois_tool():
-    return {
-        "ok": True,
-        "msg": "Whois feature coming soon"
-    }
+    return {"ok": True, "msg": "Whois lookup coming soon"}
 
 # =========================
-# 🔹 DNS TOOL (Dummy)
+# DNS
 # =========================
 @app.post("/tool/dns")
 async def dns_tool():
-    return {
-        "ok": True,
-        "msg": "DNS lookup coming soon"
-    }
+    return {"ok": True, "msg": "DNS lookup coming soon"}
