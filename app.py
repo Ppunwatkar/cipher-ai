@@ -1,33 +1,31 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+
 import hashlib
 import base64
 import json
 
 app = FastAPI()
 
-# TEMPLATE SETUP
 templates = Jinja2Templates(directory="templates")
 
 
 # ================= HOME =================
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
+    # THIS IS THE ONLY CORRECT FORMAT
     return templates.TemplateResponse(
         "index.html",
-        {"request": request}   # ✅ FIXED (NO dict nesting issue)
+        {"request": request}
     )
 
 
 # ================= CHAT =================
 @app.post("/chat")
 async def chat(data: dict):
-    msg = data.get("message", "")
-
-    return {
-        "response": f"CIPHER AI Response → {msg}"
-    }
+    message = data.get("message", "")
+    return {"response": f"CIPHER → {message}"}
 
 
 # ================= TOOLS =================
@@ -39,11 +37,10 @@ async def hash_tool(data: dict):
 
     if mode == "md5":
         return {"hash": hashlib.md5(text.encode()).hexdigest()}
-
-    if mode == "sha256":
+    elif mode == "sha256":
         return {"hash": hashlib.sha256(text.encode()).hexdigest()}
 
-    return {"error": "Invalid mode"}
+    return {"error": "invalid mode"}
 
 
 @app.post("/tool/base64")
@@ -57,7 +54,7 @@ async def base64_tool(data: dict):
         else:
             return {"result": base64.b64decode(text.encode()).decode()}
     except:
-        return {"error": "Invalid input"}
+        return {"error": "invalid input"}
 
 
 @app.post("/tool/password")
@@ -70,10 +67,7 @@ async def password_tool(data: dict):
     if len(text) >= 12 and any(c.isdigit() for c in text):
         strength = "Strong"
 
-    return {
-        "password": text,
-        "strength": strength
-    }
+    return {"password": text, "strength": strength}
 
 
 @app.post("/tool/jwt")
@@ -81,14 +75,17 @@ async def jwt_tool(data: dict):
     token = data.get("text", "")
 
     try:
-        parts = token.split(".")
-        header = json.loads(base64.urlsafe_b64decode(parts[0] + "=="))
-        payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=="))
+        header, payload, *_ = token.split(".")
+
+        def decode(part):
+            return json.loads(
+                base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))
+            )
 
         return {
-            "header": header,
-            "payload": payload
+            "header": decode(header),
+            "payload": decode(payload)
         }
 
     except:
-        return {"error": "Invalid JWT"}
+        return {"error": "invalid jwt"}
