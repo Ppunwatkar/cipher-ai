@@ -1,15 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<title>CIPHER AI</title>
+<title>CIPHER</title>
 
 <style>
 body {
     margin:0;
-    font-family:Arial;
     background:#050A1F;
     color:white;
+    font-family:Arial;
 }
 
 .container {
@@ -17,7 +16,6 @@ body {
     height:100vh;
 }
 
-/* Sidebar */
 .sidebar {
     width:260px;
     background:#070D2D;
@@ -26,9 +24,9 @@ body {
 
 .tool {
     padding:12px;
-    border-radius:10px;
     background:#0D133D;
     margin-bottom:10px;
+    border-radius:10px;
     cursor:pointer;
 }
 
@@ -36,14 +34,12 @@ body {
     background:#1A237E;
 }
 
-/* Main */
 .main {
     flex:1;
     display:flex;
     flex-direction:column;
 }
 
-/* Chat */
 .chat {
     flex:1;
     padding:20px;
@@ -51,7 +47,7 @@ body {
 }
 
 .msg {
-    margin-bottom:10px;
+    margin:10px 0;
 }
 
 .user {
@@ -62,7 +58,6 @@ body {
     text-align:left;
 }
 
-/* Input */
 .input-box {
     display:flex;
     padding:15px;
@@ -88,7 +83,6 @@ body {
     cursor:pointer;
 }
 
-/* Tool Panel */
 .tool-panel {
     position:fixed;
     top:50%;
@@ -97,56 +91,45 @@ body {
     background:#0D133D;
     padding:20px;
     border-radius:12px;
-    width:400px;
     display:none;
-}
-
-pre {
-    background:#020617;
-    padding:10px;
-    border-radius:8px;
-    overflow:auto;
+    width:400px;
 }
 </style>
+
 </head>
 
 <body>
 
 <div class="container">
 
-    <!-- Sidebar -->
-    <div class="sidebar">
-        <h2>CIPHER</h2>
+<div class="sidebar">
+    <h2>CIPHER</h2>
 
-        <div class="tool" onclick="openTool('hash')">🔐 Hash Tool</div>
-        <div class="tool" onclick="openTool('base64')">📦 Base64</div>
-        <div class="tool" onclick="openTool('password')">🔑 Password</div>
-        <div class="tool" onclick="openTool('jwt')">🪪 JWT</div>
-        <div class="tool" onclick="openTool('headers')">📡 Headers</div>
-        <div class="tool" onclick="openTool('logs')">📄 Logs</div>
-        <div class="tool" onclick="openTool('whois')">🌐 Whois</div>
-        <div class="tool" onclick="openTool('dns')">🧭 DNS</div>
-    </div>
-
-    <!-- Main -->
-    <div class="main">
-
-        <!-- Chat -->
-        <div id="chat" class="chat"></div>
-
-        <!-- Input -->
-        <div class="input-box">
-            <input id="message" placeholder="Ask anything...">
-            <button onclick="sendMessage()">Send</button>
-        </div>
-
-    </div>
+    <div class="tool" onclick="openTool('hash')">Hash</div>
+    <div class="tool" onclick="openTool('base64')">Base64</div>
+    <div class="tool" onclick="openTool('password')">Password</div>
+    <div class="tool" onclick="openTool('jwt')">JWT</div>
+    <div class="tool" onclick="openTool('headers')">Headers</div>
+    <div class="tool" onclick="openTool('logs')">Logs</div>
+    <div class="tool" onclick="openTool('whois')">Whois</div>
+    <div class="tool" onclick="openTool('dns')">DNS</div>
 </div>
 
-<!-- Tool Panel -->
+<div class="main">
+
+<div id="chat" class="chat"></div>
+
+<div class="input-box">
+    <input id="msg" placeholder="Ask anything...">
+    <button onclick="send()">Send</button>
+</div>
+
+</div>
+</div>
+
 <div id="toolPanel" class="tool-panel">
     <h3 id="toolTitle"></h3>
-    <input id="toolInput" placeholder="Enter input" style="width:100%;padding:10px;margin-bottom:10px;">
+    <input id="toolInput" placeholder="Enter input">
     <button onclick="runTool()">Run</button>
     <div id="toolResult"></div>
 </div>
@@ -155,44 +138,12 @@ pre {
 
 let currentTool = "";
 
-/* Chat */
-async function sendMessage(){
-    let input = document.getElementById("message");
-    let text = input.value;
-    if(!text) return;
-
-    addMessage(text,"user");
-    input.value = "";
-
-    let res = await fetch("/chat",{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({message:text,mode:"fast"})
-    });
-
-    let data = await res.json();
-    addMessage(data.response,"bot");
-}
-
-function addMessage(text,type){
-    let chat = document.getElementById("chat");
-
-    let div = document.createElement("div");
-    div.className = "msg " + type;
-    div.innerText = text;
-
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
-}
-
-/* Tool */
 function openTool(name){
     currentTool = name;
     document.getElementById("toolPanel").style.display="block";
-    document.getElementById("toolTitle").innerText = name.toUpperCase();
+    document.getElementById("toolTitle").innerText = name;
 }
 
-/* Tool Run */
 async function runTool(){
     let text = document.getElementById("toolInput").value;
 
@@ -204,24 +155,42 @@ async function runTool(){
 
     let data = await res.json();
 
-    let toolResult = document.getElementById("toolResult");
-
-    /* ✅ FIXED OUTPUT FORMAT */
-    if(data.ok){
-
-        let html="";
-
-        for(let key in data){
-            if(key !== "ok"){
-                html += `<div><b>${key}:</b> ${JSON.stringify(data[key])}</div>`;
-            }
-        }
-
-        toolResult.innerHTML = html;
-
-    }else{
-        toolResult.innerHTML = `<span style="color:red">${data.msg}</span>`;
+    let html="";
+    for(let key in data){
+        html += "<div><b>"+key+"</b>: "+data[key]+"</div>";
     }
+
+    document.getElementById("toolResult").innerHTML = html;
+}
+
+async function send(){
+    let input = document.getElementById("msg");
+    let text = input.value;
+
+    if(!text) return;
+
+    add(text,"user");
+    input.value="";
+
+    let res = await fetch("/chat",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({message:text})
+    });
+
+    let data = await res.json();
+    add(data.response,"bot");
+}
+
+function add(text,type){
+    let chat = document.getElementById("chat");
+
+    let div = document.createElement("div");
+    div.className="msg "+type;
+    div.innerText=text;
+
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
 }
 
 </script>
