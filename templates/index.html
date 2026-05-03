@@ -1,83 +1,91 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>CIPHER AI</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<title>CIPHER</title>
 
 <style>
 body{
 margin:0;
-height:100vh;
-font-family:Consolas;
 background:#020617;
-color:#fff;
-overflow:hidden;
+color:white;
+font-family:Consolas;
+display:flex;
+height:100vh;
 }
-.glass{
-background:rgba(8,12,35,.7);
-backdrop-filter:blur(18px);
+
+#sidebar{
+width:260px;
+background:#0b122e;
+padding:15px;
 }
-.toolCard{
-padding:12px;
-border-radius:14px;
+
+.tool{
+padding:10px;
+margin:5px 0;
 background:#111;
 cursor:pointer;
-margin-bottom:8px;
+border-radius:10px;
 }
-.toolCard:hover{
-background:#222;
+
+#main{
+flex:1;
+display:flex;
+flex-direction:column;
 }
-.msgbox{
-background:#1a1f4b;
-padding:14px;
-border-radius:12px;
-}
-.userBubble{
-background:#101844;
+
+#chat{
+flex:1;
+overflow:auto;
 padding:10px;
-border-radius:12px;
+}
+
+#input{
+display:flex;
+}
+
+#input input{
+flex:1;
+padding:10px;
+}
+
+#input button{
+padding:10px;
 }
 </style>
 </head>
 
 <body>
 
-<div style="display:flex;height:100vh;padding:10px;gap:10px">
+<div id="sidebar">
+<h2>CIPHER</h2>
 
-<!-- SIDEBAR -->
-<div style="width:260px" class="glass">
-
-<h2 style="padding:10px">CIPHER</h2>
-
-<div class="toolCard" onclick="openTool('hash')">Hash Tool</div>
-<div class="toolCard" onclick="openTool('base64')">Base64 Tool</div>
-<div class="toolCard" onclick="openTool('password')">Password Check</div>
-<div class="toolCard" onclick="openTool('jwt')">JWT Decoder</div>
+<div class="tool" onclick="openTool('hash')">Hash</div>
+<div class="tool" onclick="openTool('base64')">Base64</div>
+<div class="tool" onclick="openTool('password')">Password</div>
+<div class="tool" onclick="openTool('jwt')">JWT</div>
 
 </div>
 
-<!-- MAIN -->
-<div style="flex:1;display:flex;flex-direction:column;gap:10px">
+<div id="main">
 
-<div id="chatBox" style="flex:1;overflow:auto" class="glass"></div>
+<div id="chat"></div>
 
-<div style="display:flex;gap:10px">
-<input id="prompt" style="flex:1">
+<div id="input">
+<input id="prompt">
 <button onclick="sendMsg()">Send</button>
-</div>
-
 </div>
 
 </div>
 
 <script>
 
-const chatBox = document.getElementById("chatBox");
+/* FIXED DOM */
+const chat = document.getElementById("chat");
 const prompt = document.getElementById("prompt");
 
-/* TOOL OPEN */
+
+/* ================= TOOL ================= */
+
 function openTool(type){
 
 let id="tool_"+Date.now();
@@ -115,21 +123,20 @@ html=`
 <button onclick="runTool('${type}','${id}')">Decode</button>`;
 }
 
-chatBox.innerHTML += `
-<div class="msgbox">
+chat.innerHTML += `
+<div>
 ${html}
 <div id="${id}_result"></div>
 </div>`;
 }
 
-/* TOOL RUN */
+
+/* RUN TOOL */
+
 async function runTool(type,id){
 
 let text=document.getElementById(id+"_input").value;
 let mode=document.getElementById(id+"_mode")?.value || "";
-
-let result=document.getElementById(id+"_result");
-result.innerHTML="Running...";
 
 let res=await fetch("/tool/"+type,{
 method:"POST",
@@ -138,16 +145,21 @@ body:JSON.stringify({text,mode})
 });
 
 let data=await res.json();
-result.innerHTML=`<pre>${JSON.stringify(data,null,2)}</pre>`;
+
+document.getElementById(id+"_result").innerHTML =
+"<pre>"+JSON.stringify(data,null,2)+"</pre>";
 }
 
-/* CHAT */
+
+/* ================= CHAT ================= */
+
 async function sendMsg(){
 
 let text=prompt.value;
 if(!text) return;
 
-chatBox.innerHTML += `<div class="userBubble">${text}</div>`;
+chat.innerHTML += "<div>"+text+"</div>";
+
 prompt.value="";
 
 let res=await fetch("/chat",{
@@ -158,7 +170,7 @@ body:JSON.stringify({message:text})
 
 let data=await res.json();
 
-chatBox.innerHTML += `<div class="msgbox">${data.response}</div>`;
+chat.innerHTML += "<div>"+data.response+"</div>";
 }
 
 </script>
