@@ -8,6 +8,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 
 <style>
+/* ======= SAME UI (UNCHANGED) ======= */
 *{box-sizing:border-box}
 html,body{
 margin:0;
@@ -120,32 +121,6 @@ margin:0;
 white-space:pre-wrap;
 overflow:auto;
 }
-
-#authModal,#panelModal{
-position:fixed;
-inset:0;
-display:none;
-align-items:center;
-justify-content:center;
-background:rgba(0,0,0,.55);
-z-index:999999;
-}
-
-.modalCard{
-width:420px;
-max-width:92%;
-background:#070d2c;
-border:1px solid rgba(255,255,255,.08);
-border-radius:24px;
-padding:24px;
-}
-
-.btn{
-padding:12px;
-border-radius:14px;
-background:#7c3aed;
-width:100%;
-}
 </style>
 </head>
 
@@ -162,14 +137,16 @@ width:100%;
 
 <div class="toolCard" onclick="openTool('hash')">🔐 Hash Tool</div>
 <div class="toolCard" onclick="openTool('base64')">📦 Base64 Tool</div>
-<div class="toolCard" onclick="openTool('password')">🔑 Password Check</div>
+<div class="toolCard" onclick="openTool('password')">🔑 Password</div>
+<div class="toolCard" onclick="openTool('jwt')">🪪 JWT</div>
+<div class="toolCard" onclick="openTool('headers')">🛡 Headers</div>
+<div class="toolCard" onclick="openTool('logs')">📜 Logs</div>
 
 </div>
-
 </div>
 
 <!-- MAIN -->
-<div class="flex-1 flex flex-col gap-3 min-w-0">
+<div class="flex-1 flex flex-col gap-3">
 
 <div id="chatBox" class="flex-1 glass rounded-3xl border border-white/10 p-5 overflow-y-auto scrollbar space-y-4"></div>
 
@@ -177,7 +154,9 @@ width:100%;
 
 <textarea id="prompt" class="inputbox flex-1 rounded-2xl px-5 py-4"></textarea>
 
-<button onclick="sendMsg()" class="w-24 rounded-2xl bg-violet-500">➤</button>
+<button onclick="sendMsg()" class="w-24 rounded-2xl bg-violet-500">
+➤
+</button>
 
 </div>
 
@@ -186,11 +165,12 @@ width:100%;
 
 <script>
 
-/* TOOL OPEN */
+/* ===== FIXED TOOL SYSTEM ===== */
+
 function openTool(type){
 
-let html="";
 let id="tool_"+Date.now();
+let html="";
 
 if(type==="hash"){
 html=`
@@ -204,7 +184,7 @@ html=`
 
 if(type==="base64"){
 html=`
-<input id="${id}_input" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Enter text">
+<input id="${id}_input" class="toolInput w-full px-4 py-3 rounded-xl mb-3">
 <select id="${id}_mode" class="toolInput w-full px-4 py-3 rounded-xl mb-3">
 <option value="encode">Encode</option>
 <option value="decode">Decode</option>
@@ -214,72 +194,77 @@ html=`
 
 if(type==="password"){
 html=`
-<input id="${id}_input" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Enter password">
+<input id="${id}_input" class="toolInput w-full px-4 py-3 rounded-xl mb-3">
 <button onclick="runTool('${type}','${id}')" class="btn">Check</button>`;
+}
+
+if(type==="jwt"){
+html=`
+<textarea id="${id}_input" class="toolInput w-full px-4 py-3 rounded-xl mb-3"></textarea>
+<button onclick="runTool('${type}','${id}')" class="btn">Decode</button>`;
+}
+
+if(type==="headers"){
+html=`
+<input id="${id}_input" class="toolInput w-full px-4 py-3 rounded-xl mb-3">
+<button onclick="runTool('${type}','${id}')" class="btn">Scan</button>`;
+}
+
+if(type==="logs"){
+html=`
+<textarea id="${id}_input" class="toolInput w-full px-4 py-3 rounded-xl mb-3"></textarea>
+<button onclick="runTool('${type}','${id}')" class="btn">Analyze</button>`;
 }
 
 chatBox.innerHTML+=`
 <div class="msgbox">
-<div class="text-violet-300 mb-3">TOOL PANEL • ${type.toUpperCase()}</div>
+<div class="text-violet-300 mb-3">${type.toUpperCase()}</div>
 ${html}
-<div id="${id}_result" class="mt-4 text-sm"></div>
+<div id="${id}_result"></div>
 </div>`;
 }
 
-/* TOOL RUN */
+/* ===== FIXED OUTPUT ===== */
+
 async function runTool(type,id){
 
 let text=document.getElementById(id+"_input").value;
 let mode=document.getElementById(id+"_mode")?.value || "";
 let resultBox=document.getElementById(id+"_result");
 
-resultBox.innerHTML="⏳ Running...";
+resultBox.innerHTML="Running...";
 
 try{
 let res=await fetch("/tool/"+type,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-text:text,
-mode:mode
-})
+body:JSON.stringify({text,mode})
 });
 
 let data=await res.json();
 
 let formatted="";
-
-for(let key in data){
-
-let value=data[key];
-
-if(typeof value==="object"){
-value=JSON.stringify(value,null,2);
-}
-
-formatted+=`
-<div class="bg-[#05091f] border border-white/10 rounded-xl p-3 mb-2">
-<div class="text-xs text-violet-300 mb-1">${key}</div>
-<pre>${value}</pre>
-</div>`;
+for(let k in data){
+formatted+=`<b>${k}:</b><pre>${JSON.stringify(data[k],null,2)}</pre>`;
 }
 
 resultBox.innerHTML=formatted;
 
 }catch{
-resultBox.innerHTML="Tool Error";
+resultBox.innerHTML="Error";
 }
 }
 
-/* CHAT */
+/* ===== CHAT ===== */
+
 async function sendMsg(){
 
-let text=document.getElementById("prompt").value;
+let text=prompt.value;
+if(!text) return;
 
-chatBox.innerHTML+=`
-<div class="text-right">
-<div class="userBubble">${text}</div>
-</div>`;
+chatBox.innerHTML+=`<div class="userBubble">${text}</div>`;
+
+prompt.value="";
 
 let res=await fetch("/chat",{
 method:"POST",
@@ -290,7 +275,9 @@ body:JSON.stringify({message:text})
 let data=await res.json();
 
 chatBox.innerHTML+=`
-<div class="msgbox">${data.response}</div>`;
+<div class="msgbox">
+${data.response}
+</div>`;
 }
 
 </script>
