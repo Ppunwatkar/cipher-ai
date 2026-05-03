@@ -1,10 +1,7 @@
-# ==========================================================
-# app.py (FINAL FIXED VERSION - NO JINJA, STABLE)
-# ==========================================================
-
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from sqlalchemy import create_engine, Column, Integer, String, Text
@@ -17,43 +14,27 @@ import uuid
 import hashlib
 import base64
 import jwt
+import whois
+import dns.resolver
 import re
 
-# ==========================================================
-# CONFIG
-# ==========================================================
-
+# ================= CONFIG =================
 DATABASE_URL = os.getenv("DATABASE_URL")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 APP_SECRET = os.getenv("APP_SECRET", "cipher_secret_key")
 
-# ==========================================================
-# APP
-# ==========================================================
-
+# ================= APP =================
 app = FastAPI()
 app.add_middleware(SessionMiddleware, secret_key=APP_SECRET)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
+templates = Jinja2Templates(directory="templates")
 
-# ==========================================================
-# DATABASE (SAFE INIT)
-# ==========================================================
-
+# ================= DB =================
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
-
-if DATABASE_URL:
-    engine = create_engine(DATABASE_URL, pool_pre_ping=True)
-    SessionLocal = sessionmaker(bind=engine)
-else:
-    print("⚠️ DATABASE_URL not set — running without DB")
-    engine = None
-    SessionLocal = None
-
-# ==========================================================
-# TABLES
-# ==========================================================
 
 class User(Base):
     __tablename__ = "users"
@@ -74,26 +55,12 @@ class Message(Base):
     role = Column(String(50))
     content = Column(Text)
 
-if engine:
-    Base.metadata.create_all(bind=engine)
+Base.metadata.create_all(bind=engine)
 
-# ==========================================================
-# AI CLIENTS (SAFE)
-# ==========================================================
-
-groq_client = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
-
-# ==========================================================
-# HELPERS
-# ==========================================================
-
-def get_user_id(request):
-    return request.session.get("user_id")
+# ================= AI =================
+groq_client = Groq(api_key=GROQ_API_KEY)
 
 def ask_groq(prompt):
-    if not groq_client:
-        return "⚠️ GROQ API key missing"
-
     try:
         res = groq_client.chat.completions.create(
             model="llama-3.3-70b-versatile",
@@ -101,12 +68,9 @@ def ask_groq(prompt):
         )
         return res.choices[0].message.content
     except Exception as e:
-        return f"GROQ Error: {str(e)}"
+        return str(e)
 
 def ask_openrouter(prompt, model):
-    if not OPENROUTER_API_KEY:
-        return "⚠️ OpenRouter API key missing"
-
     try:
         r = requests.post(
             "https://openrouter.ai/api/v1/chat/completions",
@@ -117,49 +81,27 @@ def ask_openrouter(prompt, model):
             json={
                 "model": model,
                 "messages": [{"role":"user","content":prompt}]
-            },
-            timeout=60
+            }
         )
-
-        data = r.json()
-
-        if "choices" in data:
-            return data["choices"][0]["message"]["content"]
-
-        return str(data)
-
+        return r.json()["choices"][0]["message"]["content"]
     except Exception as e:
-        return f"AI Error: {str(e)}"
+        return str(e)
 
-# ==========================================================
-# HOME (FIXED - NO JINJA)
-# ==========================================================
+# ================= HOME FIX =================
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    return templates.TemplateResponse("index.html", {"request": request})
 
-@app.get("/")
-async def home():
-    return FileResponse("templates/index.html")
-
-# ==========================================================
-# AUTH
-# ==========================================================
-
+# ================= AUTH =================
 @app.post("/signup")
 async def signup(request: Request):
     data = await request.json()
-
-    email = data.get("email", "").strip().lower()
-    password = data.get("password", "").strip()
-
-    if not SessionLocal:
-        return {"ok": False, "msg": "Database not configured"}
-
     db = SessionLocal()
 
-    if db.query(User).filter(User.username == email).first():
-        db.close()
-        return {"ok": False, "msg": "User exists"}
+    if db.query(User).filter(User.username == data["email"]).first():
+        return {"ok":False,"msg":"User exists"}
 
-    user = User(username=email, password=password)
+    user = User(username=data["email"], password=data["password"])
     db.add(user)
     db.commit()
     db.refresh(user)
@@ -168,101 +110,54 @@ async def signup(request: Request):
     request.session["email"] = user.username
 
     db.close()
-    return {"ok": True}
+    return {"ok":True}
 
 @app.post("/login")
 async def login(request: Request):
     data = await request.json()
-
-    email = data.get("email", "").strip().lower()
-    password = data.get("password", "").strip()
-
-    if not SessionLocal:
-        return {"ok": False, "msg": "Database not configured"}
-
     db = SessionLocal()
 
     user = db.query(User).filter(
-        User.username == email,
-        User.password == password
+        User.username == data["email"],
+        User.password == data["password"]
     ).first()
 
     db.close()
 
     if not user:
-        return {"ok": False, "msg": "Invalid login"}
+        return {"ok":False,"msg":"Invalid"}
 
     request.session["user_id"] = user.id
     request.session["email"] = user.username
 
-    return {"ok": True}
+    return {"ok":True}
 
-@app.get("/logout")
-async def logout(request: Request):
-    request.session.clear()
-    return {"ok": True}
-
-# ==========================================================
-# CHAT (SAFE)
-# ==========================================================
-
+# ================= CHAT =================
 @app.post("/chat")
 async def chat(request: Request):
-
     data = await request.json()
 
-    prompt = data.get("message", "")
-    mode = data.get("mode", "fast")
-    chat_id = data.get("chat_id")
-
-    if not prompt:
-        return {"ok": False, "response": "Empty input"}
-
-    if not chat_id:
-        chat_id = "chat_" + str(uuid.uuid4())[:8]
-
-    uid = get_user_id(request)
+    prompt = data["message"]
+    mode = data["mode"]
 
     if mode == "thinking":
         answer = ask_openrouter(prompt, "openai/gpt-4o-mini")
-        label = "🧠 THINK • GPT"
     elif mode == "code":
         answer = ask_openrouter(prompt, "anthropic/claude-3-haiku")
-        label = "💻 CODE • CLAUDE"
     else:
         answer = ask_groq(prompt)
-        label = "⚡ FAST • GROQ"
 
-    if uid and SessionLocal:
-        db = SessionLocal()
+    return {"response": answer}
 
-        if not db.query(Chat).filter(Chat.id == chat_id).first():
-            db.add(Chat(id=chat_id, title=prompt[:40], user_id=uid))
-
-        db.add(Message(chat_id=chat_id, role="user", content=prompt))
-        db.add(Message(chat_id=chat_id, role="assistant", content=answer))
-
-        db.commit()
-        db.close()
-
-    return {
-        "ok": True,
-        "chat_id": chat_id,
-        "label": label,
-        "response": answer
-    }
-
-# ==========================================================
-# TOOLS (FIXED)
-# ==========================================================
+# ================= TOOLS =================
 
 @app.post("/tool/hash")
 async def tool_hash(request: Request):
     data = await request.json()
-    text = data.get("text", "")
+    text = data["text"]
 
     return {
-        "ok": True,
+        "ok":True,
         "md5": hashlib.md5(text.encode()).hexdigest(),
         "sha1": hashlib.sha1(text.encode()).hexdigest(),
         "sha256": hashlib.sha256(text.encode()).hexdigest()
@@ -271,8 +166,8 @@ async def tool_hash(request: Request):
 @app.post("/tool/base64")
 async def tool_base64(request: Request):
     data = await request.json()
-    text = data.get("text", "")
-    mode = data.get("mode", "encode")
+    text = data["text"]
+    mode = data["mode"]
 
     try:
         if mode == "encode":
@@ -280,53 +175,67 @@ async def tool_base64(request: Request):
         else:
             result = base64.b64decode(text.encode()).decode()
 
-        return {"ok": True, "result": result}
-
+        return {"ok":True,"result":result}
     except Exception as e:
-        return {"ok": False, "msg": str(e)}
+        return {"ok":False,"msg":str(e)}
 
 @app.post("/tool/password")
 async def tool_password(request: Request):
     data = await request.json()
-    pwd = data.get("text", "")
+    pwd = data["text"]
 
-    score = 0
-    if len(pwd) >= 8: score += 1
-    if re.search(r"[A-Z]", pwd): score += 1
-    if re.search(r"[0-9]", pwd): score += 1
-    if re.search(r"[^A-Za-z0-9]", pwd): score += 1
+    score = sum([
+        len(pwd)>=8,
+        bool(re.search(r"[A-Z]",pwd)),
+        bool(re.search(r"[a-z]",pwd)),
+        bool(re.search(r"[0-9]",pwd)),
+        bool(re.search(r"[^A-Za-z0-9]",pwd))
+    ])
 
-    return {"ok": True, "score": score}
+    return {"ok":True,"score":score}
 
 @app.post("/tool/jwt")
 async def tool_jwt(request: Request):
     data = await request.json()
-    token = data.get("text", "")
+    token = data["text"]
 
     try:
-        decoded = jwt.decode(token, options={"verify_signature": False})
-        return {"ok": True, "payload": decoded}
+        return {"ok":True,"payload":jwt.decode(token,options={"verify_signature":False})}
     except Exception as e:
-        return {"ok": False, "msg": str(e)}
+        return {"ok":False,"msg":str(e)}
 
 @app.post("/tool/headers")
 async def tool_headers(request: Request):
     data = await request.json()
-    url = data.get("text", "")
+    url = data["text"]
 
     try:
-        r = requests.get(url, timeout=10)
-        return {"ok": True, "headers": dict(r.headers), "status": r.status_code}
+        r = requests.get(url)
+        return {"ok":True,"headers":dict(r.headers)}
     except Exception as e:
-        return {"ok": False, "msg": str(e)}
+        return {"ok":False,"msg":str(e)}
 
 @app.post("/tool/logs")
 async def tool_logs(request: Request):
     data = await request.json()
-    logs = data.get("text", "")
+    logs = data["text"]
 
     issues = []
-    if "error" in logs.lower(): issues.append("Errors detected")
-    if "fail" in logs.lower(): issues.append("Failures detected")
+    if "error" in logs.lower(): issues.append("Error detected")
+    if "fail" in logs.lower(): issues.append("Failure detected")
 
-    return {"ok": True, "analysis": issues or ["No issues"]}
+    return {"ok":True,"analysis":issues or ["Clean"]}
+
+@app.post("/tool/whois")
+async def tool_whois(request: Request):
+    data = await request.json()
+    w = whois.whois(data["text"])
+
+    return {"ok":True,"domain":str(w.domain_name)}
+
+@app.post("/tool/dns")
+async def tool_dns(request: Request):
+    data = await request.json()
+    answers = dns.resolver.resolve(data["text"],"A")
+
+    return {"ok":True,"records":[str(r) for r in answers]}
