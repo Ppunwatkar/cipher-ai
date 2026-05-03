@@ -1,11 +1,10 @@
 # ==========================================================
-# app.py (FINAL STABLE VERSION)
+# app.py (FINAL FIXED VERSION - NO JINJA, STABLE)
 # ==========================================================
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from sqlalchemy import create_engine, Column, Integer, String, Text
@@ -18,8 +17,6 @@ import uuid
 import hashlib
 import base64
 import jwt
-import whois
-import dns.resolver
 import re
 
 # ==========================================================
@@ -39,10 +36,9 @@ app = FastAPI()
 app.add_middleware(SessionMiddleware, secret_key=APP_SECRET)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="templates")
 
 # ==========================================================
-# SAFE DATABASE INIT (FIXED)
+# DATABASE (SAFE INIT)
 # ==========================================================
 
 Base = declarative_base()
@@ -82,10 +78,10 @@ if engine:
     Base.metadata.create_all(bind=engine)
 
 # ==========================================================
-# AI CLIENTS
+# AI CLIENTS (SAFE)
 # ==========================================================
 
-groq_client = Groq(api_key=GROQ_API_KEY)
+groq_client = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
 
 # ==========================================================
 # HELPERS
@@ -95,6 +91,9 @@ def get_user_id(request):
     return request.session.get("user_id")
 
 def ask_groq(prompt):
+    if not groq_client:
+        return "⚠️ GROQ API key missing"
+
     try:
         res = groq_client.chat.completions.create(
             model="llama-3.3-70b-versatile",
@@ -105,6 +104,9 @@ def ask_groq(prompt):
         return f"GROQ Error: {str(e)}"
 
 def ask_openrouter(prompt, model):
+    if not OPENROUTER_API_KEY:
+        return "⚠️ OpenRouter API key missing"
+
     try:
         r = requests.post(
             "https://openrouter.ai/api/v1/chat/completions",
@@ -118,6 +120,7 @@ def ask_openrouter(prompt, model):
             },
             timeout=60
         )
+
         data = r.json()
 
         if "choices" in data:
@@ -129,12 +132,12 @@ def ask_openrouter(prompt, model):
         return f"AI Error: {str(e)}"
 
 # ==========================================================
-# HOME
+# HOME (FIXED - NO JINJA)
 # ==========================================================
 
-@app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+@app.get("/")
+async def home():
+    return FileResponse("templates/index.html")
 
 # ==========================================================
 # AUTH
@@ -143,8 +146,9 @@ async def home(request: Request):
 @app.post("/signup")
 async def signup(request: Request):
     data = await request.json()
-    email = data["email"].strip().lower()
-    password = data["password"].strip()
+
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "").strip()
 
     if not SessionLocal:
         return {"ok": False, "msg": "Database not configured"}
@@ -153,7 +157,7 @@ async def signup(request: Request):
 
     if db.query(User).filter(User.username == email).first():
         db.close()
-        return {"ok":False,"msg":"User exists"}
+        return {"ok": False, "msg": "User exists"}
 
     user = User(username=email, password=password)
     db.add(user)
@@ -164,13 +168,14 @@ async def signup(request: Request):
     request.session["email"] = user.username
 
     db.close()
-    return {"ok":True}
+    return {"ok": True}
 
 @app.post("/login")
 async def login(request: Request):
     data = await request.json()
-    email = data["email"].strip().lower()
-    password = data["password"].strip()
+
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "").strip()
 
     if not SessionLocal:
         return {"ok": False, "msg": "Database not configured"}
@@ -185,20 +190,20 @@ async def login(request: Request):
     db.close()
 
     if not user:
-        return {"ok":False,"msg":"Invalid login"}
+        return {"ok": False, "msg": "Invalid login"}
 
     request.session["user_id"] = user.id
     request.session["email"] = user.username
 
-    return {"ok":True}
+    return {"ok": True}
 
 @app.get("/logout")
 async def logout(request: Request):
     request.session.clear()
-    return {"ok":True}
+    return {"ok": True}
 
 # ==========================================================
-# CHAT
+# CHAT (SAFE)
 # ==========================================================
 
 @app.post("/chat")
@@ -206,9 +211,12 @@ async def chat(request: Request):
 
     data = await request.json()
 
-    prompt = data["message"]
-    mode = data["mode"]
+    prompt = data.get("message", "")
+    mode = data.get("mode", "fast")
     chat_id = data.get("chat_id")
+
+    if not prompt:
+        return {"ok": False, "response": "Empty input"}
 
     if not chat_id:
         chat_id = "chat_" + str(uuid.uuid4())[:8]
@@ -225,7 +233,6 @@ async def chat(request: Request):
         answer = ask_groq(prompt)
         label = "⚡ FAST • GROQ"
 
-    # SAVE IF DB EXISTS
     if uid and SessionLocal:
         db = SessionLocal()
 
@@ -239,23 +246,23 @@ async def chat(request: Request):
         db.close()
 
     return {
-        "ok":True,
-        "chat_id":chat_id,
-        "label":label,
-        "response":answer
+        "ok": True,
+        "chat_id": chat_id,
+        "label": label,
+        "response": answer
     }
 
 # ==========================================================
-# TOOLS
+# TOOLS (FIXED)
 # ==========================================================
 
 @app.post("/tool/hash")
 async def tool_hash(request: Request):
     data = await request.json()
-    text = data["text"]
+    text = data.get("text", "")
 
     return {
-        "ok":True,
+        "ok": True,
         "md5": hashlib.md5(text.encode()).hexdigest(),
         "sha1": hashlib.sha1(text.encode()).hexdigest(),
         "sha256": hashlib.sha256(text.encode()).hexdigest()
@@ -264,8 +271,8 @@ async def tool_hash(request: Request):
 @app.post("/tool/base64")
 async def tool_base64(request: Request):
     data = await request.json()
-    text = data["text"]
-    mode = data["mode"]
+    text = data.get("text", "")
+    mode = data.get("mode", "encode")
 
     try:
         if mode == "encode":
@@ -273,53 +280,53 @@ async def tool_base64(request: Request):
         else:
             result = base64.b64decode(text.encode()).decode()
 
-        return {"ok":True,"result":result}
+        return {"ok": True, "result": result}
 
     except Exception as e:
-        return {"ok":False,"msg":str(e)}
+        return {"ok": False, "msg": str(e)}
 
 @app.post("/tool/password")
 async def tool_password(request: Request):
     data = await request.json()
-    pwd = data["text"]
+    pwd = data.get("text", "")
 
     score = 0
-    if len(pwd)>=8: score+=1
-    if re.search(r"[A-Z]",pwd): score+=1
-    if re.search(r"[0-9]",pwd): score+=1
-    if re.search(r"[^A-Za-z0-9]",pwd): score+=1
+    if len(pwd) >= 8: score += 1
+    if re.search(r"[A-Z]", pwd): score += 1
+    if re.search(r"[0-9]", pwd): score += 1
+    if re.search(r"[^A-Za-z0-9]", pwd): score += 1
 
-    return {"ok":True,"score":score}
+    return {"ok": True, "score": score}
 
 @app.post("/tool/jwt")
 async def tool_jwt(request: Request):
     data = await request.json()
-    token = data["text"]
+    token = data.get("text", "")
 
     try:
-        decoded = jwt.decode(token, options={"verify_signature":False})
-        return {"ok":True,"payload":decoded}
+        decoded = jwt.decode(token, options={"verify_signature": False})
+        return {"ok": True, "payload": decoded}
     except Exception as e:
-        return {"ok":False,"msg":str(e)}
+        return {"ok": False, "msg": str(e)}
 
 @app.post("/tool/headers")
 async def tool_headers(request: Request):
     data = await request.json()
-    url = data["text"]
+    url = data.get("text", "")
 
     try:
         r = requests.get(url, timeout=10)
-        return {"ok":True,"headers":dict(r.headers),"status":r.status_code}
+        return {"ok": True, "headers": dict(r.headers), "status": r.status_code}
     except Exception as e:
-        return {"ok":False,"msg":str(e)}
+        return {"ok": False, "msg": str(e)}
 
 @app.post("/tool/logs")
 async def tool_logs(request: Request):
     data = await request.json()
-    logs = data["text"]
+    logs = data.get("text", "")
 
     issues = []
     if "error" in logs.lower(): issues.append("Errors detected")
     if "fail" in logs.lower(): issues.append("Failures detected")
 
-    return {"ok":True,"analysis":issues or ["No issues"]}
+    return {"ok": True, "analysis": issues or ["No issues"]}
