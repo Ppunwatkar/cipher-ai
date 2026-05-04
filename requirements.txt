@@ -20,3 +20,4 @@ langchain-community
 chromadb
 sentence-transformers
 pypdf
+langchain.document_loaders
