@@ -1,5 +1,5 @@
 # ==========================================================
-# app.py (FINAL - RAG + EXISTING SYSTEM INTACT)
+# app.py (FINAL - STABLE + RAG + FIXED)
 # ==========================================================
 
 from fastapi import FastAPI, Request, UploadFile, File
@@ -22,10 +22,18 @@ import whois
 import dns.resolver
 import re
 import json
-import shutil   # ✅ NEW
+import shutil
 
-# ✅ RAG IMPORT
+# ✅ RAG
 from rag_engine import ingest_pdf, delete_document, query_rag
+
+
+# ==========================================================
+# FOLDERS (AUTO CREATE)
+# ==========================================================
+
+os.makedirs("data", exist_ok=True)
+os.makedirs("vector_db", exist_ok=True)
 
 
 # ==========================================================
@@ -36,6 +44,9 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 APP_SECRET = os.getenv("APP_SECRET", "cipher_secret_key")
+
+if not DATABASE_URL:
+    raise ValueError("DATABASE_URL not set")
 
 
 # ==========================================================
@@ -68,11 +79,13 @@ class User(Base):
     username = Column(String(255), unique=True)
     password = Column(String(255))
 
+
 class Chat(Base):
     __tablename__ = "chats"
     id = Column(String(255), primary_key=True)
     title = Column(String(255))
     user_id = Column(Integer)
+
 
 class Message(Base):
     __tablename__ = "messages"
@@ -80,6 +93,7 @@ class Message(Base):
     chat_id = Column(String(255))
     role = Column(String(50))
     content = Column(Text)
+
 
 Base.metadata.create_all(bind=engine)
 
@@ -98,15 +112,17 @@ groq_client = Groq(api_key=GROQ_API_KEY)
 def get_user_id(request):
     return request.session.get("user_id")
 
+
 def ask_groq(prompt):
     try:
         res = groq_client.chat.completions.create(
             model="llama-3.3-70b-versatile",
-            messages=[{"role":"user","content":prompt}]
+            messages=[{"role": "user", "content": prompt}]
         )
         return res.choices[0].message.content
     except Exception as e:
         return f"GROQ Error: {str(e)}"
+
 
 def ask_openrouter(prompt, model):
     try:
@@ -118,7 +134,7 @@ def ask_openrouter(prompt, model):
             },
             json={
                 "model": model,
-                "messages": [{"role":"user","content":prompt}]
+                "messages": [{"role": "user", "content": prompt}]
             },
             timeout=60
         )
@@ -134,42 +150,37 @@ def ask_openrouter(prompt, model):
 
 
 # ==========================================================
-# HOME (UNCHANGED)
+# HOME (FIXED)
 # ==========================================================
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse(
-        "index.html",
-        {"request": request}
-    )
+    return templates.TemplateResponse("index.html", {"request": request})
 
 
 # ==========================================================
-# AUTH (UNCHANGED)
-# ==========================================================
-# (keeping your full auth block exactly same)
-
-# ==========================================================
-# RAG SYSTEM (NEW - SAFE ADDITION)
+# RAG SYSTEM (FULL SAFE)
 # ==========================================================
 
+# 📤 Upload PDF
 @app.post("/rag/upload")
 async def rag_upload(file: UploadFile = File(...)):
     try:
-        file_path = f"data/{file.filename}"
+        filename = f"{uuid.uuid4()}_{file.filename}"
+        file_path = f"data/{filename}"
 
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
         ingest_pdf(file_path)
 
-        return {"ok": True, "msg": "File indexed"}
+        return {"ok": True, "msg": "File indexed", "filename": filename}
 
     except Exception as e:
         return {"ok": False, "msg": str(e)}
 
 
+# 📄 List Files
 @app.get("/rag/files")
 async def rag_files():
     try:
@@ -178,9 +189,16 @@ async def rag_files():
         return {"ok": True, "files": []}
 
 
+# ❌ Delete File (FIXED)
 @app.delete("/rag/delete")
-async def rag_delete(filename: str):
+async def rag_delete(request: Request):
     try:
+        data = await request.json()
+        filename = data.get("filename")
+
+        if not filename:
+            return {"ok": False, "msg": "filename missing"}
+
         file_path = f"data/{filename}"
 
         delete_document(file_path)
@@ -194,11 +212,15 @@ async def rag_delete(filename: str):
         return {"ok": False, "msg": str(e)}
 
 
+# 🤖 RAG QUERY (SAFE)
 @app.post("/rag")
 async def rag_query(request: Request):
     try:
         data = await request.json()
         query = data.get("query")
+
+        if not query:
+            return {"ok": False, "msg": "Query missing"}
 
         result = query_rag(query)
 
