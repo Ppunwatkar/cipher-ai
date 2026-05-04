@@ -15,9 +15,10 @@ groq
 PyJWT
 python-whois
 dnspython
+
+# RAG stack
 langchain
 langchain-community
 chromadb
 sentence-transformers
 pypdf
-langchain.document_loaders
