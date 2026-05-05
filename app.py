@@ -3,7 +3,7 @@
 # ==========================================================
 
 from fastapi import FastAPI, Request, UploadFile, File
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -29,7 +29,7 @@ from rag_engine import ingest_pdf, delete_document, query_rag
 
 
 # ==========================================================
-# FOLDERS (AUTO CREATE)
+# FOLDERS
 # ==========================================================
 
 os.makedirs("data", exist_ok=True)
@@ -109,11 +109,11 @@ groq_client = Groq(api_key=GROQ_API_KEY)
 # HELPERS
 # ==========================================================
 
-def get_user_id(request):
+def get_user_id(request: Request):
     return request.session.get("user_id")
 
 
-def ask_groq(prompt):
+def ask_groq(prompt: str):
     try:
         res = groq_client.chat.completions.create(
             model="llama-3.3-70b-versatile",
@@ -124,7 +124,7 @@ def ask_groq(prompt):
         return f"GROQ Error: {str(e)}"
 
 
-def ask_openrouter(prompt, model):
+def ask_openrouter(prompt: str, model: str):
     try:
         r = requests.post(
             "https://openrouter.ai/api/v1/chat/completions",
@@ -150,46 +150,58 @@ def ask_openrouter(prompt, model):
 
 
 # ==========================================================
-# HOME (FIXED)
+# HOME (FIXED TEMPLATE)
 # ==========================================================
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(
+        "index.html",
+        {"request": request}
+    )
 
 
 # ==========================================================
-# RAG SYSTEM (FULL SAFE)
+# RAG SYSTEM
 # ==========================================================
 
 # 📤 Upload PDF
 @app.post("/rag/upload")
 async def rag_upload(file: UploadFile = File(...)):
     try:
-        filename = f"{uuid.uuid4()}_{file.filename}"
+        safe_name = file.filename.replace(" ", "_")
+        filename = f"{uuid.uuid4()}_{safe_name}"
         file_path = f"data/{filename}"
 
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        ingest_pdf(file_path)
+        success = ingest_pdf(file_path)
 
-        return {"ok": True, "msg": "File indexed", "filename": filename}
+        if not success:
+            return JSONResponse({"ok": False, "msg": "Indexing failed"})
+
+        return JSONResponse({
+            "ok": True,
+            "msg": "File indexed",
+            "filename": filename
+        })
 
     except Exception as e:
-        return {"ok": False, "msg": str(e)}
+        return JSONResponse({"ok": False, "msg": str(e)})
 
 
 # 📄 List Files
 @app.get("/rag/files")
 async def rag_files():
     try:
-        return {"ok": True, "files": os.listdir("data")}
+        files = os.listdir("data")
+        return JSONResponse({"ok": True, "files": files})
     except:
-        return {"ok": True, "files": []}
+        return JSONResponse({"ok": True, "files": []})
 
 
-# ❌ Delete File (FIXED)
+# ❌ Delete File
 @app.delete("/rag/delete")
 async def rag_delete(request: Request):
     try:
@@ -197,7 +209,7 @@ async def rag_delete(request: Request):
         filename = data.get("filename")
 
         if not filename:
-            return {"ok": False, "msg": "filename missing"}
+            return JSONResponse({"ok": False, "msg": "filename missing"})
 
         file_path = f"data/{filename}"
 
@@ -206,29 +218,29 @@ async def rag_delete(request: Request):
         if os.path.exists(file_path):
             os.remove(file_path)
 
-        return {"ok": True}
+        return JSONResponse({"ok": True})
 
     except Exception as e:
-        return {"ok": False, "msg": str(e)}
+        return JSONResponse({"ok": False, "msg": str(e)})
 
 
-# 🤖 RAG QUERY (SAFE)
+# 🤖 RAG QUERY
 @app.post("/rag")
-async def rag_query(request: Request):
+async def rag_query_api(request: Request):
     try:
         data = await request.json()
         query = data.get("query")
 
         if not query:
-            return {"ok": False, "msg": "Query missing"}
+            return JSONResponse({"ok": False, "msg": "Query missing"})
 
         result = query_rag(query)
 
-        return {
+        return JSONResponse({
             "ok": True,
             "response": result,
             "label": "📚 RAG • Knowledge"
-        }
+        })
 
     except Exception as e:
-        return {"ok": False, "msg": str(e)}
+        return JSONResponse({"ok": False, "msg": str(e)})
