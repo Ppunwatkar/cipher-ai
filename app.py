@@ -1,5 +1,5 @@
 # ==========================================================
-# app.py (FINAL — NO 502, NO TEMPLATE BUGS)
+# app.py (FINAL — WORKS WITH YOUR ENVIRONMENT)
 # ==========================================================
 
 from fastapi import FastAPI, Request, UploadFile, File
@@ -12,7 +12,6 @@ from sqlalchemy import create_engine, Column, Integer, String, Text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from groq import Groq
-import requests
 import os
 import uuid
 import shutil
@@ -23,7 +22,7 @@ from rag_engine import ingest_pdf, delete_document, query_rag
 
 
 # ==========================================================
-# BASE PATH (IMPORTANT FOR RAILWAY)
+# PATH SETUP
 # ==========================================================
 
 BASE_DIR = pathlib.Path(__file__).resolve().parent
@@ -38,7 +37,6 @@ os.makedirs(BASE_DIR / "vector_db", exist_ok=True)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 APP_SECRET = os.getenv("APP_SECRET", "cipher_secret_key")
 
 if not DATABASE_URL:
@@ -46,7 +44,7 @@ if not DATABASE_URL:
 
 
 # ==========================================================
-# APP
+# APP INIT
 # ==========================================================
 
 app = FastAPI()
@@ -58,17 +56,13 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 # ==========================================================
-# DB
+# DATABASE
 # ==========================================================
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
 
-
-# ==========================================================
-# TABLES
-# ==========================================================
 
 class User(Base):
     __tablename__ = "users"
@@ -103,19 +97,15 @@ groq_client = Groq(api_key=GROQ_API_KEY)
 
 
 # ==========================================================
-# HOME (SAFE + DEBUG)
+# HOME ROUTE (FIXED)
 # ==========================================================
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    try:
-        return templates.TemplateResponse(
-            name="index.html",
-            context={"request": request}
-        )
-    except Exception as e:
-        # 🔥 IMPORTANT: shows real error instead of 502
-        return HTMLResponse(f"<h1>Template Error</h1><pre>{str(e)}</pre>")
+    return templates.TemplateResponse(
+        "index.html",
+        {"request": request}
+    )
 
 
 # ==========================================================
@@ -131,10 +121,7 @@ async def rag_upload(file: UploadFile = File(...)):
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        ok = ingest_pdf(str(file_path))
-
-        if not ok:
-            return JSONResponse({"ok": False, "msg": "Indexing failed"})
+        ingest_pdf(str(file_path))
 
         return JSONResponse({
             "ok": True,
@@ -150,7 +137,7 @@ async def rag_files():
     try:
         files = os.listdir(BASE_DIR / "data")
         return JSONResponse({"ok": True, "files": files})
-    except Exception:
+    except:
         return JSONResponse({"ok": True, "files": []})
 
 
