@@ -1,5 +1,5 @@
 # ==========================================================
-# app.py (FINAL - STABLE + RAG + FIXED)
+# app.py (FINAL - NO TEMPLATE ERRORS)
 # ==========================================================
 
 from fastapi import FastAPI, Request, UploadFile, File
@@ -15,13 +15,6 @@ from groq import Groq
 import requests
 import os
 import uuid
-import hashlib
-import base64
-import jwt
-import whois
-import dns.resolver
-import re
-import json
 import shutil
 
 # ✅ RAG
@@ -29,11 +22,15 @@ from rag_engine import ingest_pdf, delete_document, query_rag
 
 
 # ==========================================================
-# FOLDERS
+# PATH FIX (CRITICAL)
 # ==========================================================
 
-os.makedirs("data", exist_ok=True)
-os.makedirs("vector_db", exist_ok=True)
+import pathlib
+BASE_DIR = pathlib.Path(__file__).resolve().parent
+
+# Ensure folders
+os.makedirs(BASE_DIR / "data", exist_ok=True)
+os.makedirs(BASE_DIR / "vector_db", exist_ok=True)
 
 
 # ==========================================================
@@ -56,8 +53,11 @@ if not DATABASE_URL:
 app = FastAPI()
 app.add_middleware(SessionMiddleware, secret_key=APP_SECRET)
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="templates")
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+templates = Jinja2Templates(
+    directory=str(BASE_DIR / "templates")
+)
 
 
 # ==========================================================
@@ -99,91 +99,44 @@ Base.metadata.create_all(bind=engine)
 
 
 # ==========================================================
-# AI CLIENTS
+# AI CLIENT
 # ==========================================================
 
 groq_client = Groq(api_key=GROQ_API_KEY)
 
 
 # ==========================================================
-# HELPERS
-# ==========================================================
-
-def get_user_id(request: Request):
-    return request.session.get("user_id")
-
-
-def ask_groq(prompt: str):
-    try:
-        res = groq_client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[{"role": "user", "content": prompt}]
-        )
-        return res.choices[0].message.content
-    except Exception as e:
-        return f"GROQ Error: {str(e)}"
-
-
-def ask_openrouter(prompt: str, model: str):
-    try:
-        r = requests.post(
-            "https://openrouter.ai/api/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "model": model,
-                "messages": [{"role": "user", "content": prompt}]
-            },
-            timeout=60
-        )
-        data = r.json()
-
-        if "choices" in data:
-            return data["choices"][0]["message"]["content"]
-
-        return str(data)
-
-    except Exception as e:
-        return f"AI Error: {str(e)}"
-
-
-# ==========================================================
-# HOME (FIXED TEMPLATE)
+# HOME (SAFE)
 # ==========================================================
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse(
-        "index.html",
-        {"request": request}
+        name="index.html",
+        context={"request": request}
     )
 
 
 # ==========================================================
-# RAG SYSTEM
+# RAG ROUTES
 # ==========================================================
 
-# 📤 Upload PDF
 @app.post("/rag/upload")
 async def rag_upload(file: UploadFile = File(...)):
     try:
-        safe_name = file.filename.replace(" ", "_")
-        filename = f"{uuid.uuid4()}_{safe_name}"
-        file_path = f"data/{filename}"
+        filename = f"{uuid.uuid4()}_{file.filename.replace(' ', '_')}"
+        file_path = BASE_DIR / "data" / filename
 
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        success = ingest_pdf(file_path)
+        ok = ingest_pdf(str(file_path))
 
-        if not success:
+        if not ok:
             return JSONResponse({"ok": False, "msg": "Indexing failed"})
 
         return JSONResponse({
             "ok": True,
-            "msg": "File indexed",
             "filename": filename
         })
 
@@ -191,17 +144,15 @@ async def rag_upload(file: UploadFile = File(...)):
         return JSONResponse({"ok": False, "msg": str(e)})
 
 
-# 📄 List Files
 @app.get("/rag/files")
 async def rag_files():
     try:
-        files = os.listdir("data")
+        files = os.listdir(BASE_DIR / "data")
         return JSONResponse({"ok": True, "files": files})
     except:
         return JSONResponse({"ok": True, "files": []})
 
 
-# ❌ Delete File
 @app.delete("/rag/delete")
 async def rag_delete(request: Request):
     try:
@@ -211,9 +162,9 @@ async def rag_delete(request: Request):
         if not filename:
             return JSONResponse({"ok": False, "msg": "filename missing"})
 
-        file_path = f"data/{filename}"
+        file_path = BASE_DIR / "data" / filename
 
-        delete_document(file_path)
+        delete_document(str(file_path))
 
         if os.path.exists(file_path):
             os.remove(file_path)
@@ -224,7 +175,6 @@ async def rag_delete(request: Request):
         return JSONResponse({"ok": False, "msg": str(e)})
 
 
-# 🤖 RAG QUERY
 @app.post("/rag")
 async def rag_query_api(request: Request):
     try:
