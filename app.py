@@ -1,5 +1,5 @@
 # ==========================================================
-# app.py (FINAL - NO TEMPLATE ERRORS)
+# app.py (FINAL — NO 502, NO TEMPLATE BUGS)
 # ==========================================================
 
 from fastapi import FastAPI, Request, UploadFile, File
@@ -16,19 +16,18 @@ import requests
 import os
 import uuid
 import shutil
+import pathlib
 
-# ✅ RAG
+# RAG
 from rag_engine import ingest_pdf, delete_document, query_rag
 
 
 # ==========================================================
-# PATH FIX (CRITICAL)
+# BASE PATH (IMPORTANT FOR RAILWAY)
 # ==========================================================
 
-import pathlib
 BASE_DIR = pathlib.Path(__file__).resolve().parent
 
-# Ensure folders
 os.makedirs(BASE_DIR / "data", exist_ok=True)
 os.makedirs(BASE_DIR / "vector_db", exist_ok=True)
 
@@ -55,9 +54,7 @@ app.add_middleware(SessionMiddleware, secret_key=APP_SECRET)
 
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
-templates = Jinja2Templates(
-    directory=str(BASE_DIR / "templates")
-)
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 # ==========================================================
@@ -106,15 +103,19 @@ groq_client = Groq(api_key=GROQ_API_KEY)
 
 
 # ==========================================================
-# HOME (SAFE)
+# HOME (SAFE + DEBUG)
 # ==========================================================
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse(
-        name="index.html",
-        context={"request": request}
-    )
+    try:
+        return templates.TemplateResponse(
+            name="index.html",
+            context={"request": request}
+        )
+    except Exception as e:
+        # 🔥 IMPORTANT: shows real error instead of 502
+        return HTMLResponse(f"<h1>Template Error</h1><pre>{str(e)}</pre>")
 
 
 # ==========================================================
@@ -149,7 +150,7 @@ async def rag_files():
     try:
         files = os.listdir(BASE_DIR / "data")
         return JSONResponse({"ok": True, "files": files})
-    except:
+    except Exception:
         return JSONResponse({"ok": True, "files": []})
 
 
