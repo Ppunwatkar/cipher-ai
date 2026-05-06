@@ -201,14 +201,16 @@ def ask_openrouter(prompt, model):
 
         return f"OPENROUTER ERROR: {str(e)}"
 
+# ==========================================================
+# HOME
+# ==========================================================
+
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
 
     return templates.TemplateResponse(
-        "index.html",
-        {
-            "request": request
-        }
+        request=request,
+        name="index.html"
     )
 
 # ==========================================================
@@ -342,7 +344,7 @@ async def rag_files():
             "files": os.listdir("uploads")
         }
 
-    except:
+    except Exception:
 
         return {
             "files": []
@@ -455,10 +457,7 @@ async def password_tool(request: Request):
     if any(x.isdigit() for x in password):
         score += 1
 
-    if any(
-        not x.isalnum()
-        for x in password
-    ):
+    if any(not x.isalnum() for x in password):
         score += 1
 
     levels = [
