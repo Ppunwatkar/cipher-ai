@@ -1,184 +1,65 @@
-# ==========================================================
-# app.py (FINAL — WORKS WITH YOUR ENVIRONMENT)
-# ==========================================================
-
 from fastapi import FastAPI, Request, UploadFile, File
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from starlette.middleware.sessions import SessionMiddleware
+            "label": label,
+            "response": answer
+        }
 
-from sqlalchemy import create_engine, Column, Integer, String, Text
-from sqlalchemy.orm import declarative_base, sessionmaker
+    except Exception as e:
 
-from groq import Groq
-import os
-import uuid
-import shutil
-import pathlib
+        return {
+            "ok": False,
+            "msg": str(e)
+        }
 
-# RAG
-from rag_engine import ingest_pdf, delete_document, query_rag
-
-
-# ==========================================================
-# PATH SETUP
-# ==========================================================
-
-BASE_DIR = pathlib.Path(__file__).resolve().parent
-
-os.makedirs(BASE_DIR / "data", exist_ok=True)
-os.makedirs(BASE_DIR / "vector_db", exist_ok=True)
-
-
-# ==========================================================
-# CONFIG
-# ==========================================================
-
-DATABASE_URL = os.getenv("DATABASE_URL")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-APP_SECRET = os.getenv("APP_SECRET", "cipher_secret_key")
-
-if not DATABASE_URL:
-    raise ValueError("DATABASE_URL not set")
-
-
-# ==========================================================
-# APP INIT
-# ==========================================================
-
-app = FastAPI()
-app.add_middleware(SessionMiddleware, secret_key=APP_SECRET)
-
-app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
-
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
-
-
-# ==========================================================
-# DATABASE
-# ==========================================================
-
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
-SessionLocal = sessionmaker(bind=engine)
-Base = declarative_base()
-
-
-class User(Base):
-    __tablename__ = "users"
-    id = Column(Integer, primary_key=True)
-    username = Column(String(255), unique=True)
-    password = Column(String(255))
-
-
-class Chat(Base):
-    __tablename__ = "chats"
-    id = Column(String(255), primary_key=True)
-    title = Column(String(255))
-    user_id = Column(Integer)
-
-
-class Message(Base):
-    __tablename__ = "messages"
-    id = Column(Integer, primary_key=True)
-    chat_id = Column(String(255))
-    role = Column(String(50))
-    content = Column(Text)
-
-
-Base.metadata.create_all(bind=engine)
-
-
-# ==========================================================
-# AI CLIENT
-# ==========================================================
-
-groq_client = Groq(api_key=GROQ_API_KEY)
-
-
-# ==========================================================
-# HOME ROUTE (FIXED)
-# ==========================================================
-
-@app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
-    return templates.TemplateResponse(
-        "index.html",
-        {"request": request}
-    )
-
-
-# ==========================================================
-# RAG ROUTES
-# ==========================================================
 
 @app.post("/rag/upload")
 async def rag_upload(file: UploadFile = File(...)):
+
     try:
-        filename = f"{uuid.uuid4()}_{file.filename.replace(' ', '_')}"
-        file_path = BASE_DIR / "data" / filename
+
+        filename = f"{uuid.uuid4()}_{file.filename}"
+
+        file_path = f"uploads/{filename}"
 
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        ingest_pdf(str(file_path))
+        ingest_pdf(file_path)
 
-        return JSONResponse({
+        return {
             "ok": True,
             "filename": filename
-        })
+        }
 
     except Exception as e:
-        return JSONResponse({"ok": False, "msg": str(e)})
+
+        return {
+            "ok": False,
+            "msg": str(e)
+        }
 
 
 @app.get("/rag/files")
 async def rag_files():
-    try:
-        files = os.listdir(BASE_DIR / "data")
-        return JSONResponse({"ok": True, "files": files})
-    except:
-        return JSONResponse({"ok": True, "files": []})
+
+    return {
+        "files": os.listdir("uploads")
+    }
 
 
 @app.delete("/rag/delete")
 async def rag_delete(request: Request):
-    try:
-        data = await request.json()
-        filename = data.get("filename")
 
-        if not filename:
-            return JSONResponse({"ok": False, "msg": "filename missing"})
+    data = await request.json()
 
-        file_path = BASE_DIR / "data" / filename
+    filename = data["filename"]
 
-        delete_document(str(file_path))
+    file_path = f"uploads/{filename}"
 
-        if os.path.exists(file_path):
-            os.remove(file_path)
+    delete_document(file_path)
 
-        return JSONResponse({"ok": True})
+    if os.path.exists(file_path):
+        os.remove(file_path)
 
-    except Exception as e:
-        return JSONResponse({"ok": False, "msg": str(e)})
-
-
-@app.post("/rag")
-async def rag_query_api(request: Request):
-    try:
-        data = await request.json()
-        query = data.get("query")
-
-        if not query:
-            return JSONResponse({"ok": False, "msg": "Query missing"})
-
-        result = query_rag(query)
-
-        return JSONResponse({
-            "ok": True,
-            "response": result,
-            "label": "📚 RAG • Knowledge"
-        })
-
-    except Exception as e:
-        return JSONResponse({"ok": False, "msg": str(e)})
+    return {
+        "ok": True
+    }
