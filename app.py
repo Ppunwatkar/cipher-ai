@@ -201,10 +201,6 @@ def ask_openrouter(prompt, model):
 
         return f"OPENROUTER ERROR: {str(e)}"
 
-# ==========================================================
-# HOME
-# ==========================================================
-
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
 
