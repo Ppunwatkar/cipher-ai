@@ -13,6 +13,12 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 from groq import Groq
 
+from rag_engine import (
+    ingest_pdf,
+    delete_document,
+    query_rag
+)
+
 import os
 import uuid
 import shutil
@@ -22,12 +28,6 @@ import jwt
 import requests
 import whois
 import dns.resolver
-
-from rag_engine import (
-    ingest_pdf,
-    delete_document,
-    query_rag
-)
 
 # ==========================================================
 # CONFIG
@@ -214,7 +214,7 @@ async def home(request: Request):
     )
 
 # ==========================================================
-# CHAT
+# CHAT API
 # ==========================================================
 
 @app.post("/chat")
@@ -224,12 +224,15 @@ async def chat(request: Request):
 
         data = await request.json()
 
-        prompt = data["message"]
+        prompt = data.get("message", "")
+        mode = data.get("mode", "fast")
 
-        mode = data.get(
-            "mode",
-            "fast"
-        )
+        if not prompt:
+
+            return {
+                "ok": False,
+                "msg": "Empty prompt"
+            }
 
         # ==================================================
         # RAG CONTEXT
@@ -237,12 +240,21 @@ async def chat(request: Request):
 
         rag_context = query_rag(prompt)
 
-        enhanced_prompt = f"""
-Cybersecurity Knowledge Base:
+        final_prompt = f"""
+You are CIPHER AI.
+
+Use the cybersecurity knowledge base when relevant.
+
+=========================
+KNOWLEDGE BASE
+=========================
 
 {rag_context}
 
-User Question:
+=========================
+USER QUESTION
+=========================
+
 {prompt}
 """
 
@@ -250,39 +262,41 @@ User Question:
         # MODEL ROUTING
         # ==================================================
 
-        if mode == "thinking":
+        if mode == "think":
 
-            answer = ask_openrouter(
-                enhanced_prompt,
+            response = ask_openrouter(
+                final_prompt,
                 "openai/gpt-4o-mini"
             )
 
-            label = "🧠 THINK • GPT"
+            label = "THINK"
 
         elif mode == "code":
 
-            answer = ask_openrouter(
-                enhanced_prompt,
+            response = ask_openrouter(
+                final_prompt,
                 "anthropic/claude-3-haiku"
             )
 
-            label = "💻 CODE • CLAUDE"
+            label = "CODE"
 
         else:
 
-            answer = ask_groq(
-                enhanced_prompt
+            response = ask_groq(
+                final_prompt
             )
 
-            label = "⚡ FAST • GROQ"
+            label = "FAST"
 
         return {
             "ok": True,
-            "response": answer,
-            "label": label
+            "response": response,
+            "mode": label
         }
 
     except Exception as e:
+
+        print("CHAT ERROR:", e)
 
         return {
             "ok": False,
@@ -290,7 +304,7 @@ User Question:
         }
 
 # ==========================================================
-# RAG ROUTES
+# RAG UPLOAD
 # ==========================================================
 
 @app.post("/rag/upload")
@@ -304,7 +318,10 @@ async def rag_upload(
             f"{uuid.uuid4()}_{file.filename}"
         )
 
-        file_path = f"uploads/{filename}"
+        file_path = os.path.join(
+            "uploads",
+            filename
+        )
 
         with open(file_path, "wb") as buffer:
 
@@ -319,7 +336,7 @@ async def rag_upload(
 
             return {
                 "ok": False,
-                "msg": "Failed to index PDF"
+                "msg": "Failed to ingest PDF"
             }
 
         return {
@@ -329,27 +346,40 @@ async def rag_upload(
 
     except Exception as e:
 
+        print("UPLOAD ERROR:", e)
+
         return {
             "ok": False,
             "msg": str(e)
         }
 
+# ==========================================================
+# GET EBOOKS
+# ==========================================================
 
 @app.get("/rag/files")
 async def rag_files():
 
     try:
 
-        return {
-            "files": os.listdir("uploads")
-        }
-
-    except Exception:
+        files = os.listdir("uploads")
 
         return {
-            "files": []
+            "ok": True,
+            "files": files
         }
 
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "files": [],
+            "msg": str(e)
+        }
+
+# ==========================================================
+# DELETE EBOOK
+# ==========================================================
 
 @app.delete("/rag/delete")
 async def rag_delete(request: Request):
@@ -358,9 +388,19 @@ async def rag_delete(request: Request):
 
         data = await request.json()
 
-        filename = data["filename"]
+        filename = data.get("filename")
 
-        file_path = f"uploads/{filename}"
+        if not filename:
+
+            return {
+                "ok": False,
+                "msg": "Filename missing"
+            }
+
+        file_path = os.path.join(
+            "uploads",
+            filename
+        )
 
         delete_document(file_path)
 
@@ -373,6 +413,8 @@ async def rag_delete(request: Request):
         }
 
     except Exception as e:
+
+        print("DELETE ERROR:", e)
 
         return {
             "ok": False,
@@ -406,7 +448,6 @@ async def hash_tool(request: Request):
         ).hexdigest()
     }
 
-
 @app.post("/tool/base64")
 async def base64_tool(request: Request):
 
@@ -437,7 +478,6 @@ async def base64_tool(request: Request):
         return {
             "error": str(e)
         }
-
 
 @app.post("/tool/password")
 async def password_tool(request: Request):
@@ -472,7 +512,6 @@ async def password_tool(request: Request):
         "strength": levels[score]
     }
 
-
 @app.post("/tool/jwt")
 async def jwt_tool(request: Request):
 
@@ -497,7 +536,6 @@ async def jwt_tool(request: Request):
             "error": str(e)
         }
 
-
 @app.post("/tool/headers")
 async def header_scan(request: Request):
 
@@ -521,7 +559,6 @@ async def header_scan(request: Request):
         return {
             "error": str(e)
         }
-
 
 @app.post("/tool/logs")
 async def analyze_logs(request: Request):
