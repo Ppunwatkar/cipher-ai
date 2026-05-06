@@ -1,551 +1,764 @@
-<!-- templates/index.html -->
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>CIPHER AI</title>
-<script src="https://cdn.tailwindcss.com"></script>
 
-<style>
-*{box-sizing:border-box}
-html,body{
-margin:0;
-padding:0;
-height:100%;
-overflow:hidden;
-font-family:Consolas,monospace;
-color:#fff;
-background:linear-gradient(135deg,#020617,#07113b,#020617);
-}
+    <meta charset="UTF-8">
 
-body{user-select:none}
-input,textarea,button,select{font-family:inherit}
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
-.glass{
-background:rgba(8,12,35,.72);
-backdrop-filter:blur(18px);
-}
+    <title>CIPHER AI</title>
 
-.scrollbar::-webkit-scrollbar{width:5px;height:5px}
-.scrollbar::-webkit-scrollbar-thumb{
-background:#7c3aed;
-border-radius:20px;
-}
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600&display=swap"
+        rel="stylesheet"
+    >
 
-.inputbox,.authInput,.toolInput{
-background:#020617;
-border:1px solid rgba(255,255,255,.08);
-color:#fff;
-outline:none;
-}
+    <style>
 
-.inputbox:focus,.authInput:focus,.toolInput:focus{
-border-color:#8b5cf6;
-box-shadow:0 0 0 1px #8b5cf6;
-}
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+        }
 
-.modeBtn{
-border:1px solid rgba(255,255,255,.08);
-transition:.2s;
-}
+        body{
 
-.modeBtn:hover{
-border-color:#8b5cf6;
-}
+            background:#04081d;
 
-.modeActive{
-background:rgba(124,58,237,.18);
-border-color:#8b5cf6!important;
-}
+            color:white;
 
-.userBubble{
-background:#101844;
-padding:14px 16px;
-border-radius:18px;
-display:inline-block;
-max-width:75%;
-word-break:break-word;
-}
+            font-family:'Orbitron',sans-serif;
 
-.msgbox{
-background:rgba(72,55,170,.12);
-border-left:2px solid #8b5cf6;
-padding:16px;
-border-radius:18px;
-}
+            height:100vh;
 
-.toolCard{
-padding:12px 14px;
-border-radius:18px;
-border:1px solid rgba(255,255,255,.06);
-background:rgba(255,255,255,.02);
-display:flex;
-justify-content:space-between;
-align-items:center;
-cursor:pointer;
-transition:.2s;
-}
+            overflow:hidden;
+        }
 
-.toolCard:hover{
-border-color:#8b5cf6;
-background:rgba(124,58,237,.08);
-}
+        .app{
 
-#chatBox pre{
-margin:0;
-white-space:pre-wrap;
-overflow:auto;
-}
+            display:flex;
 
-@media(max-width:900px){
+            width:100%;
 
-#layout{
-flex-direction:column;
-height:auto;
-}
+            height:100vh;
+        }
 
-#sidebar{
-display:none;
-position:fixed;
-left:0;
-top:0;
-bottom:0;
-width:290px;
-z-index:99999;
-border-radius:0;
-}
+        /* ====================================================== */
+        /* LEFT SIDEBAR */
+        /* ====================================================== */
 
-#sidebar.show{
-display:flex;
-}
+        .sidebar{
 
-#chatBox{
-height:58vh;
-}
+            width:290px;
 
-}
-</style>
+            min-width:290px;
+
+            background:#050a24;
+
+            border-right:1px solid rgba(255,255,255,.06);
+
+            display:flex;
+
+            flex-direction:column;
+
+            padding:20px;
+
+            gap:20px;
+        }
+
+        .logo{
+
+            display:flex;
+
+            align-items:center;
+
+            gap:12px;
+        }
+
+        .logo img{
+
+            width:42px;
+        }
+
+        .logo-text{
+
+            display:flex;
+
+            flex-direction:column;
+        }
+
+        .logo-text h1{
+
+            font-size:20px;
+
+            letter-spacing:6px;
+        }
+
+        .logo-text p{
+
+            font-size:10px;
+
+            color:#aaa;
+        }
+
+        .new-chat{
+
+            width:100%;
+
+            padding:18px;
+
+            border-radius:16px;
+
+            border:1px solid #8b5cf6;
+
+            background:transparent;
+
+            color:white;
+
+            cursor:pointer;
+
+            font-family:'Orbitron',sans-serif;
+        }
+
+        .section-title{
+
+            color:#888;
+
+            font-size:11px;
+
+            letter-spacing:5px;
+
+            margin-top:10px;
+        }
+
+        .tool{
+
+            background:#0c1230;
+
+            border:1px solid rgba(255,255,255,.06);
+
+            padding:16px;
+
+            border-radius:14px;
+
+            cursor:pointer;
+
+            display:flex;
+
+            justify-content:space-between;
+
+            align-items:center;
+        }
+
+        .profile{
+
+            margin-top:auto;
+
+            background:#101739;
+
+            border-radius:16px;
+
+            padding:18px;
+
+            display:flex;
+
+            align-items:center;
+
+            justify-content:space-between;
+        }
+
+        /* ====================================================== */
+        /* CENTER */
+        /* ====================================================== */
+
+        .center{
+
+            flex:1;
+
+            display:flex;
+
+            flex-direction:column;
+
+            padding:10px;
+        }
+
+        .topbar{
+
+            height:80px;
+
+            border:1px solid rgba(255,255,255,.06);
+
+            border-radius:24px;
+
+            background:#050b28;
+
+            display:flex;
+
+            align-items:center;
+
+            justify-content:space-between;
+
+            padding:0 25px;
+        }
+
+        .topbar-left{
+
+            display:flex;
+
+            align-items:center;
+
+            gap:12px;
+        }
+
+        .topbar-left span{
+
+            color:#ff9b54;
+        }
+
+        .modes{
+
+            display:flex;
+
+            gap:12px;
+        }
+
+        .mode-btn{
+
+            padding:14px 24px;
+
+            border-radius:50px;
+
+            border:1px solid rgba(255,255,255,.08);
+
+            background:transparent;
+
+            color:white;
+
+            cursor:pointer;
+
+            font-family:'Orbitron',sans-serif;
+        }
+
+        .mode-btn.active{
+
+            background:#7c3aed;
+
+            border-color:#7c3aed;
+        }
+
+        .chat-box{
+
+            flex:1;
+
+            margin-top:14px;
+
+            background:#050b28;
+
+            border:1px solid rgba(255,255,255,.06);
+
+            border-radius:30px;
+
+            padding:20px;
+
+            overflow-y:auto;
+        }
+
+        .message{
+
+            margin-bottom:20px;
+        }
+
+        .user{
+
+            text-align:right;
+        }
+
+        .bot{
+
+            text-align:left;
+        }
+
+        .bubble{
+
+            display:inline-block;
+
+            max-width:80%;
+
+            padding:18px;
+
+            border-radius:18px;
+
+            background:#0f1635;
+
+            line-height:1.7;
+        }
+
+        .user .bubble{
+
+            background:#7c3aed;
+        }
+
+        .input-bar{
+
+            margin-top:14px;
+
+            background:#050b28;
+
+            border:1px solid rgba(255,255,255,.06);
+
+            border-radius:28px;
+
+            padding:14px;
+
+            display:flex;
+
+            gap:12px;
+        }
+
+        .input-bar textarea{
+
+            flex:1;
+
+            background:transparent;
+
+            border:none;
+
+            outline:none;
+
+            color:white;
+
+            resize:none;
+
+            font-size:16px;
+
+            font-family:'Orbitron',sans-serif;
+        }
+
+        .send-btn{
+
+            width:90px;
+
+            border:none;
+
+            border-radius:20px;
+
+            background:#8b5cf6;
+
+            color:white;
+
+            cursor:pointer;
+
+            font-size:20px;
+        }
+
+        /* ====================================================== */
+        /* RIGHT RAG SIDEBAR */
+        /* ====================================================== */
+
+        .rag-sidebar{
+
+            width:320px;
+
+            min-width:320px;
+
+            background:#050a24;
+
+            border-left:1px solid rgba(255,255,255,.06);
+
+            padding:20px;
+
+            display:flex;
+
+            flex-direction:column;
+
+            gap:18px;
+        }
+
+        .rag-title{
+
+            color:#8b5cf6;
+
+            font-size:12px;
+
+            letter-spacing:4px;
+        }
+
+        .upload-btn{
+
+            padding:18px;
+
+            border-radius:16px;
+
+            background:#101739;
+
+            border:1px solid rgba(139,92,246,.4);
+
+            text-align:center;
+
+            cursor:pointer;
+        }
+
+        .ebook-list{
+
+            display:flex;
+
+            flex-direction:column;
+
+            gap:12px;
+
+            overflow-y:auto;
+        }
+
+        .ebook{
+
+            background:#0c1230;
+
+            border-radius:14px;
+
+            padding:14px;
+
+            display:flex;
+
+            justify-content:space-between;
+
+            align-items:center;
+        }
+
+        .delete{
+
+            color:#ff6666;
+
+            cursor:pointer;
+        }
+
+    </style>
+
 </head>
 
 <body>
 
-<div id="layout" class="h-screen flex gap-3 p-3">
+<div class="app">
 
-<!-- SIDEBAR -->
-<div id="sidebar"
-class="w-[300px] glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden">
+    <!-- ====================================================== -->
+    <!-- LEFT SIDEBAR -->
+    <!-- ====================================================== -->
 
-<div class="flex gap-3 items-center mb-4">
-<img src="/static/logo.png" class="w-12 h-12 rounded-xl">
+    <div class="sidebar">
 
-<div>
-<div class="text-3xl tracking-[6px] text-violet-300">
-CIPHER
-</div>
+        <div class="logo">
 
-<div class="text-xs text-white/55">
-AI Cyber Assistant
-</div>
-</div>
-</div>
+            <img
+                src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png"
+            >
 
-<button
-onclick="newChat()"
-class="w-full py-3 rounded-2xl border border-violet-500 mb-4">
+            <div class="logo-text">
 
-+ NEW CHAT
+                <h1>CIPHER</h1>
 
-</button>
+                <p>AI Cyber Assistant</p>
 
-<div id="historyBox"
-class="flex-1 overflow-y-auto scrollbar space-y-2 mb-3">
-</div>
+            </div>
 
-<!-- TOOLS -->
-<div class="mb-2 flex justify-between items-center px-1">
+        </div>
 
-<div class="text-[11px] tracking-[4px] text-white/40">
-SECURITY TOOLS
-</div>
+        <button class="new-chat">
+            + NEW CHAT
+        </button>
 
-</div>
+        <div class="section-title">
+            SECURITY TOOLS
+        </div>
 
-<div id="toolsPanel"
-class="space-y-2 overflow-y-auto scrollbar h-[250px]">
+        <div class="tool">
+            <span>🪪 JWT Decoder</span>
+            <span>i</span>
+        </div>
 
-<div class="toolCard">
-<span>🔐 Hash Tool</span>
-<span>i</span>
-</div>
+        <div class="tool">
+            <span>🛡 Header Scan</span>
+            <span>i</span>
+        </div>
 
-<div class="toolCard">
-<span>📦 Base64 Tool</span>
-<span>i</span>
-</div>
+        <div class="tool">
+            <span>📜 Log Analyzer</span>
+            <span>i</span>
+        </div>
 
-<div class="toolCard">
-<span>🔑 Password Check</span>
-<span>i</span>
-</div>
+        <div class="profile">
 
-<div class="toolCard">
-<span>🪪 JWT Decoder</span>
-<span>i</span>
-</div>
+            <div>
+                <div>Guest User</div>
+                <small style="color:#999;">Guest</small>
+            </div>
 
-<div class="toolCard">
-<span>🛡 Header Scan</span>
-<span>i</span>
-</div>
+            <div>›</div>
 
-<div class="toolCard">
-<span>📜 Log Analyzer</span>
-<span>i</span>
-</div>
+        </div>
 
-<!-- =========================
-RAG PANEL
-========================= -->
+    </div>
 
-<div class="mt-4">
+    <!-- ====================================================== -->
+    <!-- CENTER -->
+    <!-- ====================================================== -->
 
-<div class="mb-2 flex justify-between items-center px-1">
+    <div class="center">
 
-<div class="text-[11px] tracking-[4px] text-white/40">
-KNOWLEDGE BASE
-</div>
+        <div class="topbar">
 
-</div>
+            <div class="topbar-left">
 
-<div class="space-y-2">
+                <span>⚡</span>
 
-<label class="toolCard">
+                <h3>AI SECURITY CORE</h3>
 
-<span>📚 Upload Ebook</span>
+            </div>
 
-<input
-type="file"
-id="ragUpload"
-hidden
-accept=".pdf"
-onchange="uploadRag(event)">
+            <div class="modes">
 
-</label>
+                <button
+                    class="mode-btn"
+                    onclick="setMode('think', this)"
+                >
+                    THINK
+                </button>
 
-<div id="ragFiles" class="space-y-2"></div>
+                <button
+                    class="mode-btn active"
+                    onclick="setMode('fast', this)"
+                >
+                    FAST
+                </button>
 
-</div>
-</div>
-</div>
-</div>
+                <button
+                    class="mode-btn"
+                    onclick="setMode('code', this)"
+                >
+                    CODE
+                </button>
 
-<!-- MAIN -->
-<div class="flex-1 flex flex-col gap-3 min-w-0">
+            </div>
 
-<!-- TOP -->
-<div class="glass rounded-3xl border border-white/10 px-6 py-5 flex justify-between items-center">
+        </div>
 
-<div class="text-violet-300 tracking-widest text-lg">
-⚡ AI SECURITY CORE
-</div>
+        <div
+            class="chat-box"
+            id="chatBox"
+        ></div>
 
-<div class="flex gap-2">
+        <div class="input-bar">
 
-<button
-id="thinkingBtn"
-onclick="setMode('thinking')"
-class="modeBtn px-5 py-3 rounded-full">
+            <textarea
+                id="prompt"
+                rows="1"
+                placeholder="Ask anything..."
+            ></textarea>
 
-THINK
+            <button
+                class="send-btn"
+                onclick="sendMessage()"
+            >
+                ➤
+            </button>
 
-</button>
+        </div>
 
-<button
-id="fastBtn"
-onclick="setMode('fast')"
-class="modeBtn modeActive px-5 py-3 rounded-full">
+    </div>
 
-FAST
+    <!-- ====================================================== -->
+    <!-- RIGHT SIDEBAR -->
+    <!-- ====================================================== -->
 
-</button>
+    <div class="rag-sidebar">
 
-<button
-id="codeBtn"
-onclick="setMode('code')"
-class="modeBtn px-5 py-3 rounded-full">
+        <div class="rag-title">
+            KNOWLEDGE BASE
+        </div>
 
-CODE
+        <label class="upload-btn">
 
-</button>
+            📚 Upload Ebook
 
-</div>
-</div>
+            <input
+                type="file"
+                id="ragFile"
+                accept=".pdf"
+                hidden
+            >
 
-<!-- CHAT -->
-<div id="chatBox"
-class="flex-1 glass rounded-3xl border border-white/10 p-5 overflow-y-auto scrollbar space-y-4">
-</div>
+        </label>
 
-<!-- INPUT -->
-<div class="glass rounded-3xl border border-white/10 p-3 flex gap-3 relative z-50">
+        <div
+            class="ebook-list"
+            id="ebookList"
+        ></div>
 
-<textarea
-id="prompt"
-rows="2"
-placeholder="Ask anything..."
-autocomplete="off"
-spellcheck="false"
-class="inputbox flex-1 rounded-2xl px-5 py-4 resize-none"
-style="min-height:60px;max-height:160px;overflow-y:auto;">
-</textarea>
+    </div>
 
-<button
-type="button"
-onclick="sendMsg()"
-class="w-24 rounded-2xl bg-violet-500 text-xl shrink-0">
-
-➤
-
-</button>
-
-</div>
-</div>
 </div>
 
 <script>
 
-let mode="fast";
+let currentMode = "fast"
 
-function setMode(m){
+function setMode(mode, el){
 
-mode=m;
+    currentMode = mode
 
-document.querySelectorAll(".modeBtn")
-.forEach(x=>x.classList.remove("modeActive"));
+    document
+    .querySelectorAll(".mode-btn")
+    .forEach(btn=>{
 
-document.getElementById(m+"Btn")
-.classList.add("modeActive");
+        btn.classList.remove("active")
+    })
 
+    el.classList.add("active")
 }
 
-async function sendMsg(){
+function addMessage(type, text){
 
-const text=prompt.value.trim();
+    const box =
+        document.getElementById("chatBox")
 
-if(!text)return;
+    const div =
+        document.createElement("div")
 
-chatBox.innerHTML+=`
-<div class="text-right">
-<div class="userBubble">${text}</div>
-</div>
-`;
+    div.className =
+        `message ${type}`
 
-prompt.value="";
+    div.innerHTML = `
+        <div class="bubble">
+            ${text}
+        </div>
+    `
 
-chatBox.innerHTML+=`
-<div id="typingBox" class="msgbox">
-<div class="text-xs text-violet-300 mb-2">
-Thinking...
-</div>
-</div>
-`;
+    box.appendChild(div)
 
-chatBox.scrollTop=chatBox.scrollHeight;
+    box.scrollTop = box.scrollHeight
+}
 
-try{
+async function sendMessage(){
 
-const res=await fetch("/chat",{
-method:"POST",
-headers:{
-"Content-Type":"application/json"
-},
-body:JSON.stringify({
-message:text,
-mode:mode
+    const input =
+        document.getElementById("prompt")
+
+    const message =
+        input.value.trim()
+
+    if(!message) return
+
+    addMessage("user", message)
+
+    input.value = ""
+
+    addMessage("bot", "Thinking...")
+
+    const res = await fetch("/chat",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+            message,
+            mode:currentMode
+        })
+    })
+
+    const data = await res.json()
+
+    const messages =
+        document.querySelectorAll(".bot")
+
+    messages[messages.length - 1]
+    .innerHTML = `
+        <div class="bubble">
+            ${data.response || data.msg}
+        </div>
+    `
+}
+
+async function loadBooks(){
+
+    const res =
+        await fetch("/rag/files")
+
+    const data =
+        await res.json()
+
+    const list =
+        document.getElementById("ebookList")
+
+    list.innerHTML = ""
+
+    if(!data.files) return
+
+    data.files.forEach(file=>{
+
+        list.innerHTML += `
+
+            <div class="ebook">
+
+                <span>${file}</span>
+
+                <span
+                    class="delete"
+                    onclick="deleteBook('${file}')"
+                >
+                    ✖
+                </span>
+
+            </div>
+        `
+    })
+}
+
+document
+.getElementById("ragFile")
+.addEventListener("change", async (e)=>{
+
+    const file = e.target.files[0]
+
+    if(!file) return
+
+    const formData = new FormData()
+
+    formData.append("file", file)
+
+    await fetch("/rag/upload",{
+
+        method:"POST",
+
+        body:formData
+    })
+
+    loadBooks()
 })
-});
 
-const data=await res.json();
+async function deleteBook(filename){
 
-document.getElementById("typingBox")?.remove();
+    await fetch("/rag/delete",{
 
-chatBox.innerHTML+=`
-<div class="msgbox">
+        method:"DELETE",
 
-<div class="text-xs text-violet-300 mb-2">
-${data.label || 'AI'}
-</div>
+        headers:{
+            "Content-Type":"application/json"
+        },
 
-${(data.response || '').replace(/\n/g,'<br>')}
+        body:JSON.stringify({
+            filename
+        })
+    })
 
-</div>
-`;
-
-}catch(err){
-
-document.getElementById("typingBox")?.remove();
-
-chatBox.innerHTML+=`
-<div class="msgbox text-red-300">
-Backend Error
-</div>
-`;
-
+    loadBooks()
 }
 
-chatBox.scrollTop=chatBox.scrollHeight;
-
-}
-
-/* =========================
-RAG SYSTEM
-========================= */
-
-async function loadRagFiles(){
-
-try{
-
-const res = await fetch("/rag/files");
-
-const data = await res.json();
-
-const box = document.getElementById("ragFiles");
-
-box.innerHTML = "";
-
-(data.files || []).forEach(file=>{
-
-box.innerHTML += `
-<div class="toolCard">
-
-<span class="truncate mr-2">
-📄 ${file}
-</span>
-
-<button
-class="text-red-300"
-onclick="deleteRag('${file}')">
-
-❌
-
-</button>
-
-</div>
-`;
-
-});
-
-}catch(err){
-
-console.log(err);
-
-}
-
-}
-
-async function uploadRag(event){
-
-try{
-
-const file = event.target.files[0];
-
-if(!file) return;
-
-const fd = new FormData();
-
-fd.append("file",file);
-
-chatBox.innerHTML += `
-<div class="msgbox">
-Uploading Ebook...
-</div>
-`;
-
-chatBox.scrollTop = chatBox.scrollHeight;
-
-const res = await fetch("/rag/upload",{
-method:"POST",
-body:fd
-});
-
-const data = await res.json();
-
-if(data.ok){
-
-chatBox.innerHTML += `
-<div class="msgbox">
-
-<div class="text-violet-300 mb-2">
-📚 KNOWLEDGE BASE
-</div>
-
-Indexed Successfully:
-<br><br>
-
-${data.filename}
-
-</div>
-`;
-
-}else{
-
-chatBox.innerHTML += `
-<div class="msgbox text-red-300">
-
-${data.msg || 'Upload Failed'}
-
-</div>
-`;
-
-}
-
-loadRagFiles();
-
-}catch(err){
-
-console.log(err);
-
-}
-
-}
-
-async function deleteRag(file){
-
-try{
-
-await fetch("/rag/delete",{
-method:"DELETE",
-headers:{
-"Content-Type":"application/json"
-},
-body:JSON.stringify({
-filename:file
-})
-});
-
-loadRagFiles();
-
-chatBox.innerHTML += `
-<div class="msgbox">
-
-Removed Ebook:
-<br><br>
-
-${file}
-
-</div>
-`;
-
-}catch(err){
-
-console.log(err);
-
-}
-
-}
-
-loadRagFiles();
+loadBooks()
 
 </script>
 
