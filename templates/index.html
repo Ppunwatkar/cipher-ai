@@ -1,764 +1,1188 @@
+<!-- templates/index.html -->
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>CIPHER AI</title>
-
-    <link
-        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600&display=swap"
-        rel="stylesheet"
-    >
-
-    <style>
-
-        *{
-            margin:0;
-            padding:0;
-            box-sizing:border-box;
-        }
-
-        body{
-
-            background:#04081d;
-
-            color:white;
-
-            font-family:'Orbitron',sans-serif;
-
-            height:100vh;
-
-            overflow:hidden;
-        }
-
-        .app{
-
-            display:flex;
-
-            width:100%;
-
-            height:100vh;
-        }
-
-        /* ====================================================== */
-        /* LEFT SIDEBAR */
-        /* ====================================================== */
-
-        .sidebar{
-
-            width:290px;
-
-            min-width:290px;
-
-            background:#050a24;
-
-            border-right:1px solid rgba(255,255,255,.06);
-
-            display:flex;
-
-            flex-direction:column;
-
-            padding:20px;
-
-            gap:20px;
-        }
-
-        .logo{
-
-            display:flex;
-
-            align-items:center;
-
-            gap:12px;
-        }
-
-        .logo img{
-
-            width:42px;
-        }
-
-        .logo-text{
-
-            display:flex;
-
-            flex-direction:column;
-        }
-
-        .logo-text h1{
-
-            font-size:20px;
-
-            letter-spacing:6px;
-        }
-
-        .logo-text p{
-
-            font-size:10px;
-
-            color:#aaa;
-        }
-
-        .new-chat{
-
-            width:100%;
-
-            padding:18px;
-
-            border-radius:16px;
-
-            border:1px solid #8b5cf6;
-
-            background:transparent;
-
-            color:white;
-
-            cursor:pointer;
-
-            font-family:'Orbitron',sans-serif;
-        }
-
-        .section-title{
-
-            color:#888;
-
-            font-size:11px;
-
-            letter-spacing:5px;
-
-            margin-top:10px;
-        }
-
-        .tool{
-
-            background:#0c1230;
-
-            border:1px solid rgba(255,255,255,.06);
-
-            padding:16px;
-
-            border-radius:14px;
-
-            cursor:pointer;
-
-            display:flex;
-
-            justify-content:space-between;
-
-            align-items:center;
-        }
-
-        .profile{
-
-            margin-top:auto;
-
-            background:#101739;
-
-            border-radius:16px;
-
-            padding:18px;
-
-            display:flex;
-
-            align-items:center;
-
-            justify-content:space-between;
-        }
-
-        /* ====================================================== */
-        /* CENTER */
-        /* ====================================================== */
-
-        .center{
-
-            flex:1;
-
-            display:flex;
-
-            flex-direction:column;
-
-            padding:10px;
-        }
-
-        .topbar{
-
-            height:80px;
-
-            border:1px solid rgba(255,255,255,.06);
-
-            border-radius:24px;
-
-            background:#050b28;
-
-            display:flex;
-
-            align-items:center;
-
-            justify-content:space-between;
-
-            padding:0 25px;
-        }
-
-        .topbar-left{
-
-            display:flex;
-
-            align-items:center;
-
-            gap:12px;
-        }
-
-        .topbar-left span{
-
-            color:#ff9b54;
-        }
-
-        .modes{
-
-            display:flex;
-
-            gap:12px;
-        }
-
-        .mode-btn{
-
-            padding:14px 24px;
-
-            border-radius:50px;
-
-            border:1px solid rgba(255,255,255,.08);
-
-            background:transparent;
-
-            color:white;
-
-            cursor:pointer;
-
-            font-family:'Orbitron',sans-serif;
-        }
-
-        .mode-btn.active{
-
-            background:#7c3aed;
-
-            border-color:#7c3aed;
-        }
-
-        .chat-box{
-
-            flex:1;
-
-            margin-top:14px;
-
-            background:#050b28;
-
-            border:1px solid rgba(255,255,255,.06);
-
-            border-radius:30px;
-
-            padding:20px;
-
-            overflow-y:auto;
-        }
-
-        .message{
-
-            margin-bottom:20px;
-        }
-
-        .user{
-
-            text-align:right;
-        }
-
-        .bot{
-
-            text-align:left;
-        }
-
-        .bubble{
-
-            display:inline-block;
-
-            max-width:80%;
-
-            padding:18px;
-
-            border-radius:18px;
-
-            background:#0f1635;
-
-            line-height:1.7;
-        }
-
-        .user .bubble{
-
-            background:#7c3aed;
-        }
-
-        .input-bar{
-
-            margin-top:14px;
-
-            background:#050b28;
-
-            border:1px solid rgba(255,255,255,.06);
-
-            border-radius:28px;
-
-            padding:14px;
-
-            display:flex;
-
-            gap:12px;
-        }
-
-        .input-bar textarea{
-
-            flex:1;
-
-            background:transparent;
-
-            border:none;
-
-            outline:none;
-
-            color:white;
-
-            resize:none;
-
-            font-size:16px;
-
-            font-family:'Orbitron',sans-serif;
-        }
-
-        .send-btn{
-
-            width:90px;
-
-            border:none;
-
-            border-radius:20px;
-
-            background:#8b5cf6;
-
-            color:white;
-
-            cursor:pointer;
-
-            font-size:20px;
-        }
-
-        /* ====================================================== */
-        /* RIGHT RAG SIDEBAR */
-        /* ====================================================== */
-
-        .rag-sidebar{
-
-            width:320px;
-
-            min-width:320px;
-
-            background:#050a24;
-
-            border-left:1px solid rgba(255,255,255,.06);
-
-            padding:20px;
-
-            display:flex;
-
-            flex-direction:column;
-
-            gap:18px;
-        }
-
-        .rag-title{
-
-            color:#8b5cf6;
-
-            font-size:12px;
-
-            letter-spacing:4px;
-        }
-
-        .upload-btn{
-
-            padding:18px;
-
-            border-radius:16px;
-
-            background:#101739;
-
-            border:1px solid rgba(139,92,246,.4);
-
-            text-align:center;
-
-            cursor:pointer;
-        }
-
-        .ebook-list{
-
-            display:flex;
-
-            flex-direction:column;
-
-            gap:12px;
-
-            overflow-y:auto;
-        }
-
-        .ebook{
-
-            background:#0c1230;
-
-            border-radius:14px;
-
-            padding:14px;
-
-            display:flex;
-
-            justify-content:space-between;
-
-            align-items:center;
-        }
-
-        .delete{
-
-            color:#ff6666;
-
-            cursor:pointer;
-        }
-
-    </style>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CIPHER AI</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+
+*{
+box-sizing:border-box;
+}
+
+html,body{
+margin:0;
+padding:0;
+height:100%;
+overflow:hidden;
+font-family:Consolas,monospace;
+color:#fff;
+background:linear-gradient(135deg,#020617,#07113b,#020617);
+}
+
+body{
+user-select:none;
+}
+
+input,textarea,button,select{
+font-family:inherit;
+}
+
+.glass{
+background:rgba(8,12,35,.72);
+backdrop-filter:blur(18px);
+}
+
+.scrollbar::-webkit-scrollbar{
+width:5px;
+height:5px;
+}
+
+.scrollbar::-webkit-scrollbar-thumb{
+background:#7c3aed;
+border-radius:20px;
+}
+
+.inputbox,.authInput,.toolInput{
+background:#020617;
+border:1px solid rgba(255,255,255,.08);
+color:#fff;
+outline:none;
+}
+
+.inputbox:focus,
+.authInput:focus,
+.toolInput:focus{
+border-color:#8b5cf6;
+box-shadow:0 0 0 1px #8b5cf6;
+}
+
+.modeBtn{
+border:1px solid rgba(255,255,255,.08);
+transition:.2s;
+}
+
+.modeBtn:hover{
+border-color:#8b5cf6;
+}
+
+.modeActive{
+background:rgba(124,58,237,.18);
+border-color:#8b5cf6!important;
+}
+
+.userBubble{
+background:#101844;
+padding:14px 16px;
+border-radius:18px;
+display:inline-block;
+max-width:75%;
+word-break:break-word;
+}
+
+.msgbox{
+background:rgba(72,55,170,.12);
+border-left:2px solid #8b5cf6;
+padding:16px;
+border-radius:18px;
+}
+
+.toolCard{
+padding:12px 14px;
+border-radius:18px;
+border:1px solid rgba(255,255,255,.06);
+background:rgba(255,255,255,.02);
+display:flex;
+justify-content:space-between;
+align-items:center;
+cursor:pointer;
+transition:.2s;
+}
+
+.toolCard:hover{
+border-color:#8b5cf6;
+background:rgba(124,58,237,.08);
+}
+
+#menu{
+display:none;
+position:absolute;
+left:0;
+bottom:72px;
+width:290px;
+background:#11162f;
+border:1px solid rgba(255,255,255,.08);
+border-radius:22px;
+padding:8px;
+z-index:99999;
+}
+
+.menuItem{
+padding:12px 14px;
+border-radius:14px;
+cursor:pointer;
+transition:.2s;
+}
+
+.menuItem:hover{
+background:rgba(255,255,255,.08);
+}
+
+.sep{
+height:1px;
+background:rgba(255,255,255,.08);
+margin:8px 0;
+}
+
+#chatBox pre{
+margin:0;
+white-space:pre-wrap;
+overflow:auto;
+}
+
+#authModal,#panelModal{
+position:fixed;
+inset:0;
+display:none;
+align-items:center;
+justify-content:center;
+background:rgba(0,0,0,.55);
+z-index:999999;
+}
+
+.modalCard{
+width:420px;
+max-width:92%;
+background:#070d2c;
+border:1px solid rgba(255,255,255,.08);
+border-radius:24px;
+padding:24px;
+}
+
+.btn{
+padding:12px;
+border-radius:14px;
+background:#7c3aed;
+width:100%;
+}
+
+@media(max-width:1200px){
+
+#ragPanel{
+display:none;
+}
+
+}
+
+@media(max-width:900px){
+
+#layout{
+flex-direction:column;
+height:auto;
+}
+
+#sidebar{
+display:none;
+position:fixed;
+left:0;
+top:0;
+bottom:0;
+width:290px;
+z-index:99999;
+border-radius:0;
+}
+
+#sidebar.show{
+display:flex;
+}
+
+#chatBox{
+height:58vh;
+}
+
+}
+
+</style>
 </head>
 
 <body>
 
-<div class="app">
+<!-- AUTH -->
+<div id="authModal">
 
-    <!-- ====================================================== -->
-    <!-- LEFT SIDEBAR -->
-    <!-- ====================================================== -->
+<div class="modalCard">
 
-    <div class="sidebar">
+<div class="flex justify-between items-center mb-4">
 
-        <div class="logo">
+<div id="authTitle" class="text-3xl text-violet-300">
+Login
+</div>
 
-            <img
-                src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png"
-            >
+<button onclick="closeAuth()">✕</button>
 
-            <div class="logo-text">
+</div>
 
-                <h1>CIPHER</h1>
+<input
+id="authName"
+class="authInput w-full px-4 py-3 rounded-xl mb-3 hidden"
+placeholder="Full Name"
+>
 
-                <p>AI Cyber Assistant</p>
+<input
+id="authEmail"
+class="authInput w-full px-4 py-3 rounded-xl mb-3"
+placeholder="Email"
+>
 
-            </div>
+<input
+id="authPass"
+type="password"
+class="authInput w-full px-4 py-3 rounded-xl mb-3"
+placeholder="Password"
+>
 
-        </div>
+<button
+onclick="submitAuth()"
+id="authBtn"
+class="btn"
+>
+Login
+</button>
 
-        <button class="new-chat">
-            + NEW CHAT
-        </button>
+<div class="text-center mt-4 text-sm text-white/60">
 
-        <div class="section-title">
-            SECURITY TOOLS
-        </div>
+<span id="switchText">
+Don't have an account?
+</span>
 
-        <div class="tool">
-            <span>🪪 JWT Decoder</span>
-            <span>i</span>
-        </div>
+<button
+onclick="switchAuth()"
+id="switchBtn"
+class="text-violet-300 ml-1"
+>
+Sign Up
+</button>
 
-        <div class="tool">
-            <span>🛡 Header Scan</span>
-            <span>i</span>
-        </div>
+</div>
 
-        <div class="tool">
-            <span>📜 Log Analyzer</span>
-            <span>i</span>
-        </div>
+<div id="authMsg" class="text-red-300 text-sm mt-3"></div>
 
-        <div class="profile">
+</div>
 
-            <div>
-                <div>Guest User</div>
-                <small style="color:#999;">Guest</small>
-            </div>
+</div>
 
-            <div>›</div>
+<!-- SETTINGS -->
+<div id="panelModal">
 
-        </div>
+<div class="modalCard" id="panelContent"></div>
 
-    </div>
+</div>
 
-    <!-- ====================================================== -->
-    <!-- CENTER -->
-    <!-- ====================================================== -->
+<div id="layout" class="h-screen flex gap-3 p-3">
 
-    <div class="center">
+<!-- LEFT SIDEBAR -->
+<div
+id="sidebar"
+class="w-[300px] glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden"
+>
 
-        <div class="topbar">
+<div class="flex gap-3 items-center mb-4">
 
-            <div class="topbar-left">
+<img
+src="/static/logo.png"
+class="w-12 h-12 rounded-xl"
+>
 
-                <span>⚡</span>
+<div>
 
-                <h3>AI SECURITY CORE</h3>
+<div class="text-3xl tracking-[6px] text-violet-300">
+CIPHER
+</div>
 
-            </div>
+<div class="text-xs text-white/55">
+AI Cyber Assistant
+</div>
 
-            <div class="modes">
+</div>
 
-                <button
-                    class="mode-btn"
-                    onclick="setMode('think', this)"
-                >
-                    THINK
-                </button>
+</div>
 
-                <button
-                    class="mode-btn active"
-                    onclick="setMode('fast', this)"
-                >
-                    FAST
-                </button>
+<button
+onclick="newChat()"
+class="w-full py-3 rounded-2xl border border-violet-500 mb-4"
+>
++ NEW CHAT
+</button>
 
-                <button
-                    class="mode-btn"
-                    onclick="setMode('code', this)"
-                >
-                    CODE
-                </button>
+<div
+id="historyBox"
+class="flex-1 overflow-y-auto scrollbar space-y-2 mb-3"
+></div>
 
-            </div>
+<div class="mb-2 flex justify-between items-center px-1">
 
-        </div>
+<div class="text-[11px] tracking-[4px] text-white/40">
+SECURITY TOOLS
+</div>
 
-        <div
-            class="chat-box"
-            id="chatBox"
-        ></div>
+<button
+onclick="toggleTools()"
+id="toolBtn"
+class="text-xs text-violet-300"
+>
+HIDE
+</button>
 
-        <div class="input-bar">
+</div>
 
-            <textarea
-                id="prompt"
-                rows="1"
-                placeholder="Ask anything..."
-            ></textarea>
+<div
+id="toolsPanel"
+class="space-y-2 overflow-y-auto scrollbar h-[250px]"
+>
 
-            <button
-                class="send-btn"
-                onclick="sendMessage()"
-            >
-                ➤
-            </button>
+<div class="toolCard">
+<span>🪪 JWT Decoder</span>
+<span>i</span>
+</div>
 
-        </div>
+<div class="toolCard">
+<span>🛡 Header Scan</span>
+<span>i</span>
+</div>
 
-    </div>
+<div class="toolCard">
+<span>📜 Log Analyzer</span>
+<span>i</span>
+</div>
 
-    <!-- ====================================================== -->
-    <!-- RIGHT SIDEBAR -->
-    <!-- ====================================================== -->
+</div>
 
-    <div class="rag-sidebar">
+<!-- ACCOUNT -->
+<div class="relative mt-3">
 
-        <div class="rag-title">
-            KNOWLEDGE BASE
-        </div>
+<div
+onclick="toggleMenu()"
+class="bg-[#0d153d] rounded-2xl border border-white/10 px-4 py-3 cursor-pointer"
+>
 
-        <label class="upload-btn">
+<div class="flex gap-3 items-center">
 
-            📚 Upload Ebook
+<div
+id="avatar"
+class="w-10 h-10 rounded-full bg-slate-600 flex items-center justify-center font-bold"
+>
+GU
+</div>
 
-            <input
-                type="file"
-                id="ragFile"
-                accept=".pdf"
-                hidden
-            >
+<div class="flex-1">
 
-        </label>
+<div id="username">
+Guest User
+</div>
 
-        <div
-            class="ebook-list"
-            id="ebookList"
-        ></div>
+<div
+id="memberType"
+class="text-xs text-white/45"
+>
+Guest
+</div>
 
-    </div>
+</div>
+
+<div>›</div>
+
+</div>
+
+</div>
+
+<div id="menu"></div>
+
+</div>
+
+</div>
+
+<!-- MAIN -->
+<div class="flex-1 flex flex-col gap-3 min-w-0">
+
+<!-- TOP -->
+<div class="glass rounded-3xl border border-white/10 px-6 py-5 flex justify-between items-center">
+
+<div class="text-violet-300 tracking-widest text-lg">
+⚡ AI SECURITY CORE
+</div>
+
+<div class="flex gap-2">
+
+<button
+id="thinkingBtn"
+onclick="setMode('thinking')"
+class="modeBtn px-5 py-3 rounded-full"
+>
+THINK
+</button>
+
+<button
+id="fastBtn"
+onclick="setMode('fast')"
+class="modeBtn modeActive px-5 py-3 rounded-full"
+>
+FAST
+</button>
+
+<button
+id="codeBtn"
+onclick="setMode('code')"
+class="modeBtn px-5 py-3 rounded-full"
+>
+CODE
+</button>
+
+</div>
+
+</div>
+
+<!-- CHAT -->
+<div
+id="chatBox"
+class="flex-1 glass rounded-3xl border border-white/10 p-5 overflow-y-auto scrollbar space-y-4"
+></div>
+
+<!-- INPUT -->
+<div class="glass rounded-3xl border border-white/10 p-3 flex gap-3 relative z-50">
+
+<textarea
+id="prompt"
+rows="2"
+placeholder="Ask anything..."
+autocomplete="off"
+spellcheck="false"
+class="inputbox flex-1 rounded-2xl px-5 py-4 resize-none"
+style="min-height:60px;max-height:160px;overflow-y:auto;"
+></textarea>
+
+<button
+type="button"
+onclick="sendMsg()"
+class="w-24 rounded-2xl bg-violet-500 text-xl shrink-0"
+>
+➤
+</button>
+
+</div>
+
+</div>
+
+<!-- RIGHT RAG PANEL -->
+<div
+id="ragPanel"
+class="w-[300px] glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden"
+>
+
+<div class="mb-4">
+
+<div class="text-[11px] tracking-[4px] text-violet-300">
+KNOWLEDGE BASE
+</div>
+
+</div>
+
+<label class="toolCard cursor-pointer justify-center mb-4">
+
+<input
+type="file"
+id="ebookUpload"
+accept=".pdf"
+hidden
+>
+
+<span>📚 Upload Ebook</span>
+
+</label>
+
+<div
+id="ebookList"
+class="flex-1 overflow-y-auto scrollbar space-y-2"
+></div>
+
+</div>
 
 </div>
 
 <script>
 
-let currentMode = "fast"
+let mode="fast";
 
-function setMode(mode, el){
+let chats=[];
 
-    currentMode = mode
+let currentChat=null;
 
-    document
-    .querySelectorAll(".mode-btn")
-    .forEach(btn=>{
+let authMode="login";
 
-        btn.classList.remove("active")
-    })
+let loggedUser=null;
 
-    el.classList.add("active")
+/* INIT */
+
+document.addEventListener("DOMContentLoaded",()=>{
+
+const box=document.getElementById("prompt");
+
+box.addEventListener("keydown",function(e){
+
+if(e.key==="Enter" && !e.shiftKey){
+
+e.preventDefault();
+
+sendMsg();
+
 }
 
-function addMessage(type, text){
+setTimeout(autoGrow,0);
 
-    const box =
-        document.getElementById("chatBox")
+});
 
-    const div =
-        document.createElement("div")
+box.addEventListener("input",autoGrow);
 
-    div.className =
-        `message ${type}`
+loadChats();
 
-    div.innerHTML = `
-        <div class="bubble">
-            ${text}
-        </div>
-    `
+updateUserUI();
 
-    box.appendChild(div)
+loadEbooks();
 
-    box.scrollTop = box.scrollHeight
+});
+
+/* AUTO GROW */
+
+function autoGrow(){
+
+const box=document.getElementById("prompt");
+
+box.style.height="auto";
+
+box.style.height=box.scrollHeight+"px";
+
 }
 
-async function sendMessage(){
+/* MODE */
 
-    const input =
-        document.getElementById("prompt")
+function setMode(m){
 
-    const message =
-        input.value.trim()
-
-    if(!message) return
-
-    addMessage("user", message)
-
-    input.value = ""
-
-    addMessage("bot", "Thinking...")
-
-    const res = await fetch("/chat",{
-
-        method:"POST",
-
-        headers:{
-            "Content-Type":"application/json"
-        },
-
-        body:JSON.stringify({
-            message,
-            mode:currentMode
-        })
-    })
-
-    const data = await res.json()
-
-    const messages =
-        document.querySelectorAll(".bot")
-
-    messages[messages.length - 1]
-    .innerHTML = `
-        <div class="bubble">
-            ${data.response || data.msg}
-        </div>
-    `
-}
-
-async function loadBooks(){
-
-    const res =
-        await fetch("/rag/files")
-
-    const data =
-        await res.json()
-
-    const list =
-        document.getElementById("ebookList")
-
-    list.innerHTML = ""
-
-    if(!data.files) return
-
-    data.files.forEach(file=>{
-
-        list.innerHTML += `
-
-            <div class="ebook">
-
-                <span>${file}</span>
-
-                <span
-                    class="delete"
-                    onclick="deleteBook('${file}')"
-                >
-                    ✖
-                </span>
-
-            </div>
-        `
-    })
-}
+mode=m;
 
 document
-.getElementById("ragFile")
-.addEventListener("change", async (e)=>{
+.querySelectorAll(".modeBtn")
+.forEach(x=>x.classList.remove("modeActive"));
 
-    const file = e.target.files[0]
+document
+.getElementById(m+"Btn")
+.classList.add("modeActive");
 
-    if(!file) return
-
-    const formData = new FormData()
-
-    formData.append("file", file)
-
-    await fetch("/rag/upload",{
-
-        method:"POST",
-
-        body:formData
-    })
-
-    loadBooks()
-})
-
-async function deleteBook(filename){
-
-    await fetch("/rag/delete",{
-
-        method:"DELETE",
-
-        headers:{
-            "Content-Type":"application/json"
-        },
-
-        body:JSON.stringify({
-            filename
-        })
-    })
-
-    loadBooks()
 }
 
-loadBooks()
+function modelLabel(){
+
+if(mode==="thinking") return "🧠 GPT";
+
+if(mode==="code") return "💻 Claude";
+
+return "⚡ Groq";
+
+}
+
+/* MENU */
+
+function toggleMenu(){
+
+menu.style.display =
+menu.style.display==="block"
+? "none"
+: "block";
+
+if(loggedUser){
+
+menu.innerHTML=`
+
+<div class="px-3 py-2">
+
+<div class="font-semibold">
+${loggedUser.name}
+</div>
+
+<div class="text-xs text-white/45">
+${loggedUser.email}
+</div>
+
+</div>
+
+<div class="sep"></div>
+
+<div class="menuItem" onclick="logoutUser()">
+Log out
+</div>
+
+`;
+
+}else{
+
+menu.innerHTML=`
+
+<div class="menuItem" onclick="openAuth('login')">
+Login
+</div>
+
+<div class="menuItem" onclick="openAuth('signup')">
+Sign Up
+</div>
+
+`;
+
+}
+
+}
+
+/* AUTH */
+
+function openAuth(type){
+
+authMode=type;
+
+authModal.style.display="flex";
+
+menu.style.display="none";
+
+authMsg.innerText="";
+
+if(type==="login"){
+
+authTitle.innerText="Login";
+
+authBtn.innerText="Login";
+
+authName.classList.add("hidden");
+
+switchText.innerText="Don't have an account?";
+
+switchBtn.innerText="Sign Up";
+
+}else{
+
+authTitle.innerText="Sign Up";
+
+authBtn.innerText="Create Account";
+
+authName.classList.remove("hidden");
+
+switchText.innerText="Already have an account?";
+
+switchBtn.innerText="Log In";
+
+}
+
+}
+
+function closeAuth(){
+
+authModal.style.display="none";
+
+}
+
+function switchAuth(){
+
+openAuth(
+authMode==="login"
+? "signup"
+: "login"
+);
+
+}
+
+async function submitAuth(){
+
+let payload={
+
+email:authEmail.value,
+
+password:authPass.value
+
+};
+
+if(authMode==="signup"){
+
+payload.name=authName.value;
+
+}
+
+let url=
+authMode==="login"
+? "/login"
+: "/signup";
+
+try{
+
+let res=await fetch(url,{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify(payload)
+
+});
+
+let data=await res.json();
+
+if(data.ok){
+
+loggedUser=data.user || {
+
+name:
+payload.name ||
+payload.email.split("@")[0],
+
+email:payload.email
+
+};
+
+updateUserUI();
+
+closeAuth();
+
+}else{
+
+authMsg.innerText=
+data.message || "Failed";
+
+}
+
+}catch{
+
+authMsg.innerText="Server Error";
+
+}
+
+}
+
+function logoutUser(){
+
+loggedUser=null;
+
+updateUserUI();
+
+menu.style.display="none";
+
+}
+
+function updateUserUI(){
+
+if(loggedUser){
+
+avatar.innerText=
+loggedUser.name
+.slice(0,2)
+.toUpperCase();
+
+username.innerText=
+loggedUser.name;
+
+memberType.innerText="Member";
+
+}else{
+
+avatar.innerText="GU";
+
+username.innerText="Guest User";
+
+memberType.innerText="Guest";
+
+}
+
+}
+
+/* TOOLS */
+
+function toggleTools(){
+
+if(toolsPanel.style.display==="none"){
+
+toolsPanel.style.display="block";
+
+toolBtn.innerText="HIDE";
+
+}else{
+
+toolsPanel.style.display="none";
+
+toolBtn.innerText="SHOW";
+
+}
+
+}
+
+/* CHAT */
+
+function newChat(){
+
+currentChat={
+
+id:Date.now(),
+
+title:"New Chat",
+
+messages:[]
+
+};
+
+chats.unshift(currentChat);
+
+renderHistory();
+
+chatBox.innerHTML="";
+
+saveChats();
+
+prompt.focus();
+
+}
+
+function renderHistory(){
+
+historyBox.innerHTML="";
+
+chats.forEach(chat=>{
+
+let div=document.createElement("div");
+
+div.className=
+"bg-[#101844] rounded-xl px-3 py-2 text-sm cursor-pointer";
+
+div.textContent=chat.title;
+
+div.onclick=()=>loadChat(chat.id);
+
+historyBox.appendChild(div);
+
+});
+
+}
+
+function loadChat(id){
+
+currentChat=
+chats.find(x=>x.id===id);
+
+chatBox.innerHTML="";
+
+currentChat.messages.forEach(m=>{
+
+if(m.role==="user"){
+
+chatBox.innerHTML+=`
+
+<div class="text-right">
+
+<div class="userBubble">
+${m.text}
+</div>
+
+</div>
+
+`;
+
+}else{
+
+chatBox.innerHTML+=`
+
+<div class="msgbox">
+
+<div class="text-xs text-violet-300 mb-2">
+${m.model}
+</div>
+
+${m.text}
+
+</div>
+
+`;
+
+}
+
+});
+
+chatBox.scrollTop=chatBox.scrollHeight;
+
+}
+
+function saveChats(){
+
+localStorage.setItem(
+"cipher_chats",
+JSON.stringify(chats)
+);
+
+}
+
+function loadChats(){
+
+let d=
+localStorage.getItem("cipher_chats");
+
+if(d){
+
+chats=JSON.parse(d);
+
+renderHistory();
+
+}
+
+}
+
+/* SEND */
+
+async function sendMsg(){
+
+const box=document.getElementById("prompt");
+
+let text=box.value.trim();
+
+if(!text)return;
+
+if(!currentChat)newChat();
+
+chatBox.innerHTML+=`
+
+<div class="text-right">
+
+<div class="userBubble">
+${text}
+</div>
+
+</div>
+
+`;
+
+currentChat.messages.push({
+
+role:"user",
+
+text:text
+
+});
+
+if(currentChat.title==="New Chat"){
+
+currentChat.title=text.slice(0,30);
+
+renderHistory();
+
+}
+
+box.value="";
+
+box.style.height="60px";
+
+chatBox.innerHTML+=`
+
+<div id="typingBox" class="msgbox">
+
+<div class="text-xs text-violet-300 mb-2">
+${modelLabel()}
+</div>
+
+Thinking...
+
+</div>
+
+`;
+
+chatBox.scrollTop=chatBox.scrollHeight;
+
+try{
+
+const res=await fetch("/chat",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+
+message:text,
+
+mode:mode
+
+})
+
+});
+
+const data=await res.json();
+
+document
+.getElementById("typingBox")
+?.remove();
+
+let reply=
+(data.response || "No response")
+.replace(/\n/g,"<br>");
+
+chatBox.innerHTML+=`
+
+<div class="msgbox">
+
+<div class="text-xs text-violet-300 mb-2">
+${modelLabel()}
+</div>
+
+${reply}
+
+</div>
+
+`;
+
+currentChat.messages.push({
+
+role:"ai",
+
+text:reply,
+
+model:modelLabel()
+
+});
+
+saveChats();
+
+}catch(err){
+
+document
+.getElementById("typingBox")
+?.remove();
+
+chatBox.innerHTML+=`
+
+<div class="msgbox text-red-300">
+
+Backend /chat route not responding
+
+</div>
+
+`;
+
+}
+
+chatBox.scrollTop=chatBox.scrollHeight;
+
+}
+
+/* RAG */
+
+document
+.getElementById("ebookUpload")
+.addEventListener("change", async (e)=>{
+
+const file=e.target.files[0];
+
+if(!file)return;
+
+const formData=new FormData();
+
+formData.append("file",file);
+
+try{
+
+await fetch("/rag/upload",{
+
+method:"POST",
+
+body:formData
+
+});
+
+loadEbooks();
+
+}catch(err){
+
+alert("Upload Failed");
+
+}
+
+});
+
+async function loadEbooks(){
+
+try{
+
+const res=
+await fetch("/rag/files");
+
+const data=
+await res.json();
+
+ebookList.innerHTML="";
+
+(data.files || []).forEach(file=>{
+
+ebookList.innerHTML += `
+
+<div class="toolCard">
+
+<div class="truncate">
+${file}
+</div>
+
+<button
+onclick="deleteEbook('${file}')"
+class="text-red-300"
+>
+✕
+</button>
+
+</div>
+
+`;
+
+});
+
+}catch(err){
+
+console.log(err);
+
+}
+
+}
+
+async function deleteEbook(name){
+
+try{
+
+await fetch("/rag/delete",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+filename:name
+})
+
+});
+
+loadEbooks();
+
+}catch(err){
+
+console.log(err);
+
+}
+
+}
 
 </script>
 
