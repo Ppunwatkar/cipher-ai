@@ -2,87 +2,51 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CIPHER AI</title>
 
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
 
 <style>
 
-*{
-margin:0;
-padding:0;
-box-sizing:border-box;
-}
-
 body{
-background:#020617;
 font-family:'Orbitron',sans-serif;
-height:100vh;
+background:#020617;
 overflow:hidden;
-display:flex;
-color:white;
 }
 
-/* LEFT SIDEBAR */
-
-.sidebar{
-width:290px;
-height:100vh;
-background:#030b32;
-border-right:1px solid #1b2559;
-padding:20px;
-display:flex;
-flex-direction:column;
+.glass{
+background:rgba(10,15,35,.78);
+backdrop-filter:blur(18px);
+-webkit-backdrop-filter:blur(18px);
 }
 
-.logo{
-display:flex;
-align-items:center;
-gap:15px;
-margin-bottom:20px;
+.scrollbar::-webkit-scrollbar{
+width:5px;
 }
 
-.logo img{
-width:45px;
-height:45px;
-}
-
-.logoText{
-font-size:22px;
-letter-spacing:5px;
-font-weight:700;
-}
-
-.newChat{
-height:60px;
+.scrollbar::-webkit-scrollbar-thumb{
+background:#7c3aed;
 border-radius:20px;
-background:transparent;
-border:1px solid #8b5cf6;
-color:white;
-cursor:pointer;
-font-family:'Orbitron';
-font-size:18px;
-margin-bottom:25px;
 }
 
-.sectionTitle{
-font-size:11px;
-letter-spacing:5px;
-opacity:.7;
-margin-bottom:15px;
-margin-top:10px;
+.inputbox{
+background:#0b143f;
+border:1px solid #1b2559;
+outline:none;
+color:white;
 }
 
 .toolCard{
-height:60px;
 background:#0b143f;
 border:1px solid #1b2559;
 border-radius:18px;
+padding:14px 16px;
 display:flex;
+justify-content:space-between;
 align-items:center;
-padding:0 18px;
-margin-bottom:12px;
 cursor:pointer;
 transition:.2s;
 }
@@ -91,213 +55,27 @@ transition:.2s;
 border-color:#8b5cf6;
 }
 
-.profileCard{
-margin-top:auto;
-background:#0b143f;
-border-radius:20px;
+.botBubble{
+background:#101844;
+border-radius:22px;
 padding:18px;
-display:flex;
-justify-content:space-between;
-align-items:center;
-cursor:pointer;
-}
-
-/* MAIN */
-
-.main{
-flex:1;
-display:flex;
-flex-direction:column;
-padding:12px;
-}
-
-.topbar{
-height:90px;
-background:#030b32;
-border:1px solid #1b2559;
-border-radius:28px;
-display:flex;
-justify-content:space-between;
-align-items:center;
-padding:0 25px;
-margin-bottom:12px;
-}
-
-.title{
-font-size:28px;
-font-weight:700;
-}
-
-.modeButtons{
-display:flex;
-gap:12px;
-}
-
-.modeBtn{
-width:110px;
-height:55px;
-border-radius:18px;
-border:1px solid #1b2559;
-background:#0b143f;
-color:white;
-font-family:'Orbitron';
-cursor:pointer;
-}
-
-.activeMode{
-background:#8b5cf6;
-}
-
-/* CHAT */
-
-.chatContainer{
-flex:1;
-background:#030b32;
-border:1px solid #1b2559;
-border-radius:28px;
-padding:20px;
-overflow-y:auto;
-}
-
-.userRow{
-display:flex;
-justify-content:flex-end;
-margin-bottom:20px;
-}
-
-.botRow{
-display:flex;
-justify-content:flex-start;
-margin-bottom:20px;
+max-width:75%;
+white-space:pre-wrap;
+line-height:1.7;
 }
 
 .userBubble{
 background:#8b5cf6;
+border-radius:22px;
 padding:18px;
-border-radius:20px;
-max-width:60%;
-}
-
-.botBubble{
-background:#101844;
-padding:18px;
-border-radius:20px;
 max-width:70%;
-line-height:1.7;
 white-space:pre-wrap;
 }
-
-/* INPUT */
-
-.inputBar{
-height:95px;
-margin-top:12px;
-background:#030b32;
-border:1px solid #1b2559;
-border-radius:28px;
-display:flex;
-align-items:center;
-padding:15px;
-gap:10px;
-}
-
-.inputBar textarea{
-flex:1;
-height:100%;
-background:transparent;
-border:none;
-outline:none;
-resize:none;
-color:white;
-font-size:16px;
-font-family:'Orbitron';
-}
-
-.iconBtn{
-width:60px;
-height:60px;
-border:none;
-border-radius:18px;
-background:#101844;
-color:white;
-font-size:20px;
-cursor:pointer;
-display:flex;
-align-items:center;
-justify-content:center;
-}
-
-.sendBtn{
-width:90px;
-height:60px;
-border:none;
-border-radius:20px;
-background:#8b5cf6;
-color:white;
-font-size:22px;
-cursor:pointer;
-}
-
-/* RIGHT BAR */
-
-.rightbar{
-width:290px;
-height:100vh;
-background:#030b32;
-border-left:1px solid #1b2559;
-padding:20px;
-display:flex;
-flex-direction:column;
-}
-
-.uploadBtn{
-height:60px;
-border-radius:18px;
-border:1px solid #8b5cf6;
-background:#0b143f;
-color:white;
-cursor:pointer;
-display:flex;
-align-items:center;
-justify-content:center;
-font-family:'Orbitron';
-margin-bottom:20px;
-}
-
-.ebookList{
-display:flex;
-flex-direction:column;
-gap:12px;
-overflow-y:auto;
-}
-
-.ebookCard{
-background:#0b143f;
-border:1px solid #1b2559;
-border-radius:18px;
-padding:15px;
-display:flex;
-justify-content:space-between;
-align-items:center;
-font-size:12px;
-}
-
-.ebookCard button{
-background:red;
-border:none;
-width:24px;
-height:24px;
-border-radius:50%;
-color:white;
-cursor:pointer;
-}
-
-/* MODAL */
 
 .modal{
 position:fixed;
 inset:0;
-background:rgba(0,0,0,.7);
+background:rgba(0,0,0,.6);
 display:none;
 justify-content:center;
 align-items:center;
@@ -308,7 +86,7 @@ z-index:999;
 width:420px;
 background:#030b32;
 border:1px solid #1b2559;
-border-radius:25px;
+border-radius:28px;
 padding:25px;
 }
 
@@ -317,7 +95,7 @@ width:100%;
 height:55px;
 background:#0b143f;
 border:none;
-border-radius:15px;
+border-radius:16px;
 padding:0 15px;
 margin-bottom:15px;
 color:white;
@@ -327,138 +105,185 @@ font-family:'Orbitron';
 .modalContent button{
 width:100%;
 height:55px;
-border:none;
-border-radius:15px;
 background:#8b5cf6;
+border:none;
+border-radius:16px;
 color:white;
-font-family:'Orbitron';
 cursor:pointer;
-}
-
-.errorText{
-color:red;
-margin-top:12px;
-font-size:12px;
-}
-
-/* IMAGE */
-
-#previewBox{
-display:flex;
-gap:10px;
-margin-top:10px;
-flex-wrap:wrap;
-}
-
-.previewImage{
-width:80px;
-height:80px;
-object-fit:cover;
-border-radius:15px;
-border:1px solid #8b5cf6;
+font-family:'Orbitron';
 }
 
 </style>
 </head>
 
-<body>
+<body class="h-screen flex text-white">
 
-<!-- LEFT -->
+<!-- ================= SIDEBAR ================= -->
 
-<div class="sidebar">
+<div class="w-[290px] h-screen glass border-r border-white/10 p-5 flex flex-col">
 
-<div class="logo">
-<img src="/static/logo.png">
-<div class="logoText">CIPHER</div>
+<div class="flex items-center gap-3 mb-5">
+<img src="/static/logo.png" class="w-11 h-11">
+<div class="text-2xl tracking-[5px] font-bold">
+CIPHER
+</div>
 </div>
 
-<button class="newChat" onclick="newChat()">
+<button
+onclick="newChat()"
+class="h-14 rounded-2xl border border-violet-500 mb-6"
+>
 + NEW CHAT
 </button>
 
-<div class="sectionTitle">
-SECURITY TOOLS
+<div class="flex justify-between items-center mb-3">
+
+<div class="text-[11px] tracking-[4px] text-white/40">
+TOOLS
 </div>
 
+<button
+onclick="toggleTools()"
+class="text-sm text-violet-400"
+>
+Hide
+</button>
+
+</div>
+
+<div
+id="toolsPanel"
+class="space-y-3 overflow-y-auto scrollbar"
+>
+
 <div class="toolCard" onclick="runTool('hash')">
-🔐 Hash Generator
+<span>🔐 Hash Generator</span>
+<span>›</span>
 </div>
 
 <div class="toolCard" onclick="runTool('base64')">
-📦 Base64 Encoder
+<span>📦 Base64 Encoder</span>
+<span>›</span>
 </div>
 
 <div class="toolCard" onclick="runTool('jwt')">
-🪪 JWT Decoder
-</div>
-
-<div class="toolCard" onclick="runTool('headers')">
-🛡 Header Scan
-</div>
-
-<div class="toolCard" onclick="runTool('logs')">
-📜 Log Analyzer
-</div>
-
-<div class="toolCard" onclick="runTool('whois')">
-🌐 WHOIS Lookup
-</div>
-
-<div class="toolCard" onclick="runTool('dns')">
-📡 DNS Lookup
+<span>🪪 JWT Decoder</span>
+<span>›</span>
 </div>
 
 <div class="toolCard" onclick="runTool('password')">
-🧠 Password Strength
+<span>🧠 Password Strength</span>
+<span>›</span>
 </div>
 
-<div class="profileCard" onclick="showLogin()">
+<div class="toolCard" onclick="runTool('headers')">
+<span>🛡 Header Scan</span>
+<span>›</span>
+</div>
+
+<div class="toolCard" onclick="runTool('logs')">
+<span>📜 Log Analyzer</span>
+<span>›</span>
+</div>
+
+<div class="toolCard" onclick="runTool('whois')">
+<span>🌐 WHOIS Lookup</span>
+<span>›</span>
+</div>
+
+<div class="toolCard" onclick="runTool('dns')">
+<span>📡 DNS Lookup</span>
+<span>›</span>
+</div>
+
+<div class="mt-5">
+
+<div class="mb-2 text-[11px] tracking-[4px] text-white/40">
+KNOWLEDGE BASE
+</div>
+
+<label class="toolCard cursor-pointer">
+
+<span>📚 Upload Ebook</span>
+<span>+</span>
+
+<input
+hidden
+type="file"
+id="ebookInput"
+accept=".pdf"
+/>
+
+</label>
+
+<div
+id="ebookList"
+class="space-y-2 mt-2 max-h-[180px] overflow-y-auto scrollbar"
+></div>
+
+</div>
+
+</div>
+
+<div
+onclick="showLogin()"
+class="mt-auto glass border border-white/10 rounded-2xl p-4 flex justify-between items-center cursor-pointer"
+>
 
 <div>
-<div id="profileName">Guest User</div>
-<div style="font-size:12px;opacity:.6;">
+
+<div id="profileName">
+Guest User
+</div>
+
+<div class="text-xs text-white/50">
 Guest
 </div>
-</div>
-
-<div>➜</div>
 
 </div>
 
+<div>
+➜
 </div>
 
-<!-- MAIN -->
+</div>
 
-<div class="main">
+</div>
 
-<div class="topbar">
+<!-- ================= MAIN ================= -->
 
-<div class="title">
+<div class="flex-1 p-3 flex flex-col">
+
+<!-- TOP -->
+
+<div class="glass border border-white/10 rounded-[28px] h-24 px-6 flex items-center justify-between mb-3">
+
+<div class="text-3xl font-bold">
 ⚡ AI SECURITY CORE
 </div>
 
-<div class="modeButtons">
+<div class="flex gap-3">
 
 <button
-class="modeBtn"
-onclick="setMode('thinking')"
 id="thinkingMode"
+onclick="setMode('thinking')"
+class="w-28 h-14 rounded-2xl bg-[#0b143f]"
 >
 THINK
 </button>
 
 <button
-class="modeBtn activeMode"
-onclick="setMode('fast')"
 id="fastMode"
+onclick="setMode('fast')"
+class="w-28 h-14 rounded-2xl bg-violet-500"
 >
 FAST
 </button>
 
 <button
-class="modeBtn"
-onclick="setMode('code')"
 id="codeMode"
+onclick="setMode('code')"
+class="w-28 h-14 rounded-2xl bg-[#0b143f]"
 >
 CODE
 </button>
@@ -467,15 +292,18 @@ CODE
 
 </div>
 
+<!-- CHAT -->
+
 <div
-class="chatContainer"
 id="chatMessages"
+class="flex-1 glass border border-white/10 rounded-[30px] p-5 overflow-y-auto scrollbar space-y-5"
 ></div>
 
-<div class="inputBar">
+<!-- INPUT -->
 
-<label class="iconBtn">
+<div class="glass rounded-3xl border border-white/10 p-3 flex gap-3 mt-3 relative z-50">
 
+<label class="w-14 rounded-2xl bg-[#101844] flex items-center justify-center cursor-pointer shrink-0">
 📎
 
 <input
@@ -488,203 +316,144 @@ accept="image/*"
 </label>
 
 <button
-class="iconBtn"
 onclick="startVoice()"
+class="w-14 rounded-2xl bg-[#101844] shrink-0"
 >
 🎤
 </button>
 
 <textarea
 id="prompt"
+rows="2"
 placeholder="Ask anything..."
-></textarea>
+autocomplete="off"
+spellcheck="false"
+class="inputbox flex-1 rounded-2xl px-5 py-4 resize-none"
+style="min-height:60px;max-height:160px;overflow-y:auto;"></textarea>
 
 <button
-class="sendBtn"
-onclick="sendMessage()"
+onclick="sendMsg()"
+class="w-24 rounded-2xl bg-violet-500 text-xl shrink-0"
 >
 ➤
 </button>
 
 </div>
 
-<div id="previewBox"></div>
-
-</div>
-
-<!-- RIGHT -->
-
-<div class="rightbar">
-
-<div class="sectionTitle">
-KNOWLEDGE BASE
-</div>
-
-<label class="uploadBtn">
-
-📚 Upload Ebook
-
-<input
-hidden
-type="file"
-id="ebookInput"
-accept=".pdf"
-/>
-
-</label>
-
 <div
-class="ebookList"
-id="ebookList"
+id="previewBox"
+class="flex gap-2 flex-wrap mt-2"
 ></div>
 
 </div>
 
-<!-- LOGIN -->
+<!-- ================= LOGIN ================= -->
 
 <div class="modal" id="loginModal">
 
 <div class="modalContent">
 
-<div
-style="
-display:flex;
-justify-content:space-between;
-align-items:center;
-margin-bottom:20px;
-"
->
+<div class="flex justify-between items-center mb-5">
 
-<h2>Login</h2>
+<h2 class="text-2xl">
+Login
+</h2>
 
 <div
 onclick="closeLogin()"
-style="
-cursor:pointer;
-font-size:24px;
-"
+class="cursor-pointer text-2xl"
 >
 ✕
 </div>
 
 </div>
 
-<input
-id="loginEmail"
-placeholder="Email"
-/>
+<input id="loginEmail" placeholder="Email">
 
 <input
 id="loginPassword"
 type="password"
 placeholder="Password"
-/>
+>
 
 <button onclick="login()">
 Login
 </button>
 
 <div
-style="
-margin-top:15px;
-cursor:pointer;
-"
 onclick="showSignup()"
+class="mt-4 cursor-pointer text-sm text-violet-400"
 >
-Don't have an account? Sign Up
+Don't have account? Sign Up
 </div>
 
 <div
-class="errorText"
 id="loginError"
+class="text-red-400 text-xs mt-3"
 ></div>
 
 </div>
 
 </div>
 
-<!-- SIGNUP -->
+<!-- ================= SIGNUP ================= -->
 
 <div class="modal" id="signupModal">
 
 <div class="modalContent">
 
-<div
-style="
-display:flex;
-justify-content:space-between;
-align-items:center;
-margin-bottom:20px;
-"
->
+<div class="flex justify-between items-center mb-5">
 
-<h2>Sign Up</h2>
+<h2 class="text-2xl">
+Sign Up
+</h2>
 
 <div
 onclick="closeLogin()"
-style="
-cursor:pointer;
-font-size:24px;
-"
+class="cursor-pointer text-2xl"
 >
 ✕
 </div>
 
 </div>
 
-<input
-id="signupName"
-placeholder="Name"
-/>
+<input id="signupName" placeholder="Name">
 
-<input
-id="signupEmail"
-placeholder="Email"
-/>
+<input id="signupEmail" placeholder="Email">
 
 <input
 id="signupPassword"
 type="password"
 placeholder="Password"
-/>
+>
 
 <button onclick="signup()">
 Create Account
 </button>
 
 <div
-style="
-margin-top:15px;
-cursor:pointer;
-"
-onclick="showLogin()"
+onclick="showLoginAgain()"
+class="mt-4 cursor-pointer text-sm text-violet-400"
 >
 Already have account? Login
 </div>
 
 <div
-class="errorText"
 id="signupError"
+class="text-red-400 text-xs mt-3"
 ></div>
 
 </div>
 
 </div>
 
-<!-- TOOL MODAL -->
+<!-- ================= TOOL MODAL ================= -->
 
 <div class="modal" id="toolModal">
 
 <div class="modalContent">
 
-<div
-style="
-display:flex;
-justify-content:space-between;
-align-items:center;
-margin-bottom:20px;
-"
->
+<div class="flex justify-between items-center mb-5">
 
 <h2 id="toolTitle">
 Tool
@@ -692,10 +461,7 @@ Tool
 
 <div
 onclick="closeToolModal()"
-style="
-cursor:pointer;
-font-size:24px;
-"
+class="cursor-pointer text-2xl"
 >
 ✕
 </div>
@@ -705,7 +471,7 @@ font-size:24px;
 <input
 id="toolInput"
 placeholder="Enter Input"
-/>
+>
 
 <button onclick="executeTool()">
 Run Tool
@@ -713,12 +479,7 @@ Run Tool
 
 <pre
 id="toolOutput"
-style="
-margin-top:20px;
-white-space:pre-wrap;
-font-size:13px;
-line-height:1.6;
-"
+class="mt-5 whitespace-pre-wrap text-sm leading-7"
 ></pre>
 
 </div>
@@ -727,40 +488,173 @@ line-height:1.6;
 
 <script>
 
-let currentMode = "fast";
-let uploadedImages = [];
-let activeTool = "";
+let currentMode="fast";
+let activeTool="";
+let uploadedImages=[];
 
-const promptInput =
-document.getElementById("prompt");
+const prompt=document.getElementById("prompt");
+const chatMessages=document.getElementById("chatMessages");
 
-const chatMessages =
-document.getElementById("chatMessages");
-
-const ebookList =
-document.getElementById("ebookList");
-
-/* MODE */
+/* ================= MODES ================= */
 
 function setMode(mode){
 
-currentMode = mode;
+currentMode=mode;
 
 document
-.querySelectorAll(".modeBtn")
+.querySelectorAll("#thinkingMode,#fastMode,#codeMode")
 .forEach(btn=>{
 
-btn.classList.remove("activeMode");
+btn.classList.remove("bg-violet-500");
+btn.classList.add("bg-[#0b143f]");
 
 });
 
 document
 .getElementById(mode+"Mode")
-.classList.add("activeMode");
+.classList.remove("bg-[#0b143f]");
+
+document
+.getElementById(mode+"Mode")
+.classList.add("bg-violet-500");
 
 }
 
-/* LOGIN */
+/* ================= TOOLS PANEL ================= */
+
+function toggleTools(){
+
+const panel=document.getElementById("toolsPanel");
+
+if(panel.style.display==="none"){
+
+panel.style.display="block";
+
+}else{
+
+panel.style.display="none";
+
+}
+
+}
+
+/* ================= CHAT ================= */
+
+function addUserMessage(text){
+
+chatMessages.innerHTML+=`
+
+<div class="flex justify-end">
+<div class="userBubble">${text}</div>
+</div>
+
+`;
+
+saveChats();
+
+scrollBottom();
+
+}
+
+function addBotMessage(text){
+
+chatMessages.innerHTML+=`
+
+<div class="flex justify-start">
+<div class="botBubble">${text}</div>
+</div>
+
+`;
+
+saveChats();
+
+scrollBottom();
+
+}
+
+function scrollBottom(){
+
+chatMessages.scrollTop=
+chatMessages.scrollHeight;
+
+}
+
+async function sendMsg(){
+
+const message=prompt.value.trim();
+
+if(!message)return;
+
+addUserMessage(message);
+
+prompt.value="";
+
+try{
+
+const res=await fetch("/chat",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+message,
+mode:currentMode
+})
+
+});
+
+const data=await res.json();
+
+if(data.ok){
+
+addBotMessage(data.response);
+
+}else{
+
+addBotMessage(data.msg || "Error");
+
+}
+
+}catch{
+
+addBotMessage("Server Error");
+
+}
+
+}
+
+/* ================= CHAT SAVE ================= */
+
+function saveChats(){
+
+localStorage.setItem(
+"cipher_chats",
+chatMessages.innerHTML
+);
+
+}
+
+function loadChats(){
+
+chatMessages.innerHTML=
+localStorage.getItem("cipher_chats") || "";
+
+scrollBottom();
+
+}
+
+function newChat(){
+
+chatMessages.innerHTML="";
+
+localStorage.removeItem("cipher_chats");
+
+}
+
+/* ================= LOGIN ================= */
 
 function showLogin(){
 
@@ -805,6 +699,429 @@ document.getElementById(
 ).style.display="flex";
 
 }
+
+async function login(){
+
+const email=
+document.getElementById("loginEmail").value;
+
+const password=
+document.getElementById("loginPassword").value;
+
+try{
+
+const res=await fetch("/login",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+email,
+password
+})
+
+});
+
+const data=await res.json();
+
+if(data.ok){
+
+document.getElementById(
+"profileName"
+).innerText=data.user.name;
+
+closeLogin();
+
+}else{
+
+document.getElementById(
+"loginError"
+).innerText=data.message || "Login failed";
+
+}
+
+}catch{
+
+document.getElementById(
+"loginError"
+).innerText="Server error";
+
+}
+
+}
+
+async function signup(){
+
+const name=
+document.getElementById("signupName").value;
+
+const email=
+document.getElementById("signupEmail").value;
+
+const password=
+document.getElementById("signupPassword").value;
+
+try{
+
+const res=await fetch("/signup",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+name,
+email,
+password
+})
+
+});
+
+const data=await res.json();
+
+if(data.ok){
+
+showLoginAgain();
+
+}else{
+
+document.getElementById(
+"signupError"
+).innerText=data.message || "Signup failed";
+
+}
+
+}catch{
+
+document.getElementById(
+"signupError"
+).innerText="Server error";
+
+}
+
+}
+
+/* ================= TOOL MODAL ================= */
+
+function runTool(tool){
+
+activeTool=tool;
+
+document.getElementById(
+"toolModal"
+).style.display="flex";
+
+document.getElementById(
+"toolTitle"
+).innerText=
+tool.toUpperCase();
+
+document.getElementById(
+"toolInput"
+).value="";
+
+document.getElementById(
+"toolOutput"
+).innerText="";
+
+}
+
+function closeToolModal(){
+
+document.getElementById(
+"toolModal"
+).style.display="none";
+
+}
+
+async function executeTool(){
+
+const text=
+document.getElementById("toolInput").value;
+
+if(!text)return;
+
+let endpoint="";
+
+let payload={text};
+
+if(activeTool==="hash"){
+
+endpoint="/tool/hash";
+payload.mode="sha256";
+
+}
+
+if(activeTool==="base64"){
+
+endpoint="/tool/base64";
+payload.mode="encode";
+
+}
+
+if(activeTool==="jwt")
+endpoint="/tool/jwt";
+
+if(activeTool==="password")
+endpoint="/tool/password";
+
+if(activeTool==="headers")
+endpoint="/tool/headers";
+
+if(activeTool==="logs")
+endpoint="/tool/logs";
+
+if(activeTool==="whois")
+endpoint="/tool/whois";
+
+if(activeTool==="dns")
+endpoint="/tool/dns";
+
+try{
+
+const res=await fetch(endpoint,{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify(payload)
+
+});
+
+const data=await res.json();
+
+document.getElementById(
+"toolOutput"
+).innerText=
+JSON.stringify(data,null,2);
+
+}catch{
+
+document.getElementById(
+"toolOutput"
+).innerText=
+"Tool Error";
+
+}
+
+}
+
+/* ================= IMAGE UPLOAD ================= */
+
+document
+.getElementById("imageUpload")
+.addEventListener("change",(e)=>{
+
+const file=e.target.files[0];
+
+if(!file)return;
+
+uploadedImages.push(file);
+
+const reader=new FileReader();
+
+reader.onload=function(ev){
+
+document
+.getElementById("previewBox")
+.innerHTML+=`
+
+<img
+src="${ev.target.result}"
+class="w-20 h-20 object-cover rounded-xl border border-violet-500"
+>
+
+`;
+
+};
+
+reader.readAsDataURL(file);
+
+});
+
+/* ================= IMAGE PASTE ================= */
+
+prompt.addEventListener("paste",(event)=>{
+
+const items=(event.clipboardData || event.originalEvent.clipboardData).items;
+
+for(let item of items){
+
+if(item.type.indexOf("image")!==-1){
+
+const blob=item.getAsFile();
+
+uploadedImages.push(blob);
+
+const reader=new FileReader();
+
+reader.onload=function(ev){
+
+document
+.getElementById("previewBox")
+.innerHTML+=`
+
+<img
+src="${ev.target.result}"
+class="w-20 h-20 object-cover rounded-xl border border-violet-500"
+>
+
+`;
+
+};
+
+reader.readAsDataURL(blob);
+
+}
+
+}
+
+});
+
+/* ================= VOICE ================= */
+
+function startVoice(){
+
+if(!('webkitSpeechRecognition' in window)){
+
+alert("Voice not supported");
+
+return;
+
+}
+
+const recognition=new webkitSpeechRecognition();
+
+recognition.lang='en-US';
+
+recognition.start();
+
+recognition.onresult=function(event){
+
+const transcript=
+event.results[0][0].transcript;
+
+prompt.value+=transcript;
+
+};
+
+}
+
+/* ================= RAG ================= */
+
+document
+.getElementById("ebookInput")
+.addEventListener("change",async(e)=>{
+
+const file=e.target.files[0];
+
+if(!file)return;
+
+const formData=new FormData();
+
+formData.append("file",file);
+
+try{
+
+const res=await fetch("/rag/upload",{
+method:"POST",
+body:formData
+});
+
+const data=await res.json();
+
+if(data.ok){
+
+loadEbooks();
+
+}else{
+
+alert(data.msg || "Upload failed");
+
+}
+
+}catch{
+
+alert("Upload failed");
+
+}
+
+});
+
+async function loadEbooks(){
+
+try{
+
+const res=await fetch("/rag/files");
+
+const data=await res.json();
+
+const ebookList=
+document.getElementById("ebookList");
+
+ebookList.innerHTML="";
+
+(data.files || []).forEach(file=>{
+
+ebookList.innerHTML+=`
+
+<div class="toolCard">
+
+<span class="truncate">${file}</span>
+
+<button
+onclick="deleteBook('${file}')"
+class="text-red-300"
+>
+✕
+</button>
+
+</div>
+
+`;
+
+});
+
+}catch{}
+
+}
+
+async function deleteBook(filename){
+
+try{
+
+await fetch("/rag/delete",{
+
+method:"DELETE",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+filename
+})
+
+});
+
+loadEbooks();
+
+}catch{}
+
+}
+
+/* ================= INIT ================= */
+
+loadChats();
+loadEbooks();
 
 </script>
 
