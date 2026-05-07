@@ -2,14 +2,37 @@
 # app.py
 # ==========================================================
 
-from fastapi import FastAPI, Request, UploadFile, File
-from fastapi.responses import HTMLResponse
+from fastapi import (
+    FastAPI,
+    Request,
+    UploadFile,
+    File
+)
+
+from fastapi.responses import (
+    HTMLResponse,
+    JSONResponse
+)
+
 from fastapi.staticfiles import StaticFiles
+
 from fastapi.templating import Jinja2Templates
+
 from starlette.middleware.sessions import SessionMiddleware
 
-from sqlalchemy import create_engine, Column, Integer, String, Text
-from sqlalchemy.orm import declarative_base, sessionmaker
+from pydantic import BaseModel
+
+from sqlalchemy import (
+    create_engine,
+    Column,
+    Integer,
+    String,
+    Text
+)
+
+from sqlalchemy.ext.declarative import declarative_base
+
+from sqlalchemy.orm import sessionmaker
 
 from groq import Groq
 
@@ -19,31 +42,15 @@ from rag_engine import (
     query_rag
 )
 
-import os
-import uuid
-import shutil
 import hashlib
 import base64
 import jwt
 import requests
 import whois
 import dns.resolver
-
-# ==========================================================
-# CONFIG
-# ==========================================================
-
-DATABASE_URL = os.getenv("DATABASE_URL")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-
-APP_SECRET = os.getenv(
-    "APP_SECRET",
-    "cipher_secret_key"
-)
-
-os.makedirs("uploads", exist_ok=True)
-os.makedirs("vector_db", exist_ok=True)
+import os
+import uuid
+import shutil
 
 # ==========================================================
 # APP
@@ -53,8 +60,34 @@ app = FastAPI()
 
 app.add_middleware(
     SessionMiddleware,
-    secret_key=APP_SECRET
+    secret_key="cipher_secret_key"
 )
+
+# ==========================================================
+# FOLDERS
+# ==========================================================
+
+BASE_DIR = os.path.dirname(
+    os.path.abspath(__file__)
+)
+
+UPLOAD_DIR = "uploads"
+
+VECTOR_DIR = "vector_db"
+
+os.makedirs(
+    UPLOAD_DIR,
+    exist_ok=True
+)
+
+os.makedirs(
+    VECTOR_DIR,
+    exist_ok=True
+)
+
+# ==========================================================
+# STATIC + TEMPLATES
+# ==========================================================
 
 app.mount(
     "/static",
@@ -70,31 +103,59 @@ templates = Jinja2Templates(
 # DATABASE
 # ==========================================================
 
+DATABASE_URL = "sqlite:///./cipher.db"
+
 engine = create_engine(
     DATABASE_URL,
-    pool_pre_ping=True
+    connect_args={
+        "check_same_thread": False
+    }
 )
 
-SessionLocal = sessionmaker(bind=engine)
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
 
 Base = declarative_base()
 
 # ==========================================================
-# MODELS
+# AI
+# ==========================================================
+
+GROQ_API_KEY = os.getenv(
+    "GROQ_API_KEY"
+)
+
+OPENROUTER_API_KEY = os.getenv(
+    "OPENROUTER_API_KEY"
+)
+
+client = Groq(
+    api_key=GROQ_API_KEY
+)
+
+# ==========================================================
+# DATABASE MODELS
 # ==========================================================
 
 class User(Base):
 
     __tablename__ = "users"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
 
     username = Column(
-        String(255),
+        String,
         unique=True
     )
 
-    password = Column(String(255))
+    password = Column(String)
 
 
 class Chat(Base):
@@ -102,40 +163,50 @@ class Chat(Base):
     __tablename__ = "chats"
 
     id = Column(
-        String(255),
-        primary_key=True
+        Integer,
+        primary_key=True,
+        index=True
     )
 
-    title = Column(String(255))
+    title = Column(String)
 
-    user_id = Column(Integer)
+    messages = Column(Text)
 
-
-class Message(Base):
-
-    __tablename__ = "messages"
-
-    id = Column(Integer, primary_key=True)
-
-    chat_id = Column(String(255))
-
-    role = Column(String(50))
-
-    content = Column(Text)
-
-# ==========================================================
-# CREATE TABLES
-# ==========================================================
 
 Base.metadata.create_all(bind=engine)
 
 # ==========================================================
-# AI CLIENT
+# REQUEST MODELS
 # ==========================================================
 
-groq_client = Groq(
-    api_key=GROQ_API_KEY
-)
+class ToolRequest(BaseModel):
+
+    text: str
+    mode: str | None = None
+
+
+class ChatRequest(BaseModel):
+
+    message: str
+    mode: str = "fast"
+
+
+class DeleteBookRequest(BaseModel):
+
+    filename: str
+
+
+class LoginRequest(BaseModel):
+
+    email: str
+    password: str
+
+
+class SignupRequest(BaseModel):
+
+    name: str
+    email: str
+    password: str
 
 # ==========================================================
 # HELPERS
@@ -145,7 +216,8 @@ def ask_groq(prompt):
 
     try:
 
-        res = groq_client.chat.completions.create(
+        completion = client.chat.completions.create(
+
             model="llama-3.3-70b-versatile",
 
             messages=[
@@ -156,7 +228,12 @@ def ask_groq(prompt):
             ]
         )
 
-        return res.choices[0].message.content
+        return (
+            completion
+            .choices[0]
+            .message
+            .content
+        )
 
     except Exception as e:
 
@@ -167,15 +244,21 @@ def ask_openrouter(prompt, model):
 
     try:
 
-        r = requests.post(
+        response = requests.post(
+
             "https://openrouter.ai/api/v1/chat/completions",
 
             headers={
-                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-                "Content-Type": "application/json"
+
+                "Authorization":
+                f"Bearer {OPENROUTER_API_KEY}",
+
+                "Content-Type":
+                "application/json"
             },
 
             json={
+
                 "model": model,
 
                 "messages": [
@@ -189,17 +272,22 @@ def ask_openrouter(prompt, model):
             timeout=60
         )
 
-        data = r.json()
+        data = response.json()
 
         if "choices" in data:
 
-            return data["choices"][0]["message"]["content"]
+            return (
+                data["choices"][0]
+                ["message"]["content"]
+            )
 
         return str(data)
 
     except Exception as e:
 
-        return f"OPENROUTER ERROR: {str(e)}"
+        return (
+            f"OPENROUTER ERROR: {str(e)}"
+        )
 
 # ==========================================================
 # HOME
@@ -214,36 +302,118 @@ async def home(request: Request):
     )
 
 # ==========================================================
-# CHAT API
+# AUTH
 # ==========================================================
 
-@app.post("/chat")
-async def chat(request: Request):
+@app.post("/signup")
+async def signup(data: SignupRequest):
 
     try:
 
-        data = await request.json()
+        db = SessionLocal()
 
-        prompt = data.get("message", "")
-        mode = data.get("mode", "fast")
+        existing = db.query(User).filter(
+            User.username == data.email
+        ).first()
 
-        if not prompt:
+        if existing:
 
             return {
                 "ok": False,
-                "msg": "Empty prompt"
+                "message":
+                "User already exists"
             }
 
-        # ==================================================
-        # RAG CONTEXT
-        # ==================================================
+        user = User(
+            username=data.email,
+            password=data.password
+        )
+
+        db.add(user)
+
+        db.commit()
+
+        return {
+            "ok": True
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "message": str(e)
+        }
+
+
+@app.post("/login")
+async def login(
+    request: Request,
+    data: LoginRequest
+):
+
+    try:
+
+        db = SessionLocal()
+
+        user = db.query(User).filter(
+            User.username == data.email
+        ).first()
+
+        if not user:
+
+            return {
+                "ok": False,
+                "message":
+                "User not found"
+            }
+
+        if user.password != data.password:
+
+            return {
+                "ok": False,
+                "message":
+                "Wrong password"
+            }
+
+        request.session["user"] = {
+            "email": user.username
+        }
+
+        return {
+            "ok": True,
+            "user": {
+                "name":
+                user.username.split("@")[0]
+            }
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "message": str(e)
+        }
+
+# ==========================================================
+# CHAT
+# ==========================================================
+
+@app.post("/chat")
+async def chat(data: ChatRequest):
+
+    try:
+
+        prompt = data.message
+
+        mode = data.mode
 
         rag_context = query_rag(prompt)
 
         final_prompt = f"""
 You are CIPHER AI.
 
-Use the cybersecurity knowledge base when relevant.
+Use uploaded ebook knowledge
+when relevant.
 
 =========================
 KNOWLEDGE BASE
@@ -258,18 +428,12 @@ USER QUESTION
 {prompt}
 """
 
-        # ==================================================
-        # MODEL ROUTING
-        # ==================================================
-
-        if mode == "think":
+        if mode == "thinking":
 
             response = ask_openrouter(
                 final_prompt,
                 "openai/gpt-4o-mini"
             )
-
-            label = "THINK"
 
         elif mode == "code":
 
@@ -278,25 +442,18 @@ USER QUESTION
                 "anthropic/claude-3-haiku"
             )
 
-            label = "CODE"
-
         else:
 
             response = ask_groq(
                 final_prompt
             )
 
-            label = "FAST"
-
         return {
             "ok": True,
-            "response": response,
-            "mode": label
+            "response": response
         }
 
     except Exception as e:
-
-        print("CHAT ERROR:", e)
 
         return {
             "ok": False,
@@ -304,11 +461,11 @@ USER QUESTION
         }
 
 # ==========================================================
-# RAG UPLOAD
+# RAG
 # ==========================================================
 
 @app.post("/rag/upload")
-async def rag_upload(
+async def upload_book(
     file: UploadFile = File(...)
 ):
 
@@ -319,11 +476,14 @@ async def rag_upload(
         )
 
         file_path = os.path.join(
-            "uploads",
+            UPLOAD_DIR,
             filename
         )
 
-        with open(file_path, "wb") as buffer:
+        with open(
+            file_path,
+            "wb"
+        ) as buffer:
 
             shutil.copyfileobj(
                 file.file,
@@ -336,7 +496,8 @@ async def rag_upload(
 
             return {
                 "ok": False,
-                "msg": "Failed to ingest PDF"
+                "msg":
+                "Failed to process PDF"
             }
 
         return {
@@ -346,23 +507,20 @@ async def rag_upload(
 
     except Exception as e:
 
-        print("UPLOAD ERROR:", e)
-
         return {
             "ok": False,
             "msg": str(e)
         }
 
-# ==========================================================
-# GET EBOOKS
-# ==========================================================
 
 @app.get("/rag/files")
-async def rag_files():
+async def get_books():
 
     try:
 
-        files = os.listdir("uploads")
+        files = os.listdir(
+            UPLOAD_DIR
+        )
 
         return {
             "ok": True,
@@ -377,29 +535,17 @@ async def rag_files():
             "msg": str(e)
         }
 
-# ==========================================================
-# DELETE EBOOK
-# ==========================================================
 
 @app.delete("/rag/delete")
-async def rag_delete(request: Request):
+async def delete_book(
+    data: DeleteBookRequest
+):
 
     try:
 
-        data = await request.json()
-
-        filename = data.get("filename")
-
-        if not filename:
-
-            return {
-                "ok": False,
-                "msg": "Filename missing"
-            }
-
         file_path = os.path.join(
-            "uploads",
-            filename
+            UPLOAD_DIR,
+            data.filename
         )
 
         delete_document(file_path)
@@ -414,63 +560,34 @@ async def rag_delete(request: Request):
 
     except Exception as e:
 
-        print("DELETE ERROR:", e)
-
         return {
             "ok": False,
             "msg": str(e)
         }
 
 # ==========================================================
-# SECURITY TOOLS
+# TOOLS
 # ==========================================================
 
 @app.post("/tool/hash")
-async def hash_tool(request: Request):
-
-    data = await request.json()
-
-    text = data["text"]
-
-    mode = data["mode"]
-
-    if mode == "md5":
-
-        return {
-            "hash": hashlib.md5(
-                text.encode()
-            ).hexdigest()
-        }
-
-    return {
-        "hash": hashlib.sha256(
-            text.encode()
-        ).hexdigest()
-    }
-
-@app.post("/tool/base64")
-async def base64_tool(request: Request):
-
-    data = await request.json()
-
-    text = data["text"]
-
-    mode = data["mode"]
+async def hash_tool(data: ToolRequest):
 
     try:
 
-        if mode == "encode":
+        if data.mode == "md5":
 
-            return {
-                "result": base64.b64encode(
-                    text.encode()
-                ).decode()
-            }
+            result = hashlib.md5(
+                data.text.encode()
+            ).hexdigest()
+
+        else:
+
+            result = hashlib.sha256(
+                data.text.encode()
+            ).hexdigest()
 
         return {
-            "result": base64.b64decode(
-                text.encode()
-            ).decode()
+            "result": result
         }
 
     except Exception as e:
@@ -479,12 +596,70 @@ async def base64_tool(request: Request):
             "error": str(e)
         }
 
+
+@app.post("/tool/base64")
+async def base64_tool(data: ToolRequest):
+
+    try:
+
+        if data.mode == "decode":
+
+            result = (
+                base64
+                .b64decode(
+                    data.text.encode()
+                )
+                .decode()
+            )
+
+        else:
+
+            result = (
+                base64
+                .b64encode(
+                    data.text.encode()
+                )
+                .decode()
+            )
+
+        return {
+            "result": result
+        }
+
+    except Exception as e:
+
+        return {
+            "error": str(e)
+        }
+
+
+@app.post("/tool/jwt")
+async def jwt_tool(data: ToolRequest):
+
+    try:
+
+        decoded = jwt.decode(
+
+            data.text,
+
+            options={
+                "verify_signature": False
+            }
+        )
+
+        return decoded
+
+    except Exception as e:
+
+        return {
+            "error": str(e)
+        }
+
+
 @app.post("/tool/password")
-async def password_tool(request: Request):
+async def password_tool(data: ToolRequest):
 
-    data = await request.json()
-
-    password = data["text"]
+    password = data.text
 
     score = 0
 
@@ -501,10 +676,15 @@ async def password_tool(request: Request):
         score += 1
 
     levels = [
+
         "Very Weak",
+
         "Weak",
+
         "Medium",
+
         "Strong",
+
         "Very Strong"
     ]
 
@@ -512,47 +692,18 @@ async def password_tool(request: Request):
         "strength": levels[score]
     }
 
-@app.post("/tool/jwt")
-async def jwt_tool(request: Request):
-
-    data = await request.json()
-
-    token = data["text"]
-
-    try:
-
-        decoded = jwt.decode(
-            token,
-            options={
-                "verify_signature": False
-            }
-        )
-
-        return decoded
-
-    except Exception as e:
-
-        return {
-            "error": str(e)
-        }
 
 @app.post("/tool/headers")
-async def header_scan(request: Request):
-
-    data = await request.json()
-
-    url = data["text"]
+async def header_tool(data: ToolRequest):
 
     try:
 
-        r = requests.get(
-            url,
+        response = requests.get(
+            data.text,
             timeout=10
         )
 
-        headers = dict(r.headers)
-
-        return headers
+        return dict(response.headers)
 
     except Exception as e:
 
@@ -560,30 +711,92 @@ async def header_scan(request: Request):
             "error": str(e)
         }
 
+
+@app.post("/tool/whois")
+async def whois_tool(data: ToolRequest):
+
+    try:
+
+        info = whois.whois(
+            data.text
+        )
+
+        return {
+            "result": str(info)
+        }
+
+    except Exception as e:
+
+        return {
+            "error": str(e)
+        }
+
+
+@app.post("/tool/dns")
+async def dns_tool(data: ToolRequest):
+
+    try:
+
+        result = dns.resolver.resolve(
+            data.text,
+            "A"
+        )
+
+        records = [
+            r.to_text()
+            for r in result
+        ]
+
+        return {
+            "records": records
+        }
+
+    except Exception as e:
+
+        return {
+            "error": str(e)
+        }
+
+
 @app.post("/tool/logs")
-async def analyze_logs(request: Request):
+async def logs_tool(data: ToolRequest):
 
-    data = await request.json()
+    try:
 
-    logs = data["text"]
+        logs = data.text.lower()
 
-    issues = []
+        findings = []
 
-    if "failed" in logs.lower():
-        issues.append(
-            "Failed login attempts detected"
-        )
+        if "failed" in logs:
 
-    if "error" in logs.lower():
-        issues.append(
-            "Errors found in logs"
-        )
+            findings.append(
+                "Failed login attempts detected"
+            )
 
-    if "unauthorized" in logs.lower():
-        issues.append(
-            "Unauthorized access attempts detected"
-        )
+        if "error" in logs:
 
-    return {
-        "analysis": issues
-    }
+            findings.append(
+                "Errors detected"
+            )
+
+        if "unauthorized" in logs:
+
+            findings.append(
+                "Unauthorized access detected"
+            )
+
+        if not findings:
+
+            findings.append(
+                "No major threats found"
+            )
+
+        return {
+            "analysis": findings
+        }
+
+    except Exception as e:
+
+        return {
+            "error": str(e)
+        }
