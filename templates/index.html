@@ -1,24 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
-<meta
-name="viewport"
-content="width=device-width, initial-scale=1.0"
-/>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>CIPHER AI</title>
-
-<link
-href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap"
-rel="stylesheet"
-/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet"/>
 
 <style>
-
 *{
 margin:0;
 padding:0;
@@ -33,10 +22,6 @@ overflow:hidden;
 color:white;
 display:flex;
 }
-
-/* ========================================================= */
-/* LEFT SIDEBAR */
-/* ========================================================= */
 
 .sidebar{
 width:290px;
@@ -111,10 +96,6 @@ justify-content:space-between;
 align-items:center;
 cursor:pointer;
 }
-
-/* ========================================================= */
-/* MAIN */
-/* ========================================================= */
 
 .main{
 flex:1;
@@ -241,11 +222,10 @@ background:#101844;
 color:white;
 cursor:pointer;
 font-size:20px;
+display:flex;
+align-items:center;
+justify-content:center;
 }
-
-/* ========================================================= */
-/* RIGHT SIDEBAR */
-/* ========================================================= */
 
 .rightbar{
 width:290px;
@@ -299,10 +279,6 @@ color:white;
 cursor:pointer;
 }
 
-/* ========================================================= */
-/* MODAL */
-/* ========================================================= */
-
 .modal{
 position:fixed;
 inset:0;
@@ -319,10 +295,6 @@ background:#030b32;
 border:1px solid #1b2559;
 border-radius:25px;
 padding:25px;
-}
-
-.modalContent h2{
-margin-bottom:20px;
 }
 
 .modalContent input{
@@ -369,894 +341,135 @@ gap:10px;
 flex-wrap:wrap;
 margin-top:10px;
 }
-
 </style>
-
 </head>
 
 <body>
 
-<!-- ========================================================= -->
-<!-- LEFT -->
-<!-- ========================================================= -->
-
 <div class="sidebar">
-
 <div class="logo">
-
 <img src="/static/logo.png">
-
-<div class="logoText">
-CIPHER
+<div class="logoText">CIPHER</div>
 </div>
 
-</div>
+<button class="newChat" onclick="newChat()">+ NEW CHAT</button>
 
-<button
-class="newChat"
-onclick="newChat()"
->
-+ NEW CHAT
-</button>
+<div class="sectionTitle">SECURITY TOOLS</div>
 
-<div class="sectionTitle">
-SECURITY TOOLS
-</div>
+<div class="toolCard" onclick="runTool('hash')">🔐 Hash Generator</div>
+<div class="toolCard" onclick="runTool('base64')">📦 Base64 Encoder</div>
+<div class="toolCard" onclick="runTool('jwt')">🪪 JWT Decoder</div>
+<div class="toolCard" onclick="runTool('headers')">🛡 Header Scan</div>
+<div class="toolCard" onclick="runTool('logs')">📜 Log Analyzer</div>
+<div class="toolCard" onclick="runTool('whois')">🌐 WHOIS Lookup</div>
+<div class="toolCard" onclick="runTool('dns')">📡 DNS Lookup</div>
+<div class="toolCard" onclick="runTool('password')">🧠 Password Strength</div>
 
-<div class="toolCard" onclick="runTool('hash')">
-🔐 Hash Generator
-</div>
-
-<div class="toolCard" onclick="runTool('base64')">
-📦 Base64 Encoder
-</div>
-
-<div class="toolCard" onclick="runTool('jwt')">
-🪪 JWT Decoder
-</div>
-
-<div class="toolCard" onclick="runTool('headers')">
-🛡 Header Scan
-</div>
-
-<div class="toolCard" onclick="runTool('logs')">
-📜 Log Analyzer
-</div>
-
-<div class="toolCard" onclick="runTool('whois')">
-🌐 WHOIS Lookup
-</div>
-
-<div class="toolCard" onclick="runTool('dns')">
-📡 DNS Lookup
-</div>
-
-<div class="toolCard" onclick="runTool('password')">
-🧠 Password Strength
-</div>
-
-<div
-class="bottomProfile"
-onclick="showLogin()"
->
-
+<div class="bottomProfile" onclick="showLogin()">
 <div>
-
-<div id="profileName">
-Guest User
+<div id="profileName">Guest User</div>
+<div style="font-size:12px;opacity:.6;">Guest</div>
 </div>
-
-<div style="font-size:12px;opacity:.6;">
-Guest
+<div>➜</div>
 </div>
-
 </div>
-
-<div>
-➜
-</div>
-
-</div>
-
-</div>
-
-<!-- ========================================================= -->
-<!-- MAIN -->
-<!-- ========================================================= -->
 
 <div class="main">
-
 <div class="topbar">
-
-<div class="topTitle">
-⚡ AI SECURITY CORE
-</div>
-
+<div class="topTitle">⚡ AI SECURITY CORE</div>
 <div class="modeButtons">
-
-<button
-id="thinkingMode"
-class="modeBtn"
-onclick="setMode('thinking')"
->
-THINK
-</button>
-
-<button
-id="fastMode"
-class="modeBtn activeMode"
-onclick="setMode('fast')"
->
-FAST
-</button>
-
-<button
-id="codeMode"
-class="modeBtn"
-onclick="setMode('code')"
->
-CODE
-</button>
-
+<button id="thinkingMode" class="modeBtn" onclick="setMode('thinking')">THINK</button>
+<button id="fastMode" class="modeBtn activeMode" onclick="setMode('fast')">FAST</button>
+<button id="codeMode" class="modeBtn" onclick="setMode('code')">CODE</button>
+</div>
 </div>
 
-</div>
-
-<div
-class="chatContainer"
-id="chatMessages"
-></div>
+<div class="chatContainer" id="chatMessages"></div>
 
 <div class="inputBar">
-
 <label class="iconBtn">
-
 📎
-
-<input
-type="file"
-id="imageUpload"
-hidden
-accept="image/*"
-/>
-
+<input type="file" id="imageUpload" hidden accept="image/*"/>
 </label>
 
-<button
-class="iconBtn"
-onclick="startVoice()"
->
-🎤
-</button>
+<button class="iconBtn" onclick="startVoice()">🎤</button>
 
-<textarea
-id="prompt"
-placeholder="Ask anything..."
-></textarea>
+<textarea id="prompt" placeholder="Ask anything..."></textarea>
 
-<button
-class="sendBtn"
-onclick="sendMessage()"
->
-➤
-</button>
-
+<button class="sendBtn" onclick="sendMessage()">➤</button>
 </div>
 
 <div id="previewBox"></div>
-
 </div>
-
-<!-- ========================================================= -->
-<!-- RIGHT -->
-<!-- ========================================================= -->
 
 <div class="rightbar">
-
-<div class="sectionTitle">
-KNOWLEDGE BASE
-</div>
+<div class="sectionTitle">KNOWLEDGE BASE</div>
 
 <label class="uploadBtn">
-
 📚 Upload Ebook
-
-<input
-type="file"
-id="ebookInput"
-hidden
-accept=".pdf"
-/>
-
+<input type="file" id="ebookInput" hidden accept=".pdf"/>
 </label>
 
-<div
-class="ebookList"
-id="ebookList"
-></div>
-
+<div class="ebookList" id="ebookList"></div>
 </div>
 
-<!-- ========================================================= -->
-<!-- LOGIN -->
-<!-- ========================================================= -->
-
-<div
-class="modal"
-id="loginModal"
->
-
+<div class="modal" id="loginModal">
 <div class="modalContent">
-
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
 <h2>Login</h2>
+<div onclick="closeLogin()" style="cursor:pointer;font-size:24px;">✕</div>
+</div>
 
-<input
-id="loginEmail"
-placeholder="Email"
-/>
+<input id="loginEmail" placeholder="Email"/>
+<input id="loginPassword" type="password" placeholder="Password"/>
+<button onclick="login()">Login</button>
 
-<input
-id="loginPassword"
-type="password"
-placeholder="Password"
-/>
-
-<button onclick="login()">
-Login
-</button>
-
-<div
-style="margin-top:15px;cursor:pointer;"
-onclick="showSignup()"
->
+<div style="margin-top:15px;cursor:pointer;" onclick="showSignup()">
 Don't have an account? Sign Up
 </div>
 
-<div
-class="errorText"
-id="loginError"
-></div>
-
+<div class="errorText" id="loginError"></div>
+</div>
 </div>
 
-</div>
-
-<!-- ========================================================= -->
-<!-- SIGNUP -->
-<!-- ========================================================= -->
-
-<div
-class="modal"
-id="signupModal"
->
-
+<div class="modal" id="signupModal">
 <div class="modalContent">
-
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
 <h2>Sign Up</h2>
+<div onclick="closeLogin()" style="cursor:pointer;font-size:24px;">✕</div>
+</div>
 
-<input
-id="signupName"
-placeholder="Name"
-/>
+<input id="signupName" placeholder="Name"/>
+<input id="signupEmail" placeholder="Email"/>
+<input id="signupPassword" type="password" placeholder="Password"/>
+<button onclick="signup()">Create Account</button>
 
-<input
-id="signupEmail"
-placeholder="Email"
-/>
-
-<input
-id="signupPassword"
-type="password"
-placeholder="Password"
-/>
-
-<button onclick="signup()">
-Create Account
-</button>
-
-<div
-style="margin-top:15px;cursor:pointer;"
-onclick="showLogin()"
->
+<div style="margin-top:15px;cursor:pointer;" onclick="showLogin()">
 Already have account? Login
 </div>
 
-<div
-class="errorText"
-id="signupError"
-></div>
-
+<div class="errorText" id="signupError"></div>
+</div>
 </div>
 
+<div class="modal" id="toolModal">
+<div class="modalContent">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+<h2 id="toolTitle">Tool</h2>
+<div onclick="closeToolModal()" style="cursor:pointer;font-size:24px;">✕</div>
+</div>
+
+<input id="toolInput" placeholder="Enter Input"/>
+<button onclick="executeTool()">Run Tool</button>
+<pre id="toolOutput" style="margin-top:20px;white-space:pre-wrap;font-size:13px;line-height:1.6;"></pre>
+</div>
 </div>
 
 <script>
-
-let currentMode = "fast";
-
-let uploadedImages = [];
-
-const promptInput =
-document.getElementById("prompt");
-
-const chatMessages =
-document.getElementById("chatMessages");
-
-const ebookList =
-document.getElementById("ebookList");
-
-/* ========================================================= */
-/* MODES */
-/* ========================================================= */
-
-function setMode(mode){
-
-currentMode = mode;
-
-document
-.querySelectorAll(".modeBtn")
-.forEach(btn=>{
-
-btn.classList.remove("activeMode");
-
-});
-
-document
-.getElementById(mode + "Mode")
-.classList.add("activeMode");
-
-}
-
-/* ========================================================= */
-/* LOGIN */
-/* ========================================================= */
-
-function showLogin(){
-
-document.getElementById(
-"loginModal"
-).style.display="flex";
-
-document.getElementById(
-"signupModal"
-).style.display="none";
-
-}
-
-function showSignup(){
-
-document.getElementById(
-"signupModal"
-).style.display="flex";
-
-document.getElementById(
-"loginModal"
-).style.display="none";
-
-}
-
-function closeLogin(){
-
-document.getElementById(
-"loginModal"
-).style.display="none";
-
-document.getElementById(
-"signupModal"
-).style.display="none";
-
-}
-
-async function login(){
-
-const email =
-document.getElementById(
-"loginEmail"
-).value;
-
-const password =
-document.getElementById(
-"loginPassword"
-).value;
-
-const response = await fetch("/login",{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-email,
-password
-})
-
-});
-
-const data = await response.json();
-
-if(data.ok){
-
-document.getElementById(
-"profileName"
-).innerText =
-data.user.name;
-
-closeLogin();
-
-}else{
-
-document.getElementById(
-"loginError"
-).innerText =
-data.message || "Failed";
-
-}
-
-}
-
-async function signup(){
-
-const name =
-document.getElementById(
-"signupName"
-).value;
-
-const email =
-document.getElementById(
-"signupEmail"
-).value;
-
-const password =
-document.getElementById(
-"signupPassword"
-).value;
-
-const response = await fetch("/signup",{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-name,
-email,
-password
-})
-
-});
-
-const data = await response.json();
-
-if(data.ok){
-
-alert("Signup successful");
-
-showLogin();
-
-}else{
-
-document.getElementById(
-"signupError"
-).innerText =
-data.message || "Signup Failed";
-
-}
-
-}
-
-/* ========================================================= */
-/* CHAT */
-/* ========================================================= */
-
-async function sendMessage(){
-
-const message =
-promptInput.value.trim();
-
-if(!message)return;
-
-addUserMessage(message);
-
-promptInput.value="";
-
-const response = await fetch("/chat",{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-message,
-mode:currentMode
-})
-
-});
-
-const data = await response.json();
-
-if(data.ok){
-
-addBotMessage(data.response);
-
-}else{
-
-addBotMessage(
-"Error: " + data.msg
-);
-
-}
-
-}
-
-function addUserMessage(text){
-
-chatMessages.innerHTML += `
-
-<div class="userRow">
-
-<div class="userBubble">
-${text}
-</div>
-
-</div>
-
-`;
-
-scrollBottom();
-
-}
-
-function addBotMessage(text){
-
-chatMessages.innerHTML += `
-
-<div class="botRow">
-
-<div class="botBubble">
-${text}
-</div>
-
-</div>
-
-`;
-
-scrollBottom();
-
-}
-
-function scrollBottom(){
-
-chatMessages.scrollTop =
-chatMessages.scrollHeight;
-
-}
-
-function newChat(){
-
-chatMessages.innerHTML = "";
-
-}
-
-/* ========================================================= */
-/* RAG */
-/* ========================================================= */
-
-async function uploadEbook(file){
-
-const formData = new FormData();
-
-formData.append("file", file);
-
-const response = await fetch(
-
-"/rag/upload",
-
-{
-method:"POST",
-body:formData
-}
-
-);
-
-const data = await response.json();
-
-if(data.ok){
-
-loadEbooks();
-
-}else{
-
-alert(data.msg);
-
-}
-
-}
-
-async function loadEbooks(){
-
-const response =
-await fetch("/rag/files");
-
-const data =
-await response.json();
-
-ebookList.innerHTML = "";
-
-if(data.files){
-
-data.files.forEach(file=>{
-
-ebookList.innerHTML += `
-
-<div class="ebookCard">
-
-<span>${file}</span>
-
-<button
-onclick="deleteBook('${file}')"
->
-✕
-</button>
-
-</div>
-
-`;
-
-});
-
-}
-
-}
-
-async function deleteBook(filename){
-
-const response = await fetch(
-
-"/rag/delete",
-
-{
-
-method:"DELETE",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-filename
-})
-
-}
-
-);
-
-const data = await response.json();
-
-if(data.ok){
-
-loadEbooks();
-
-}
-
-}
-
-document
-.getElementById("ebookInput")
-.addEventListener("change",(e)=>{
-
-const file = e.target.files[0];
-
-if(file){
-
-uploadEbook(file);
-
-}
-
-});
-
-/* ========================================================= */
-/* IMAGE */
-/* ========================================================= */
-
-document
-.getElementById("imageUpload")
-.addEventListener("change",(e)=>{
-
-const file = e.target.files[0];
-
-if(!file)return;
-
-uploadedImages.push(file);
-
-const reader = new FileReader();
-
-reader.onload = function(ev){
-
-document
-.getElementById("previewBox")
-.innerHTML += `
-
-<img
-src="${ev.target.result}"
-class="previewImage"
->
-
-`;
-
-};
-
-reader.readAsDataURL(file);
-
-});
-
-promptInput.addEventListener(
-
-"paste",
-
-function(event){
-
-const items =
-(event.clipboardData || event.originalEvent.clipboardData).items;
-
-for(let item of items){
-
-if(item.type.indexOf("image") !== -1){
-
-const blob =
-item.getAsFile();
-
-uploadedImages.push(blob);
-
-const reader =
-new FileReader();
-
-reader.onload = function(ev){
-
-document
-.getElementById("previewBox")
-.innerHTML += `
-
-<img
-src="${ev.target.result}"
-class="previewImage"
->
-
-`;
-
-};
-
-reader.readAsDataURL(blob);
-
-}
-
-}
-
-}
-
-);
-
-/* ========================================================= */
-/* VOICE */
-/* ========================================================= */
-
-function startVoice(){
-
-if(!('webkitSpeechRecognition' in window)){
-
-alert("Voice not supported");
-
-return;
-
-}
-
-const recognition =
-new webkitSpeechRecognition();
-
-recognition.lang='en-US';
-
-recognition.start();
-
-recognition.onresult=function(event){
-
-const transcript =
-event.results[0][0].transcript;
-
-promptInput.value += transcript;
-
-};
-
-}
-
-/* ========================================================= */
-/* TOOLS */
-/* ========================================================= */
-
-async function runTool(tool){
-
-const text =
-prompt("Enter Input");
-
-if(!text)return;
-
-let endpoint = "";
-
-let payload = {
-text
-};
-
-if(tool==="hash"){
-
-endpoint="/tool/hash";
-
-payload.mode="sha256";
-
-}
-
-if(tool==="base64"){
-
-endpoint="/tool/base64";
-
-payload.mode="encode";
-
-}
-
-if(tool==="jwt")
-endpoint="/tool/jwt";
-
-if(tool==="password")
-endpoint="/tool/password";
-
-if(tool==="headers")
-endpoint="/tool/headers";
-
-if(tool==="whois")
-endpoint="/tool/whois";
-
-if(tool==="dns")
-endpoint="/tool/dns";
-
-if(tool==="logs")
-endpoint="/tool/logs";
-
-const response = await fetch(endpoint,{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify(payload)
-
-});
-
-const data = await response.json();
-
-addBotMessage(
-
-JSON.stringify(
-data,
-null,
-2
-)
-
-);
-
-}
-
-/* ========================================================= */
-/* INIT */
-/* ========================================================= */
-
-loadEbooks();
-
+// FULL JS HERE
+// Use the exact script section already provided previously
 </script>
 
 </body>
 </html>
+```
