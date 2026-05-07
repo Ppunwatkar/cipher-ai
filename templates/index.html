@@ -1,13 +1,14 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>CIPHER AI</title>
+
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet"/>
 
 <style>
+
 *{
 margin:0;
 padding:0;
@@ -19,9 +20,11 @@ background:#020617;
 font-family:'Orbitron',sans-serif;
 height:100vh;
 overflow:hidden;
-color:white;
 display:flex;
+color:white;
 }
+
+/* LEFT SIDEBAR */
 
 .sidebar{
 width:290px;
@@ -36,41 +39,43 @@ flex-direction:column;
 .logo{
 display:flex;
 align-items:center;
-gap:10px;
+gap:15px;
 margin-bottom:20px;
 }
 
 .logo img{
-width:40px;
-height:40px;
+width:45px;
+height:45px;
 }
 
 .logoText{
-font-size:20px;
+font-size:22px;
+letter-spacing:5px;
 font-weight:700;
 }
 
 .newChat{
 height:60px;
 border-radius:20px;
-border:1px solid #8b5cf6;
 background:transparent;
+border:1px solid #8b5cf6;
 color:white;
-font-size:18px;
 cursor:pointer;
-margin-bottom:30px;
 font-family:'Orbitron';
+font-size:18px;
+margin-bottom:25px;
 }
 
 .sectionTitle{
 font-size:11px;
-letter-spacing:4px;
-margin-bottom:15px;
+letter-spacing:5px;
 opacity:.7;
+margin-bottom:15px;
+margin-top:10px;
 }
 
 .toolCard{
-height:55px;
+height:60px;
 background:#0b143f;
 border:1px solid #1b2559;
 border-radius:18px;
@@ -86,16 +91,18 @@ transition:.2s;
 border-color:#8b5cf6;
 }
 
-.bottomProfile{
+.profileCard{
 margin-top:auto;
 background:#0b143f;
-border-radius:18px;
-padding:16px;
+border-radius:20px;
+padding:18px;
 display:flex;
 justify-content:space-between;
 align-items:center;
 cursor:pointer;
 }
+
+/* MAIN */
 
 .main{
 flex:1;
@@ -105,10 +112,10 @@ padding:12px;
 }
 
 .topbar{
-height:80px;
+height:90px;
 background:#030b32;
 border:1px solid #1b2559;
-border-radius:25px;
+border-radius:28px;
 display:flex;
 justify-content:space-between;
 align-items:center;
@@ -116,7 +123,7 @@ padding:0 25px;
 margin-bottom:12px;
 }
 
-.topTitle{
+.title{
 font-size:28px;
 font-weight:700;
 }
@@ -128,24 +135,26 @@ gap:12px;
 
 .modeBtn{
 width:110px;
-height:52px;
+height:55px;
 border-radius:18px;
 border:1px solid #1b2559;
 background:#0b143f;
 color:white;
-cursor:pointer;
 font-family:'Orbitron';
+cursor:pointer;
 }
 
 .activeMode{
 background:#8b5cf6;
 }
 
+/* CHAT */
+
 .chatContainer{
 flex:1;
 background:#030b32;
 border:1px solid #1b2559;
-border-radius:25px;
+border-radius:28px;
 padding:20px;
 overflow-y:auto;
 }
@@ -174,16 +183,18 @@ background:#101844;
 padding:18px;
 border-radius:20px;
 max-width:70%;
-line-height:1.6;
+line-height:1.7;
 white-space:pre-wrap;
 }
+
+/* INPUT */
 
 .inputBar{
 height:95px;
 margin-top:12px;
 background:#030b32;
 border:1px solid #1b2559;
-border-radius:25px;
+border-radius:28px;
 display:flex;
 align-items:center;
 padding:15px;
@@ -202,6 +213,20 @@ font-size:16px;
 font-family:'Orbitron';
 }
 
+.iconBtn{
+width:60px;
+height:60px;
+border:none;
+border-radius:18px;
+background:#101844;
+color:white;
+font-size:20px;
+cursor:pointer;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
 .sendBtn{
 width:90px;
 height:60px;
@@ -213,19 +238,7 @@ font-size:22px;
 cursor:pointer;
 }
 
-.iconBtn{
-width:60px;
-height:60px;
-border:none;
-border-radius:18px;
-background:#101844;
-color:white;
-cursor:pointer;
-font-size:20px;
-display:flex;
-align-items:center;
-justify-content:center;
-}
+/* RIGHT BAR */
 
 .rightbar{
 width:290px;
@@ -244,11 +257,11 @@ border:1px solid #8b5cf6;
 background:#0b143f;
 color:white;
 cursor:pointer;
-font-family:'Orbitron';
-margin-bottom:20px;
 display:flex;
 align-items:center;
 justify-content:center;
+font-family:'Orbitron';
+margin-bottom:20px;
 }
 
 .ebookList{
@@ -272,17 +285,19 @@ font-size:12px;
 .ebookCard button{
 background:red;
 border:none;
-width:25px;
-height:25px;
+width:24px;
+height:24px;
 border-radius:50%;
 color:white;
 cursor:pointer;
 }
 
+/* MODAL */
+
 .modal{
 position:fixed;
 inset:0;
-background:rgba(0,0,0,.6);
+background:rgba(0,0,0,.7);
 display:none;
 justify-content:center;
 align-items:center;
@@ -300,11 +315,11 @@ padding:25px;
 .modalContent input{
 width:100%;
 height:55px;
-margin-bottom:15px;
 background:#0b143f;
 border:none;
 border-radius:15px;
 padding:0 15px;
+margin-bottom:15px;
 color:white;
 font-family:'Orbitron';
 }
@@ -316,15 +331,23 @@ border:none;
 border-radius:15px;
 background:#8b5cf6;
 color:white;
-cursor:pointer;
 font-family:'Orbitron';
-margin-top:10px;
+cursor:pointer;
 }
 
 .errorText{
 color:red;
 margin-top:12px;
 font-size:12px;
+}
+
+/* IMAGE */
+
+#previewBox{
+display:flex;
+gap:10px;
+margin-top:10px;
+flex-wrap:wrap;
 }
 
 .previewImage{
@@ -335,141 +358,455 @@ border-radius:15px;
 border:1px solid #8b5cf6;
 }
 
-#previewBox{
-display:flex;
-gap:10px;
-flex-wrap:wrap;
-margin-top:10px;
-}
 </style>
 </head>
 
 <body>
 
+<!-- LEFT -->
+
 <div class="sidebar">
+
 <div class="logo">
 <img src="/static/logo.png">
 <div class="logoText">CIPHER</div>
 </div>
 
-<button class="newChat" onclick="newChat()">+ NEW CHAT</button>
+<button class="newChat" onclick="newChat()">
++ NEW CHAT
+</button>
 
-<div class="sectionTitle">SECURITY TOOLS</div>
+<div class="sectionTitle">
+SECURITY TOOLS
+</div>
 
-<div class="toolCard" onclick="runTool('hash')">🔐 Hash Generator</div>
-<div class="toolCard" onclick="runTool('base64')">📦 Base64 Encoder</div>
-<div class="toolCard" onclick="runTool('jwt')">🪪 JWT Decoder</div>
-<div class="toolCard" onclick="runTool('headers')">🛡 Header Scan</div>
-<div class="toolCard" onclick="runTool('logs')">📜 Log Analyzer</div>
-<div class="toolCard" onclick="runTool('whois')">🌐 WHOIS Lookup</div>
-<div class="toolCard" onclick="runTool('dns')">📡 DNS Lookup</div>
-<div class="toolCard" onclick="runTool('password')">🧠 Password Strength</div>
+<div class="toolCard" onclick="runTool('hash')">
+🔐 Hash Generator
+</div>
 
-<div class="bottomProfile" onclick="showLogin()">
+<div class="toolCard" onclick="runTool('base64')">
+📦 Base64 Encoder
+</div>
+
+<div class="toolCard" onclick="runTool('jwt')">
+🪪 JWT Decoder
+</div>
+
+<div class="toolCard" onclick="runTool('headers')">
+🛡 Header Scan
+</div>
+
+<div class="toolCard" onclick="runTool('logs')">
+📜 Log Analyzer
+</div>
+
+<div class="toolCard" onclick="runTool('whois')">
+🌐 WHOIS Lookup
+</div>
+
+<div class="toolCard" onclick="runTool('dns')">
+📡 DNS Lookup
+</div>
+
+<div class="toolCard" onclick="runTool('password')">
+🧠 Password Strength
+</div>
+
+<div class="profileCard" onclick="showLogin()">
+
 <div>
 <div id="profileName">Guest User</div>
-<div style="font-size:12px;opacity:.6;">Guest</div>
+<div style="font-size:12px;opacity:.6;">
+Guest
 </div>
+</div>
+
 <div>➜</div>
+
 </div>
+
 </div>
+
+<!-- MAIN -->
 
 <div class="main">
+
 <div class="topbar">
-<div class="topTitle">⚡ AI SECURITY CORE</div>
-<div class="modeButtons">
-<button id="thinkingMode" class="modeBtn" onclick="setMode('thinking')">THINK</button>
-<button id="fastMode" class="modeBtn activeMode" onclick="setMode('fast')">FAST</button>
-<button id="codeMode" class="modeBtn" onclick="setMode('code')">CODE</button>
-</div>
+
+<div class="title">
+⚡ AI SECURITY CORE
 </div>
 
-<div class="chatContainer" id="chatMessages"></div>
+<div class="modeButtons">
+
+<button
+class="modeBtn"
+onclick="setMode('thinking')"
+id="thinkingMode"
+>
+THINK
+</button>
+
+<button
+class="modeBtn activeMode"
+onclick="setMode('fast')"
+id="fastMode"
+>
+FAST
+</button>
+
+<button
+class="modeBtn"
+onclick="setMode('code')"
+id="codeMode"
+>
+CODE
+</button>
+
+</div>
+
+</div>
+
+<div
+class="chatContainer"
+id="chatMessages"
+></div>
 
 <div class="inputBar">
+
 <label class="iconBtn">
+
 📎
-<input type="file" id="imageUpload" hidden accept="image/*"/>
+
+<input
+hidden
+type="file"
+id="imageUpload"
+accept="image/*"
+/>
+
 </label>
 
-<button class="iconBtn" onclick="startVoice()">🎤</button>
+<button
+class="iconBtn"
+onclick="startVoice()"
+>
+🎤
+</button>
 
-<textarea id="prompt" placeholder="Ask anything..."></textarea>
+<textarea
+id="prompt"
+placeholder="Ask anything..."
+></textarea>
 
-<button class="sendBtn" onclick="sendMessage()">➤</button>
+<button
+class="sendBtn"
+onclick="sendMessage()"
+>
+➤
+</button>
+
 </div>
 
 <div id="previewBox"></div>
+
 </div>
+
+<!-- RIGHT -->
 
 <div class="rightbar">
-<div class="sectionTitle">KNOWLEDGE BASE</div>
+
+<div class="sectionTitle">
+KNOWLEDGE BASE
+</div>
 
 <label class="uploadBtn">
+
 📚 Upload Ebook
-<input type="file" id="ebookInput" hidden accept=".pdf"/>
+
+<input
+hidden
+type="file"
+id="ebookInput"
+accept=".pdf"
+/>
+
 </label>
 
-<div class="ebookList" id="ebookList"></div>
+<div
+class="ebookList"
+id="ebookList"
+></div>
+
 </div>
+
+<!-- LOGIN -->
 
 <div class="modal" id="loginModal">
+
 <div class="modalContent">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+
+<div
+style="
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+"
+>
+
 <h2>Login</h2>
-<div onclick="closeLogin()" style="cursor:pointer;font-size:24px;">✕</div>
+
+<div
+onclick="closeLogin()"
+style="
+cursor:pointer;
+font-size:24px;
+"
+>
+✕
 </div>
 
-<input id="loginEmail" placeholder="Email"/>
-<input id="loginPassword" type="password" placeholder="Password"/>
-<button onclick="login()">Login</button>
+</div>
 
-<div style="margin-top:15px;cursor:pointer;" onclick="showSignup()">
+<input
+id="loginEmail"
+placeholder="Email"
+/>
+
+<input
+id="loginPassword"
+type="password"
+placeholder="Password"
+/>
+
+<button onclick="login()">
+Login
+</button>
+
+<div
+style="
+margin-top:15px;
+cursor:pointer;
+"
+onclick="showSignup()"
+>
 Don't have an account? Sign Up
 </div>
 
-<div class="errorText" id="loginError"></div>
+<div
+class="errorText"
+id="loginError"
+></div>
+
 </div>
+
 </div>
+
+<!-- SIGNUP -->
 
 <div class="modal" id="signupModal">
+
 <div class="modalContent">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+
+<div
+style="
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+"
+>
+
 <h2>Sign Up</h2>
-<div onclick="closeLogin()" style="cursor:pointer;font-size:24px;">✕</div>
+
+<div
+onclick="closeLogin()"
+style="
+cursor:pointer;
+font-size:24px;
+"
+>
+✕
 </div>
 
-<input id="signupName" placeholder="Name"/>
-<input id="signupEmail" placeholder="Email"/>
-<input id="signupPassword" type="password" placeholder="Password"/>
-<button onclick="signup()">Create Account</button>
+</div>
 
-<div style="margin-top:15px;cursor:pointer;" onclick="showLogin()">
+<input
+id="signupName"
+placeholder="Name"
+/>
+
+<input
+id="signupEmail"
+placeholder="Email"
+/>
+
+<input
+id="signupPassword"
+type="password"
+placeholder="Password"
+/>
+
+<button onclick="signup()">
+Create Account
+</button>
+
+<div
+style="
+margin-top:15px;
+cursor:pointer;
+"
+onclick="showLogin()"
+>
 Already have account? Login
 </div>
 
-<div class="errorText" id="signupError"></div>
+<div
+class="errorText"
+id="signupError"
+></div>
+
 </div>
+
 </div>
+
+<!-- TOOL MODAL -->
 
 <div class="modal" id="toolModal">
+
 <div class="modalContent">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-<h2 id="toolTitle">Tool</h2>
-<div onclick="closeToolModal()" style="cursor:pointer;font-size:24px;">✕</div>
+
+<div
+style="
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+"
+>
+
+<h2 id="toolTitle">
+Tool
+</h2>
+
+<div
+onclick="closeToolModal()"
+style="
+cursor:pointer;
+font-size:24px;
+"
+>
+✕
 </div>
 
-<input id="toolInput" placeholder="Enter Input"/>
-<button onclick="executeTool()">Run Tool</button>
-<pre id="toolOutput" style="margin-top:20px;white-space:pre-wrap;font-size:13px;line-height:1.6;"></pre>
 </div>
+
+<input
+id="toolInput"
+placeholder="Enter Input"
+/>
+
+<button onclick="executeTool()">
+Run Tool
+</button>
+
+<pre
+id="toolOutput"
+style="
+margin-top:20px;
+white-space:pre-wrap;
+font-size:13px;
+line-height:1.6;
+"
+></pre>
+
+</div>
+
 </div>
 
 <script>
-// FULL JS HERE
-// Use the exact script section already provided previously
+
+let currentMode = "fast";
+let uploadedImages = [];
+let activeTool = "";
+
+const promptInput =
+document.getElementById("prompt");
+
+const chatMessages =
+document.getElementById("chatMessages");
+
+const ebookList =
+document.getElementById("ebookList");
+
+/* MODE */
+
+function setMode(mode){
+
+currentMode = mode;
+
+document
+.querySelectorAll(".modeBtn")
+.forEach(btn=>{
+
+btn.classList.remove("activeMode");
+
+});
+
+document
+.getElementById(mode+"Mode")
+.classList.add("activeMode");
+
+}
+
+/* LOGIN */
+
+function showLogin(){
+
+document.getElementById(
+"loginModal"
+).style.display="flex";
+
+}
+
+function closeLogin(){
+
+document.getElementById(
+"loginModal"
+).style.display="none";
+
+document.getElementById(
+"signupModal"
+).style.display="none";
+
+}
+
+function showSignup(){
+
+document.getElementById(
+"loginModal"
+).style.display="none";
+
+document.getElementById(
+"signupModal"
+).style.display="flex";
+
+}
+
+function showLoginAgain(){
+
+document.getElementById(
+"signupModal"
+).style.display="none";
+
+document.getElementById(
+"loginModal"
+).style.display="flex";
+
+}
+
 </script>
 
 </body>
 </html>
-```
