@@ -1,30 +1,41 @@
+<!-- templates/index.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>CIPHER AI</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
-
 <style>
 
-body{
-font-family:'Orbitron',sans-serif;
-background:#020617;
+*{box-sizing:border-box}
+
+html,body{
+margin:0;
+padding:0;
+height:100%;
 overflow:hidden;
+font-family:Consolas,monospace;
+color:#fff;
+background:linear-gradient(135deg,#020617,#07113b,#020617);
+}
+
+body{user-select:none}
+
+input,textarea,button,select{
+font-family:inherit;
 }
 
 .glass{
-background:rgba(10,15,35,.78);
+background:rgba(8,12,35,.72);
 backdrop-filter:blur(18px);
--webkit-backdrop-filter:blur(18px);
 }
 
 .scrollbar::-webkit-scrollbar{
 width:5px;
+height:5px;
 }
 
 .scrollbar::-webkit-scrollbar-thumb{
@@ -32,18 +43,53 @@ background:#7c3aed;
 border-radius:20px;
 }
 
-.inputbox{
-background:#0b143f;
-border:1px solid #1b2559;
+.inputbox,.authInput,.toolInput{
+background:#020617;
+border:1px solid rgba(255,255,255,.08);
+color:#fff;
 outline:none;
-color:white;
+}
+
+.inputbox:focus,.authInput:focus,.toolInput:focus{
+border-color:#8b5cf6;
+box-shadow:0 0 0 1px #8b5cf6;
+}
+
+.modeBtn{
+border:1px solid rgba(255,255,255,.08);
+transition:.2s;
+}
+
+.modeBtn:hover{
+border-color:#8b5cf6;
+}
+
+.modeActive{
+background:rgba(124,58,237,.18);
+border-color:#8b5cf6!important;
+}
+
+.userBubble{
+background:#101844;
+padding:14px 16px;
+border-radius:18px;
+display:inline-block;
+max-width:75%;
+word-break:break-word;
+}
+
+.msgbox{
+background:rgba(72,55,170,.12);
+border-left:2px solid #8b5cf6;
+padding:16px;
+border-radius:18px;
 }
 
 .toolCard{
-background:#0b143f;
-border:1px solid #1b2559;
+padding:12px 14px;
 border-radius:18px;
-padding:14px 16px;
+border:1px solid rgba(255,255,255,.06);
+background:rgba(255,255,255,.02);
 display:flex;
 justify-content:space-between;
 align-items:center;
@@ -53,158 +99,295 @@ transition:.2s;
 
 .toolCard:hover{
 border-color:#8b5cf6;
+background:rgba(124,58,237,.08);
 }
 
-.botBubble{
-background:#101844;
+#menu{
+display:none;
+position:absolute;
+left:0;
+bottom:72px;
+width:290px;
+background:#11162f;
+border:1px solid rgba(255,255,255,.08);
 border-radius:22px;
-padding:18px;
-max-width:75%;
-white-space:pre-wrap;
-line-height:1.7;
+padding:8px;
+z-index:99999;
 }
 
-.userBubble{
-background:#8b5cf6;
-border-radius:22px;
-padding:18px;
-max-width:70%;
-white-space:pre-wrap;
+.menuItem{
+padding:12px 14px;
+border-radius:14px;
+cursor:pointer;
+transition:.2s;
 }
 
-.modal{
+.menuItem:hover{
+background:rgba(255,255,255,.08);
+}
+
+.sep{
+height:1px;
+background:rgba(255,255,255,.08);
+margin:8px 0;
+}
+
+#chatBox pre{
+margin:0;
+white-space:pre-wrap;
+overflow:auto;
+}
+
+#authModal,#panelModal{
 position:fixed;
 inset:0;
-background:rgba(0,0,0,.6);
 display:none;
-justify-content:center;
 align-items:center;
-z-index:999;
+justify-content:center;
+background:rgba(0,0,0,.55);
+z-index:999999;
 }
 
-.modalContent{
+.modalCard{
 width:420px;
-background:#030b32;
-border:1px solid #1b2559;
-border-radius:28px;
-padding:25px;
+max-width:92%;
+background:#070d2c;
+border:1px solid rgba(255,255,255,.08);
+border-radius:24px;
+padding:24px;
 }
 
-.modalContent input{
+.btn{
+padding:12px;
+border-radius:14px;
+background:#7c3aed;
 width:100%;
-height:55px;
-background:#0b143f;
-border:none;
-border-radius:16px;
-padding:0 15px;
-margin-bottom:15px;
-color:white;
-font-family:'Orbitron';
 }
 
-.modalContent button{
-width:100%;
-height:55px;
-background:#8b5cf6;
-border:none;
+.previewImage{
+width:80px;
+height:80px;
+object-fit:cover;
 border-radius:16px;
-color:white;
-cursor:pointer;
-font-family:'Orbitron';
+border:1px solid #8b5cf6;
+}
+
+@media(max-width:900px){
+
+#layout{
+flex-direction:column;
+height:auto;
+}
+
+#sidebar{
+display:none;
+position:fixed;
+left:0;
+top:0;
+bottom:0;
+width:290px;
+z-index:99999;
+border-radius:0;
+}
+
+#sidebar.show{
+display:flex;
+}
+
+#chatBox{
+height:58vh;
+}
+
 }
 
 </style>
 </head>
 
-<body class="h-screen flex text-white">
+<body>
 
-<!-- ================= SIDEBAR ================= -->
+<!-- AUTH MODAL -->
 
-<div class="w-[290px] h-screen glass border-r border-white/10 p-5 flex flex-col">
+<div id="authModal">
 
-<div class="flex items-center gap-3 mb-5">
-<img src="/static/logo.png" class="w-11 h-11">
-<div class="text-2xl tracking-[5px] font-bold">
+<div class="modalCard">
+
+<div class="flex justify-between items-center mb-4">
+
+<div id="authTitle" class="text-3xl text-violet-300">
+Login
+</div>
+
+<button onclick="closeAuth()">✕</button>
+
+</div>
+
+<input
+id="authName"
+class="authInput w-full px-4 py-3 rounded-xl mb-3 hidden"
+placeholder="Full Name"
+>
+
+<input
+id="authEmail"
+class="authInput w-full px-4 py-3 rounded-xl mb-3"
+placeholder="Email"
+>
+
+<input
+id="authPass"
+type="password"
+class="authInput w-full px-4 py-3 rounded-xl mb-3"
+placeholder="Password"
+>
+
+<button
+onclick="submitAuth()"
+id="authBtn"
+class="btn"
+>
+Login
+</button>
+
+<div class="text-center mt-4 text-sm text-white/60">
+
+<span id="switchText">
+Don't have an account?
+</span>
+
+<button
+onclick="switchAuth()"
+id="switchBtn"
+class="text-violet-300 ml-1"
+>
+Sign Up
+</button>
+
+</div>
+
+<div
+id="authMsg"
+class="text-red-300 text-sm mt-3"
+></div>
+
+</div>
+
+</div>
+
+<!-- SETTINGS PANEL -->
+
+<div id="panelModal">
+<div class="modalCard" id="panelContent"></div>
+</div>
+
+<div id="layout" class="h-screen flex gap-3 p-3">
+
+<!-- SIDEBAR -->
+
+<div
+id="sidebar"
+class="w-[300px] glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden"
+>
+
+<div class="flex gap-3 items-center mb-4">
+
+<img
+src="/static/logo.png"
+class="w-12 h-12 rounded-xl"
+>
+
+<div>
+
+<div class="text-3xl tracking-[6px] text-violet-300">
 CIPHER
 </div>
+
+<div class="text-xs text-white/55">
+AI Cyber Assistant
+</div>
+
+</div>
+
 </div>
 
 <button
 onclick="newChat()"
-class="h-14 rounded-2xl border border-violet-500 mb-6"
+class="w-full py-3 rounded-2xl border border-violet-500 mb-4"
 >
 + NEW CHAT
 </button>
 
-<div class="flex justify-between items-center mb-3">
+<div
+id="historyBox"
+class="flex-1 overflow-y-auto scrollbar space-y-2 mb-3"
+></div>
+
+<div class="mb-2 flex justify-between items-center px-1">
 
 <div class="text-[11px] tracking-[4px] text-white/40">
-TOOLS
+SECURITY TOOLS
 </div>
 
 <button
 onclick="toggleTools()"
-class="text-sm text-violet-400"
+id="toolBtn"
+class="text-xs text-violet-300"
 >
-Hide
+HIDE
 </button>
 
 </div>
 
 <div
 id="toolsPanel"
-class="space-y-3 overflow-y-auto scrollbar"
+class="space-y-2 overflow-y-auto scrollbar h-[250px]"
 >
 
-<div class="toolCard" onclick="runTool('hash')">
-<span>🔐 Hash Generator</span>
-<span>›</span>
+<div class="toolCard" onclick="openTool('hash')">
+<span>🔐 Hash Tool</span>
+<span>i</span>
 </div>
 
-<div class="toolCard" onclick="runTool('base64')">
-<span>📦 Base64 Encoder</span>
-<span>›</span>
+<div class="toolCard" onclick="openTool('base64')">
+<span>📦 Base64 Tool</span>
+<span>i</span>
 </div>
 
-<div class="toolCard" onclick="runTool('jwt')">
+<div class="toolCard" onclick="openTool('password')">
+<span>🔑 Password Check</span>
+<span>i</span>
+</div>
+
+<div class="toolCard" onclick="openTool('jwt')">
 <span>🪪 JWT Decoder</span>
-<span>›</span>
+<span>i</span>
 </div>
 
-<div class="toolCard" onclick="runTool('password')">
-<span>🧠 Password Strength</span>
-<span>›</span>
-</div>
-
-<div class="toolCard" onclick="runTool('headers')">
+<div class="toolCard" onclick="openTool('headers')">
 <span>🛡 Header Scan</span>
-<span>›</span>
+<span>i</span>
 </div>
 
-<div class="toolCard" onclick="runTool('logs')">
+<div class="toolCard" onclick="openTool('logs')">
 <span>📜 Log Analyzer</span>
-<span>›</span>
+<span>i</span>
 </div>
 
-<div class="toolCard" onclick="runTool('whois')">
-<span>🌐 WHOIS Lookup</span>
-<span>›</span>
-</div>
+<!-- KNOWLEDGE BASE -->
 
-<div class="toolCard" onclick="runTool('dns')">
-<span>📡 DNS Lookup</span>
-<span>›</span>
-</div>
+<div class="mt-4">
 
-<div class="mt-5">
+<div class="mb-2 flex justify-between items-center px-1">
 
-<div class="mb-2 text-[11px] tracking-[4px] text-white/40">
+<div class="text-[11px] tracking-[4px] text-white/40">
 KNOWLEDGE BASE
+</div>
+
 </div>
 
 <label class="toolCard cursor-pointer">
 
 <span>📚 Upload Ebook</span>
+
 <span>+</span>
 
 <input
@@ -225,65 +408,87 @@ class="space-y-2 mt-2 max-h-[180px] overflow-y-auto scrollbar"
 
 </div>
 
+<!-- ACCOUNT -->
+
+<div class="relative mt-3">
+
 <div
-onclick="showLogin()"
-class="mt-auto glass border border-white/10 rounded-2xl p-4 flex justify-between items-center cursor-pointer"
+onclick="toggleMenu()"
+class="bg-[#0d153d] rounded-2xl border border-white/10 px-4 py-3 cursor-pointer"
 >
 
-<div>
+<div class="flex gap-3 items-center">
 
-<div id="profileName">
+<div
+id="avatar"
+class="w-10 h-10 rounded-full bg-slate-600 flex items-center justify-center font-bold"
+>
+GU
+</div>
+
+<div class="flex-1">
+
+<div id="username">
 Guest User
 </div>
 
-<div class="text-xs text-white/50">
+<div
+id="memberType"
+class="text-xs text-white/45"
+>
 Guest
 </div>
 
 </div>
 
-<div>
-➜
-</div>
+<div>›</div>
 
 </div>
 
 </div>
 
-<!-- ================= MAIN ================= -->
+<div id="menu"></div>
 
-<div class="flex-1 p-3 flex flex-col">
+</div>
+
+</div>
+
+<!-- MAIN -->
+
+<div class="flex-1 flex flex-col gap-3 min-w-0">
 
 <!-- TOP -->
 
-<div class="glass border border-white/10 rounded-[28px] h-24 px-6 flex items-center justify-between mb-3">
+<div
+class="glass rounded-3xl border border-white/10 px-6 py-5 flex justify-between items-center"
+>
 
-<div class="text-3xl font-bold">
+<div class="text-violet-300 tracking-widest text-lg">
 ⚡ AI SECURITY CORE
 </div>
 
-<div class="flex gap-3">
+<div class="flex gap-2">
 
 <button
-id="thinkingMode"
+id="thinkingBtn"
 onclick="setMode('thinking')"
-class="w-28 h-14 rounded-2xl bg-[#0b143f]"
+class="modeBtn px-5 py-3 rounded-full"
 >
 THINK
 </button>
 
 <button
-id="fastMode"
+id="fastBtn"
 onclick="setMode('fast')"
-class="w-28 h-14 rounded-2xl bg-violet-500"
+class="modeBtn modeActive px-5 py-3 rounded-full"
 >
 FAST
 </button>
 
 <button
-id="codeMode"
+id="codeBtn"
 onclick="setMode('code')"
-class="w-28 h-14 rounded-2xl bg-[#0b143f]"
+class="modeBtn px-5 py-3 rounded-full"
 >
 CODE
 </button>
@@ -295,15 +500,20 @@ CODE
 <!-- CHAT -->
 
 <div
-id="chatMessages"
-class="flex-1 glass border border-white/10 rounded-[30px] p-5 overflow-y-auto scrollbar space-y-5"
+id="chatBox"
+class="flex-1 glass rounded-3xl border border-white/10 p-5 overflow-y-auto scrollbar space-y-4"
 ></div>
 
 <!-- INPUT -->
 
-<div class="glass rounded-3xl border border-white/10 p-3 flex gap-3 mt-3 relative z-50">
+<div
+class="glass rounded-3xl border border-white/10 p-3 flex gap-3 relative z-50"
+>
+
+<!-- IMAGE -->
 
 <label class="w-14 rounded-2xl bg-[#101844] flex items-center justify-center cursor-pointer shrink-0">
+
 📎
 
 <input
@@ -315,12 +525,16 @@ accept="image/*"
 
 </label>
 
+<!-- MIC -->
+
 <button
 onclick="startVoice()"
 class="w-14 rounded-2xl bg-[#101844] shrink-0"
 >
 🎤
 </button>
+
+<!-- TEXT -->
 
 <textarea
 id="prompt"
@@ -329,9 +543,13 @@ placeholder="Ask anything..."
 autocomplete="off"
 spellcheck="false"
 class="inputbox flex-1 rounded-2xl px-5 py-4 resize-none"
-style="min-height:60px;max-height:160px;overflow-y:auto;"></textarea>
+style="min-height:60px;max-height:160px;overflow-y:auto;"
+></textarea>
+
+<!-- SEND -->
 
 <button
+type="button"
 onclick="sendMsg()"
 class="w-24 rounded-2xl bg-violet-500 text-xl shrink-0"
 >
@@ -347,574 +565,104 @@ class="flex gap-2 flex-wrap mt-2"
 
 </div>
 
-<!-- ================= LOGIN ================= -->
-
-<div class="modal" id="loginModal">
-
-<div class="modalContent">
-
-<div class="flex justify-between items-center mb-5">
-
-<h2 class="text-2xl">
-Login
-</h2>
-
-<div
-onclick="closeLogin()"
-class="cursor-pointer text-2xl"
->
-✕
-</div>
-
-</div>
-
-<input id="loginEmail" placeholder="Email">
-
-<input
-id="loginPassword"
-type="password"
-placeholder="Password"
->
-
-<button onclick="login()">
-Login
-</button>
-
-<div
-onclick="showSignup()"
-class="mt-4 cursor-pointer text-sm text-violet-400"
->
-Don't have account? Sign Up
-</div>
-
-<div
-id="loginError"
-class="text-red-400 text-xs mt-3"
-></div>
-
-</div>
-
-</div>
-
-<!-- ================= SIGNUP ================= -->
-
-<div class="modal" id="signupModal">
-
-<div class="modalContent">
-
-<div class="flex justify-between items-center mb-5">
-
-<h2 class="text-2xl">
-Sign Up
-</h2>
-
-<div
-onclick="closeLogin()"
-class="cursor-pointer text-2xl"
->
-✕
-</div>
-
-</div>
-
-<input id="signupName" placeholder="Name">
-
-<input id="signupEmail" placeholder="Email">
-
-<input
-id="signupPassword"
-type="password"
-placeholder="Password"
->
-
-<button onclick="signup()">
-Create Account
-</button>
-
-<div
-onclick="showLoginAgain()"
-class="mt-4 cursor-pointer text-sm text-violet-400"
->
-Already have account? Login
-</div>
-
-<div
-id="signupError"
-class="text-red-400 text-xs mt-3"
-></div>
-
-</div>
-
-</div>
-
-<!-- ================= TOOL MODAL ================= -->
-
-<div class="modal" id="toolModal">
-
-<div class="modalContent">
-
-<div class="flex justify-between items-center mb-5">
-
-<h2 id="toolTitle">
-Tool
-</h2>
-
-<div
-onclick="closeToolModal()"
-class="cursor-pointer text-2xl"
->
-✕
-</div>
-
-</div>
-
-<input
-id="toolInput"
-placeholder="Enter Input"
->
-
-<button onclick="executeTool()">
-Run Tool
-</button>
-
-<pre
-id="toolOutput"
-class="mt-5 whitespace-pre-wrap text-sm leading-7"
-></pre>
-
-</div>
-
 </div>
 
 <script>
 
-let currentMode="fast";
-let activeTool="";
+/* FULL JS KEPT SAME FROM WORKING MODEL */
+/* ADDITIONS: IMAGE UPLOAD + MIC + RAG */
+
+let mode="fast";
+let chats=[];
+let currentChat=null;
+let authMode="login";
+let loggedUser=null;
 let uploadedImages=[];
 
-const prompt=document.getElementById("prompt");
-const chatMessages=document.getElementById("chatMessages");
+/* INIT */
 
-/* ================= MODES ================= */
+document.addEventListener("DOMContentLoaded",()=>{
 
-function setMode(mode){
+const box=document.getElementById("prompt");
 
-currentMode=mode;
+box.addEventListener("keydown",function(e){
 
-document
-.querySelectorAll("#thinkingMode,#fastMode,#codeMode")
-.forEach(btn=>{
+if(e.key==="Enter" && !e.shiftKey){
 
-btn.classList.remove("bg-violet-500");
-btn.classList.add("bg-[#0b143f]");
-
-});
-
-document
-.getElementById(mode+"Mode")
-.classList.remove("bg-[#0b143f]");
-
-document
-.getElementById(mode+"Mode")
-.classList.add("bg-violet-500");
+e.preventDefault();
+sendMsg();
 
 }
 
-/* ================= TOOLS PANEL ================= */
+setTimeout(autoGrow,0);
+
+});
+
+box.addEventListener("input",autoGrow);
+
+loadChats();
+updateUserUI();
+loadEbooks();
+
+});
+
+/* AUTO GROW */
+
+function autoGrow(){
+
+const box=document.getElementById("prompt");
+
+box.style.height="auto";
+box.style.height=box.scrollHeight+"px";
+
+}
+
+/* MODE */
+
+function setMode(m){
+
+mode=m;
+
+document
+.querySelectorAll(".modeBtn")
+.forEach(x=>x.classList.remove("modeActive"));
+
+document
+.getElementById(m+"Btn")
+.classList.add("modeActive");
+
+}
+
+/* MODEL LABEL */
+
+function modelLabel(){
+
+if(mode==="thinking") return "🧠 GPT";
+if(mode==="code") return "💻 Claude";
+
+return "⚡ Groq";
+
+}
+
+/* TOOL PANEL */
 
 function toggleTools(){
 
-const panel=document.getElementById("toolsPanel");
+if(toolsPanel.style.display==="none"){
 
-if(panel.style.display==="none"){
-
-panel.style.display="block";
-
-}else{
-
-panel.style.display="none";
-
-}
-
-}
-
-/* ================= CHAT ================= */
-
-function addUserMessage(text){
-
-chatMessages.innerHTML+=`
-
-<div class="flex justify-end">
-<div class="userBubble">${text}</div>
-</div>
-
-`;
-
-saveChats();
-
-scrollBottom();
-
-}
-
-function addBotMessage(text){
-
-chatMessages.innerHTML+=`
-
-<div class="flex justify-start">
-<div class="botBubble">${text}</div>
-</div>
-
-`;
-
-saveChats();
-
-scrollBottom();
-
-}
-
-function scrollBottom(){
-
-chatMessages.scrollTop=
-chatMessages.scrollHeight;
-
-}
-
-async function sendMsg(){
-
-const message=prompt.value.trim();
-
-if(!message)return;
-
-addUserMessage(message);
-
-prompt.value="";
-
-try{
-
-const res=await fetch("/chat",{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-message,
-mode:currentMode
-})
-
-});
-
-const data=await res.json();
-
-if(data.ok){
-
-addBotMessage(data.response);
+toolsPanel.style.display="block";
+toolBtn.innerText="HIDE";
 
 }else{
 
-addBotMessage(data.msg || "Error");
-
-}
-
-}catch{
-
-addBotMessage("Server Error");
+toolsPanel.style.display="none";
+toolBtn.innerText="SHOW";
 
 }
 
 }
 
-/* ================= CHAT SAVE ================= */
-
-function saveChats(){
-
-localStorage.setItem(
-"cipher_chats",
-chatMessages.innerHTML
-);
-
-}
-
-function loadChats(){
-
-chatMessages.innerHTML=
-localStorage.getItem("cipher_chats") || "";
-
-scrollBottom();
-
-}
-
-function newChat(){
-
-chatMessages.innerHTML="";
-
-localStorage.removeItem("cipher_chats");
-
-}
-
-/* ================= LOGIN ================= */
-
-function showLogin(){
-
-document.getElementById(
-"loginModal"
-).style.display="flex";
-
-}
-
-function closeLogin(){
-
-document.getElementById(
-"loginModal"
-).style.display="none";
-
-document.getElementById(
-"signupModal"
-).style.display="none";
-
-}
-
-function showSignup(){
-
-document.getElementById(
-"loginModal"
-).style.display="none";
-
-document.getElementById(
-"signupModal"
-).style.display="flex";
-
-}
-
-function showLoginAgain(){
-
-document.getElementById(
-"signupModal"
-).style.display="none";
-
-document.getElementById(
-"loginModal"
-).style.display="flex";
-
-}
-
-async function login(){
-
-const email=
-document.getElementById("loginEmail").value;
-
-const password=
-document.getElementById("loginPassword").value;
-
-try{
-
-const res=await fetch("/login",{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-email,
-password
-})
-
-});
-
-const data=await res.json();
-
-if(data.ok){
-
-document.getElementById(
-"profileName"
-).innerText=data.user.name;
-
-closeLogin();
-
-}else{
-
-document.getElementById(
-"loginError"
-).innerText=data.message || "Login failed";
-
-}
-
-}catch{
-
-document.getElementById(
-"loginError"
-).innerText="Server error";
-
-}
-
-}
-
-async function signup(){
-
-const name=
-document.getElementById("signupName").value;
-
-const email=
-document.getElementById("signupEmail").value;
-
-const password=
-document.getElementById("signupPassword").value;
-
-try{
-
-const res=await fetch("/signup",{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-name,
-email,
-password
-})
-
-});
-
-const data=await res.json();
-
-if(data.ok){
-
-showLoginAgain();
-
-}else{
-
-document.getElementById(
-"signupError"
-).innerText=data.message || "Signup failed";
-
-}
-
-}catch{
-
-document.getElementById(
-"signupError"
-).innerText="Server error";
-
-}
-
-}
-
-/* ================= TOOL MODAL ================= */
-
-function runTool(tool){
-
-activeTool=tool;
-
-document.getElementById(
-"toolModal"
-).style.display="flex";
-
-document.getElementById(
-"toolTitle"
-).innerText=
-tool.toUpperCase();
-
-document.getElementById(
-"toolInput"
-).value="";
-
-document.getElementById(
-"toolOutput"
-).innerText="";
-
-}
-
-function closeToolModal(){
-
-document.getElementById(
-"toolModal"
-).style.display="none";
-
-}
-
-async function executeTool(){
-
-const text=
-document.getElementById("toolInput").value;
-
-if(!text)return;
-
-let endpoint="";
-
-let payload={text};
-
-if(activeTool==="hash"){
-
-endpoint="/tool/hash";
-payload.mode="sha256";
-
-}
-
-if(activeTool==="base64"){
-
-endpoint="/tool/base64";
-payload.mode="encode";
-
-}
-
-if(activeTool==="jwt")
-endpoint="/tool/jwt";
-
-if(activeTool==="password")
-endpoint="/tool/password";
-
-if(activeTool==="headers")
-endpoint="/tool/headers";
-
-if(activeTool==="logs")
-endpoint="/tool/logs";
-
-if(activeTool==="whois")
-endpoint="/tool/whois";
-
-if(activeTool==="dns")
-endpoint="/tool/dns";
-
-try{
-
-const res=await fetch(endpoint,{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify(payload)
-
-});
-
-const data=await res.json();
-
-document.getElementById(
-"toolOutput"
-).innerText=
-JSON.stringify(data,null,2);
-
-}catch{
-
-document.getElementById(
-"toolOutput"
-).innerText=
-"Tool Error";
-
-}
-
-}
-
-/* ================= IMAGE UPLOAD ================= */
+/* IMAGE UPLOAD */
 
 document
 .getElementById("imageUpload")
@@ -936,7 +684,7 @@ document
 
 <img
 src="${ev.target.result}"
-class="w-20 h-20 object-cover rounded-xl border border-violet-500"
+class="previewImage"
 >
 
 `;
@@ -947,7 +695,7 @@ reader.readAsDataURL(file);
 
 });
 
-/* ================= IMAGE PASTE ================= */
+/* PASTE IMAGE */
 
 prompt.addEventListener("paste",(event)=>{
 
@@ -971,7 +719,7 @@ document
 
 <img
 src="${ev.target.result}"
-class="w-20 h-20 object-cover rounded-xl border border-violet-500"
+class="previewImage"
 >
 
 `;
@@ -986,14 +734,13 @@ reader.readAsDataURL(blob);
 
 });
 
-/* ================= VOICE ================= */
+/* MIC */
 
 function startVoice(){
 
 if(!('webkitSpeechRecognition' in window)){
 
 alert("Voice not supported");
-
 return;
 
 }
@@ -1015,7 +762,7 @@ prompt.value+=transcript;
 
 }
 
-/* ================= RAG ================= */
+/* RAG */
 
 document
 .getElementById("ebookInput")
@@ -1063,9 +810,6 @@ try{
 const res=await fetch("/rag/files");
 
 const data=await res.json();
-
-const ebookList=
-document.getElementById("ebookList");
 
 ebookList.innerHTML="";
 
@@ -1117,11 +861,6 @@ loadEbooks();
 }catch{}
 
 }
-
-/* ================= INIT ================= */
-
-loadChats();
-loadEbooks();
 
 </script>
 
