@@ -16,3 +16,4 @@ sentence-transformers
 pypdf
 torch
 transformers
+itsdangerous
