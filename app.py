@@ -1,11 +1,11 @@
-from fastapi import FastAPI, Request, UploadFile, File
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from sqlalchemy import create_engine, Column, Integer, String, Text
+from sqlalchemy import create_engine, Column, Integer, String
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from groq import Groq
@@ -14,12 +14,11 @@ import hashlib
 import base64
 import jwt
 import requests
-import whois
-import dns.resolver
 import os
-import uuid
-import shutil
-import json
+
+# ==========================================================
+# APP
+# ==========================================================
 
 app = FastAPI()
 
@@ -36,10 +35,9 @@ app.add_middleware(
     secret_key="cipher_secret_key"
 )
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-UPLOAD_DIR = "uploads"
-
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+# ==========================================================
+# STATIC + TEMPLATES
+# ==========================================================
 
 app.mount(
     "/static",
@@ -48,6 +46,10 @@ app.mount(
 )
 
 templates = Jinja2Templates(directory="templates")
+
+# ==========================================================
+# DATABASE
+# ==========================================================
 
 DATABASE_URL = "sqlite:///./cipher.db"
 
@@ -64,12 +66,381 @@ SessionLocal = sessionmaker(
 
 Base = declarative_base()
 
+# ==========================================================
+# GROQ
+# ==========================================================
+
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+
 client = None
 
 if GROQ_API_KEY:
     client = Groq(api_key=GROQ_API_KEY)
 
+# ==========================================================
+# MODELS
+# ==========================================================
 
 class User(Base):
+
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    username = Column(String, unique=True)
+
+    password = Column(String)
+
+
+Base.metadata.create_all(bind=engine)
+
+# ==========================================================
+# REQUEST MODELS
+# ==========================================================
+
+class ChatRequest(BaseModel):
+    message: str
+    mode: str = "fast"
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class SignupRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+
+
+class ToolRequest(BaseModel):
+    text: str
+    mode: str | None = None
+
+# ==========================================================
+# HELPERS
+# ==========================================================
+
+def ask_groq(prompt):
+
+    if not client:
+        return "Groq API key missing."
+
+    completion = client.chat.completions.create(
+        model="llama-3.3-70b-versatile",
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ]
+    )
+
+    return completion.choices[0].message.content
+
+# ==========================================================
+# HOME
+# ==========================================================
+
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+
+    return templates.TemplateResponse(
+        "index.html",
+        {"request": request}
+    )
+
+# ==========================================================
+# AUTH
+# ==========================================================
+
+@app.post("/signup")
+async def signup(data: SignupRequest):
+
+    db = SessionLocal()
+
+    existing = db.query(User).filter(
+        User.username == data.email
+    ).first()
+
+    if existing:
+
+        db.close()
+
+        return {
+            "ok": False,
+            "message": "User already exists"
+        }
+
+    user = User(
+        username=data.email,
+        password=data.password
+    )
+
+    db.add(user)
+
+    db.commit()
+
+    db.close()
+
+    return {
+        "ok": True,
+        "user": {
+            "name": data.name,
+            "email": data.email
+        }
+    }
+
+@app.post("/login")
+async def login(request: Request, data: LoginRequest):
+
+    db = SessionLocal()
+
+    user = db.query(User).filter(
+        User.username == data.email
+    ).first()
+
+    db.close()
+
+    if not user:
+
+        return {
+            "ok": False,
+            "message": "User not found"
+        }
+
+    if user.password != data.password:
+
+        return {
+            "ok": False,
+            "message": "Wrong password"
+        }
+
+    request.session["user"] = {
+        "name": user.username.split("@")[0],
+        "email": user.username
+    }
+
+    return {
+        "ok": True,
+        "user": request.session["user"]
+    }
+
+@app.post("/logout")
+async def logout(request: Request):
+
+    request.session.clear()
+
+    return {"ok": True}
+
+@app.get("/me")
+async def me(request: Request):
+
+    user = request.session.get("user")
+
+    if not user:
+        return {"ok": False}
+
+    return {
+        "ok": True,
+        "user": user
+    }
+
+# ==========================================================
+# CHAT
+# ==========================================================
+
+@app.post("/chat")
+async def chat(data: ChatRequest):
+
+    try:
+
+        if data.mode == "thinking":
+            model = "🧠 THINK MODEL"
+
+        elif data.mode == "code":
+            model = "💻 CODE MODEL"
+
+        else:
+            model = "⚡ FAST MODEL"
+
+        response = ask_groq(data.message)
+
+        return {
+            "ok": True,
+            "model": model,
+            "response": response
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "response": str(e)
+        }
+
+# ==========================================================
+# TOOLS
+# ==========================================================
+
+@app.post("/tool/hash")
+async def hash_tool(data: ToolRequest):
+
+    if data.mode == "md5":
+
+        result = hashlib.md5(
+            data.text.encode()
+        ).hexdigest()
+
+    else:
+
+        result = hashlib.sha256(
+            data.text.encode()
+        ).hexdigest()
+
+    return {
+        "ok": True,
+        "result": result
+    }
+
+@app.post("/tool/base64")
+async def base64_tool(data: ToolRequest):
+
+    try:
+
+        if data.mode == "decode":
+
+            result = base64.b64decode(
+                data.text.encode()
+            ).decode()
+
+        else:
+
+            result = base64.b64encode(
+                data.text.encode()
+            ).decode()
+
+        return {
+            "ok": True,
+            "result": result
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "error": str(e)
+        }
+
+@app.post("/tool/password")
+async def password_tool(data: ToolRequest):
+
+    password = data.text
+
+    score = 0
+
+    if len(password) >= 8:
+        score += 1
+
+    if any(x.isupper() for x in password):
+        score += 1
+
+    if any(x.isdigit() for x in password):
+        score += 1
+
+    if any(not x.isalnum() for x in password):
+        score += 1
+
+    levels = [
+        "Very Weak",
+        "Weak",
+        "Medium",
+        "Strong",
+        "Very Strong"
+    ]
+
+    return {
+        "ok": True,
+        "strength": levels[min(score, 4)]
+    }
+
+@app.post("/tool/jwt")
+async def jwt_tool(data: ToolRequest):
+
+    try:
+
+        decoded = jwt.decode(
+            data.text,
+            options={"verify_signature": False}
+        )
+
+        return {
+            "ok": True,
+            "decoded": decoded
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "error": str(e)
+        }
+
+@app.post("/tool/headers")
+async def headers_tool(data: ToolRequest):
+
+    try:
+
+        response = requests.get(
+            data.text,
+            timeout=10
+        )
+
+        return {
+            "ok": True,
+            "headers": dict(response.headers)
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "error": str(e)
+        }
+
+@app.post("/tool/logs")
+async def logs_tool(data: ToolRequest):
+
+    findings = []
+
+    logs = data.text.lower()
+
+    if "failed" in logs:
+        findings.append("Failed login attempts detected")
+
+    if "unauthorized" in logs:
+        findings.append("Unauthorized access detected")
+
+    if "error" in logs:
+        findings.append("Errors detected")
+
+    if not findings:
+        findings.append("No major threats found")
+
+    return {
+        "ok": True,
+        "analysis": findings
+    }
+
+# ==========================================================
+# HEALTH
+# ==========================================================
+
+@app.get("/health")
+async def health():
+
+    return {
+        "ok": True,
+        "status": "running"
     }
