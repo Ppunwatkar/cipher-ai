@@ -14,6 +14,8 @@ import hashlib
 import base64
 import jwt
 import requests
+import dns.resolver
+import whois
 import os
 
 # ==========================================================
@@ -67,7 +69,7 @@ SessionLocal = sessionmaker(
 Base = declarative_base()
 
 # ==========================================================
-# GROQ
+# AI
 # ==========================================================
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
@@ -120,20 +122,26 @@ class ToolRequest(BaseModel):
 
 def ask_groq(prompt):
 
-    if not client:
-        return "Groq API key missing."
+    try:
 
-    completion = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
+        if not client:
+            return "Groq API key missing."
 
-    return completion.choices[0].message.content
+        completion = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+
+        return completion.choices[0].message.content
+
+    except Exception as e:
+
+        return f"Groq Error: {str(e)}"
 
 # ==========================================================
 # HOME
@@ -156,79 +164,99 @@ async def signup(data: SignupRequest):
 
     db = SessionLocal()
 
-    existing = db.query(User).filter(
-        User.username == data.email
-    ).first()
+    try:
 
-    if existing:
+        existing = db.query(User).filter(
+            User.username == data.email
+        ).first()
 
-        db.close()
+        if existing:
+
+            return {
+                "ok": False,
+                "message": "User already exists"
+            }
+
+        user = User(
+            username=data.email,
+            password=data.password
+        )
+
+        db.add(user)
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "user": {
+                "name": data.name,
+                "email": data.email
+            }
+        }
+
+    except Exception as e:
 
         return {
             "ok": False,
-            "message": "User already exists"
+            "message": str(e)
         }
 
-    user = User(
-        username=data.email,
-        password=data.password
-    )
-
-    db.add(user)
-
-    db.commit()
-
-    db.close()
-
-    return {
-        "ok": True,
-        "user": {
-            "name": data.name,
-            "email": data.email
-        }
-    }
+    finally:
+        db.close()
 
 @app.post("/login")
 async def login(request: Request, data: LoginRequest):
 
     db = SessionLocal()
 
-    user = db.query(User).filter(
-        User.username == data.email
-    ).first()
+    try:
 
-    db.close()
+        user = db.query(User).filter(
+            User.username == data.email
+        ).first()
 
-    if not user:
+        if not user:
+
+            return {
+                "ok": False,
+                "message": "User not found"
+            }
+
+        if user.password != data.password:
+
+            return {
+                "ok": False,
+                "message": "Wrong password"
+            }
+
+        request.session["user"] = {
+            "name": user.username.split("@")[0],
+            "email": user.username
+        }
+
+        return {
+            "ok": True,
+            "user": request.session["user"]
+        }
+
+    except Exception as e:
 
         return {
             "ok": False,
-            "message": "User not found"
+            "message": str(e)
         }
 
-    if user.password != data.password:
-
-        return {
-            "ok": False,
-            "message": "Wrong password"
-        }
-
-    request.session["user"] = {
-        "name": user.username.split("@")[0],
-        "email": user.username
-    }
-
-    return {
-        "ok": True,
-        "user": request.session["user"]
-    }
+    finally:
+        db.close()
 
 @app.post("/logout")
 async def logout(request: Request):
 
     request.session.clear()
 
-    return {"ok": True}
+    return {
+        "ok": True
+    }
 
 @app.get("/me")
 async def me(request: Request):
@@ -283,22 +311,31 @@ async def chat(data: ChatRequest):
 @app.post("/tool/hash")
 async def hash_tool(data: ToolRequest):
 
-    if data.mode == "md5":
+    try:
 
-        result = hashlib.md5(
-            data.text.encode()
-        ).hexdigest()
+        if data.mode == "md5":
 
-    else:
+            result = hashlib.md5(
+                data.text.encode()
+            ).hexdigest()
 
-        result = hashlib.sha256(
-            data.text.encode()
-        ).hexdigest()
+        else:
 
-    return {
-        "ok": True,
-        "result": result
-    }
+            result = hashlib.sha256(
+                data.text.encode()
+            ).hexdigest()
+
+        return {
+            "ok": True,
+            "result": result
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "error": str(e)
+        }
 
 @app.post("/tool/base64")
 async def base64_tool(data: ToolRequest):
@@ -307,15 +344,19 @@ async def base64_tool(data: ToolRequest):
 
         if data.mode == "decode":
 
-            result = base64.b64decode(
-                data.text.encode()
-            ).decode()
+            result = (
+                base64
+                .b64decode(data.text.encode())
+                .decode()
+            )
 
         else:
 
-            result = base64.b64encode(
-                data.text.encode()
-            ).decode()
+            result = (
+                base64
+                .b64encode(data.text.encode())
+                .decode()
+            )
 
         return {
             "ok": True,
@@ -332,34 +373,43 @@ async def base64_tool(data: ToolRequest):
 @app.post("/tool/password")
 async def password_tool(data: ToolRequest):
 
-    password = data.text
+    try:
 
-    score = 0
+        password = data.text
 
-    if len(password) >= 8:
-        score += 1
+        score = 0
 
-    if any(x.isupper() for x in password):
-        score += 1
+        if len(password) >= 8:
+            score += 1
 
-    if any(x.isdigit() for x in password):
-        score += 1
+        if any(x.isupper() for x in password):
+            score += 1
 
-    if any(not x.isalnum() for x in password):
-        score += 1
+        if any(x.isdigit() for x in password):
+            score += 1
 
-    levels = [
-        "Very Weak",
-        "Weak",
-        "Medium",
-        "Strong",
-        "Very Strong"
-    ]
+        if any(not x.isalnum() for x in password):
+            score += 1
 
-    return {
-        "ok": True,
-        "strength": levels[min(score, 4)]
-    }
+        levels = [
+            "Very Weak",
+            "Weak",
+            "Medium",
+            "Strong",
+            "Very Strong"
+        ]
+
+        return {
+            "ok": True,
+            "strength": levels[min(score, 4)]
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "error": str(e)
+        }
 
 @app.post("/tool/jwt")
 async def jwt_tool(data: ToolRequest):
@@ -408,26 +458,86 @@ async def headers_tool(data: ToolRequest):
 @app.post("/tool/logs")
 async def logs_tool(data: ToolRequest):
 
-    findings = []
+    try:
 
-    logs = data.text.lower()
+        findings = []
 
-    if "failed" in logs:
-        findings.append("Failed login attempts detected")
+        logs = data.text.lower()
 
-    if "unauthorized" in logs:
-        findings.append("Unauthorized access detected")
+        if "failed" in logs:
+            findings.append(
+                "Failed login attempts detected"
+            )
 
-    if "error" in logs:
-        findings.append("Errors detected")
+        if "unauthorized" in logs:
+            findings.append(
+                "Unauthorized access detected"
+            )
 
-    if not findings:
-        findings.append("No major threats found")
+        if "error" in logs:
+            findings.append(
+                "Errors detected"
+            )
 
-    return {
-        "ok": True,
-        "analysis": findings
-    }
+        if not findings:
+            findings.append(
+                "No major threats found"
+            )
+
+        return {
+            "ok": True,
+            "analysis": findings
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "error": str(e)
+        }
+
+@app.post("/tool/whois")
+async def whois_tool(data: ToolRequest):
+
+    try:
+
+        result = whois.whois(data.text)
+
+        return {
+            "ok": True,
+            "result": str(result)
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "error": str(e)
+        }
+
+@app.post("/tool/dns")
+async def dns_tool(data: ToolRequest):
+
+    try:
+
+        records = dns.resolver.resolve(
+            data.text,
+            "A"
+        )
+
+        output = [x.to_text() for x in records]
+
+        return {
+            "ok": True,
+            "records": output
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "error": str(e)
+        }
 
 # ==========================================================
 # HEALTH
