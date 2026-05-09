@@ -20,6 +20,8 @@ from fastapi.templating import Jinja2Templates
 
 from starlette.middleware.sessions import SessionMiddleware
 
+from fastapi.middleware.cors import CORSMiddleware
+
 from pydantic import BaseModel
 
 from sqlalchemy import (
@@ -57,6 +59,14 @@ import shutil
 # ==========================================================
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.add_middleware(
     SessionMiddleware,
@@ -132,9 +142,10 @@ OPENROUTER_API_KEY = os.getenv(
     "OPENROUTER_API_KEY"
 )
 
-client = Groq(
-    api_key=GROQ_API_KEY
-)
+client = None
+
+if GROQ_API_KEY:
+    client = Groq(api_key=GROQ_API_KEY)
 
 # ==========================================================
 # DATABASE MODELS
@@ -216,6 +227,9 @@ def ask_groq(prompt):
 
     try:
 
+        if not client:
+            return "Groq API key missing."
+
         completion = client.chat.completions.create(
 
             model="llama-3.3-70b-versatile",
@@ -243,6 +257,9 @@ def ask_groq(prompt):
 def ask_openrouter(prompt, model):
 
     try:
+
+        if not OPENROUTER_API_KEY:
+            return "OpenRouter API key missing."
 
         response = requests.post(
 
@@ -308,9 +325,9 @@ async def home(request: Request):
 @app.post("/signup")
 async def signup(data: SignupRequest):
 
-    try:
+    db = SessionLocal()
 
-        db = SessionLocal()
+    try:
 
         existing = db.query(User).filter(
             User.username == data.email
@@ -344,6 +361,9 @@ async def signup(data: SignupRequest):
             "message": str(e)
         }
 
+    finally:
+        db.close()
+
 
 @app.post("/login")
 async def login(
@@ -351,9 +371,9 @@ async def login(
     data: LoginRequest
 ):
 
-    try:
+    db = SessionLocal()
 
-        db = SessionLocal()
+    try:
 
         user = db.query(User).filter(
             User.username == data.email
@@ -393,6 +413,26 @@ async def login(
             "ok": False,
             "message": str(e)
         }
+
+    finally:
+        db.close()
+
+
+@app.get("/me")
+async def me(request: Request):
+
+    user = request.session.get("user")
+
+    if not user:
+
+        return {
+            "ok": False
+        }
+
+    return {
+        "ok": True,
+        "user": user
+    }
 
 # ==========================================================
 # CHAT
@@ -587,12 +627,14 @@ async def hash_tool(data: ToolRequest):
             ).hexdigest()
 
         return {
+            "ok": True,
             "result": result
         }
 
     except Exception as e:
 
         return {
+            "ok": False,
             "error": str(e)
         }
 
@@ -623,12 +665,14 @@ async def base64_tool(data: ToolRequest):
             )
 
         return {
+            "ok": True,
             "result": result
         }
 
     except Exception as e:
 
         return {
+            "ok": False,
             "error": str(e)
         }
 
@@ -647,11 +691,15 @@ async def jwt_tool(data: ToolRequest):
             }
         )
 
-        return decoded
+        return {
+            "ok": True,
+            "decoded": decoded
+        }
 
     except Exception as e:
 
         return {
+            "ok": False,
             "error": str(e)
         }
 
@@ -689,7 +737,8 @@ async def password_tool(data: ToolRequest):
     ]
 
     return {
-        "strength": levels[score]
+        "ok": True,
+        "strength": levels[min(score,4)]
     }
 
 
@@ -703,11 +752,15 @@ async def header_tool(data: ToolRequest):
             timeout=10
         )
 
-        return dict(response.headers)
+        return {
+            "ok": True,
+            "headers": dict(response.headers)
+        }
 
     except Exception as e:
 
         return {
+            "ok": False,
             "error": str(e)
         }
 
@@ -722,12 +775,14 @@ async def whois_tool(data: ToolRequest):
         )
 
         return {
+            "ok": True,
             "result": str(info)
         }
 
     except Exception as e:
 
         return {
+            "ok": False,
             "error": str(e)
         }
 
@@ -748,12 +803,14 @@ async def dns_tool(data: ToolRequest):
         ]
 
         return {
+            "ok": True,
             "records": records
         }
 
     except Exception as e:
 
         return {
+            "ok": False,
             "error": str(e)
         }
 
@@ -792,11 +849,25 @@ async def logs_tool(data: ToolRequest):
             )
 
         return {
+            "ok": True,
             "analysis": findings
         }
 
     except Exception as e:
 
         return {
+            "ok": False,
             "error": str(e)
         }
+
+# ==========================================================
+# HEALTH
+# ==========================================================
+
+@app.get("/health")
+async def health():
+
+    return {
+        "ok": True,
+        "status": "running"
+    }
