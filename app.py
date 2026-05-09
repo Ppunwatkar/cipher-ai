@@ -91,7 +91,6 @@ class User(Base):
 
     password = Column(String)
 
-
 Base.metadata.create_all(bind=engine)
 
 # ==========================================================
@@ -102,17 +101,14 @@ class ChatRequest(BaseModel):
     message: str
     mode: str = "fast"
 
-
 class LoginRequest(BaseModel):
     email: str
     password: str
-
 
 class SignupRequest(BaseModel):
     name: str
     email: str
     password: str
-
 
 class ToolRequest(BaseModel):
     text: str
@@ -147,8 +143,8 @@ def ask_groq(prompt):
 async def home(request: Request):
 
     return templates.TemplateResponse(
-        "index.html",
-        {"request": request}
+        request=request,
+        name="index.html"
     )
 
 # ==========================================================
