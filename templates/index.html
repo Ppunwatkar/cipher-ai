@@ -1,4 +1,4 @@
-<!-- templates/index.html -->
+<!-- FINAL COMPLETE index.html -->
 
 <!DOCTYPE html>
 <html lang="en">
@@ -6,7 +6,6 @@
 <head>
 
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 
 <title>CIPHER AI</title>
@@ -180,6 +179,7 @@ padding:12px;
 border-radius:14px;
 background:#7c3aed;
 width:100%;
+cursor:pointer;
 }
 
 #ragSidebar{
@@ -196,10 +196,6 @@ display:flex;
 justify-content:space-between;
 align-items:center;
 gap:10px;
-}
-
-.bookCard:hover{
-border-color:#8b5cf6;
 }
 
 .deleteBook{
@@ -249,11 +245,24 @@ id="authEmail"
 class="authInput w-full px-4 py-3 rounded-xl mb-3"
 placeholder="Email">
 
+<div class="relative mb-3">
+
 <input
 id="authPass"
 type="password"
-class="authInput w-full px-4 py-3 rounded-xl mb-3"
+class="authInput w-full px-4 py-3 rounded-xl pr-16"
 placeholder="Password">
+
+<button
+onclick="togglePassword()"
+type="button"
+class="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-violet-300">
+
+VIEW
+
+</button>
+
+</div>
 
 <button
 onclick="submitAuth()"
@@ -284,33 +293,21 @@ Sign Up
 </div>
 
 <div id="panelModal">
-
 <div class="modalCard" id="panelContent"></div>
-
 </div>
 
 <div id="layout" class="h-screen flex gap-3 p-3">
-
-<!-- LEFT SIDEBAR -->
 
 <div
 id="sidebar"
 class="w-[300px] glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden">
 
-<div class="flex gap-3 items-center mb-4">
-
-<div>
-
-<div class="text-3xl tracking-[6px] text-violet-300">
+<div class="text-3xl tracking-[6px] text-violet-300 mb-2">
 CIPHER
 </div>
 
-<div class="text-xs text-white/55">
+<div class="text-xs text-white/55 mb-4">
 AI Cyber Assistant
-</div>
-
-</div>
-
 </div>
 
 <button
@@ -332,6 +329,14 @@ class="flex-1 overflow-y-auto scrollbar space-y-2 mb-3">
 SECURITY TOOLS
 </div>
 
+<button
+onclick="toggleTools()"
+class="text-xs text-violet-300">
+
+HIDE
+
+</button>
+
 </div>
 
 <div
@@ -340,85 +345,39 @@ class="space-y-2 overflow-y-auto scrollbar h-[250px]">
 
 <div class="toolCard" onclick="openTool('hash')">
 <span>🔐 Hash Tool</span>
-<span>i</span>
 </div>
 
 <div class="toolCard" onclick="openTool('base64')">
 <span>📦 Base64 Tool</span>
-<span>i</span>
 </div>
 
 <div class="toolCard" onclick="openTool('password')">
 <span>🔑 Password Check</span>
-<span>i</span>
 </div>
 
 <div class="toolCard" onclick="openTool('jwt')">
 <span>🪪 JWT Decoder</span>
-<span>i</span>
 </div>
 
 <div class="toolCard" onclick="openTool('headers')">
 <span>🛡 Header Scan</span>
-<span>i</span>
 </div>
 
 <div class="toolCard" onclick="openTool('logs')">
 <span>📜 Log Analyzer</span>
-<span>i</span>
 </div>
 
 <div class="toolCard" onclick="openTool('whois')">
 <span>🌐 Whois Lookup</span>
-<span>i</span>
 </div>
 
 <div class="toolCard" onclick="openTool('dns')">
 <span>📡 DNS Lookup</span>
-<span>i</span>
 </div>
 
 </div>
 
-<div class="relative mt-3">
-
-<div
-onclick="toggleMenu()"
-class="bg-[#0d153d] rounded-2xl border border-white/10 px-4 py-3 cursor-pointer">
-
-<div class="flex gap-3 items-center">
-
-<div
-id="avatar"
-class="w-10 h-10 rounded-full bg-slate-600 flex items-center justify-center font-bold">
-GU
 </div>
-
-<div class="flex-1">
-
-<div id="username">
-Guest User
-</div>
-
-<div id="memberType" class="text-xs text-white/45">
-Guest
-</div>
-
-</div>
-
-<div>›</div>
-
-</div>
-
-</div>
-
-<div id="menu"></div>
-
-</div>
-
-</div>
-
-<!-- CENTER -->
 
 <div class="flex-1 flex flex-col gap-3 min-w-0">
 
@@ -468,41 +427,26 @@ class="glass rounded-3xl border border-white/10 p-3 flex gap-3">
 id="prompt"
 rows="2"
 placeholder="Ask anything..."
-class="inputbox flex-1 rounded-2xl px-5 py-4 resize-none"
-style="min-height:60px;max-height:160px;overflow-y:auto;"></textarea>
+class="inputbox flex-1 rounded-2xl px-5 py-4 resize-none"></textarea>
 
 <button
 onclick="sendMsg()"
 class="w-24 rounded-2xl bg-violet-500 text-xl">
+
 ➤
+
 </button>
 
 </div>
 
 </div>
 
-<!-- RIGHT RAG SIDEBAR -->
-
 <div
 id="ragSidebar"
 class="glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden">
 
-<div class="flex items-center justify-between mb-4">
-
-<div>
-
-<div class="text-violet-300 text-xl tracking-widest">
+<div class="text-violet-300 text-xl tracking-widest mb-4">
 📚 RAG CORE
-</div>
-
-<div class="text-xs text-white/40 mt-1">
-Knowledge Base System
-</div>
-
-</div>
-
-<div class="w-3 h-3 rounded-full bg-green-400 animate-pulse"></div>
-
 </div>
 
 <label class="block mb-4">
@@ -514,47 +458,13 @@ hidden
 multiple
 onchange="uploadFiles()">
 
-<div class="w-full border border-violet-500 rounded-2xl py-3 text-center cursor-pointer hover:bg-violet-500/10 transition">
+<div class="w-full border border-violet-500 rounded-2xl py-3 text-center cursor-pointer">
 
 ⬆ Upload Documents
 
 </div>
 
 </label>
-
-<div class="bg-[#0d153d] rounded-2xl p-3 mb-4">
-
-<div class="text-sm text-white/50 mb-2">
-SUPPORTED FILES
-</div>
-
-<div class="flex flex-wrap gap-2 text-xs">
-
-<div class="bg-violet-500/20 px-3 py-1 rounded-full">
-PDF
-</div>
-
-<div class="bg-violet-500/20 px-3 py-1 rounded-full">
-TXT
-</div>
-
-</div>
-
-</div>
-
-<div class="flex justify-between items-center mb-3">
-
-<div class="text-sm tracking-[3px] text-white/40">
-KNOWLEDGE FILES
-</div>
-
-<button
-onclick="loadBooks()"
-class="text-xs text-violet-300">
-REFRESH
-</button>
-
-</div>
 
 <div
 id="booksList"
@@ -574,24 +484,8 @@ let authMode="login";
 let loggedUser=null;
 
 const chatBox=document.getElementById("chatBox");
-const menu=document.getElementById("menu");
 
 document.addEventListener("DOMContentLoaded",async()=>{
-
-const box=document.getElementById("prompt");
-
-box.addEventListener("keydown",function(e){
-
-if(e.key==="Enter" && !e.shiftKey){
-e.preventDefault();
-sendMsg();
-}
-
-setTimeout(autoGrow,0);
-
-});
-
-box.addEventListener("input",autoGrow);
 
 loadChats();
 loadBooks();
@@ -607,18 +501,7 @@ loggedUser=data.user;
 
 }catch{}
 
-updateUserUI();
-
 });
-
-function autoGrow(){
-
-const box=document.getElementById("prompt");
-
-box.style.height="auto";
-box.style.height=box.scrollHeight+"px";
-
-}
 
 function setMode(m){
 
@@ -635,7 +518,6 @@ document.getElementById(m+"Btn").classList.add("modeActive");
 function modelLabel(){
 
 if(mode==="thinking") return "🧠 THINK MODEL";
-
 if(mode==="code") return "💻 CODE MODEL";
 
 return "⚡ FAST MODEL";
@@ -687,3 +569,325 @@ scrollBottom();
 function scrollBottom(){
 chatBox.scrollTop=chatBox.scrollHeight;
 }
+
+function togglePassword(){
+
+const pass=document.getElementById("authPass");
+
+if(pass.type==="password"){
+pass.type="text";
+}else{
+pass.type="password";
+}
+
+}
+
+function toggleTools(){
+
+const panel=document.getElementById("toolsPanel");
+
+if(panel.style.display==="none"){
+panel.style.display="block";
+}else{
+panel.style.display="none";
+}
+
+}
+
+async function sendMsg(){
+
+const prompt=document.getElementById("prompt");
+
+const text=prompt.value.trim();
+
+if(!text) return;
+
+addUserMessage(text);
+
+prompt.value="";
+
+try{
+
+const res=await fetch("/chat",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+message:text,
+mode:mode
+})
+});
+
+const data=await res.json();
+
+addBotMessage(
+data.model || modelLabel(),
+data.response
+);
+
+saveChat(text,data.response);
+
+}catch{
+
+addBotMessage(
+"System",
+"Server Error"
+);
+
+}
+
+}
+
+function saveChat(user,bot){
+
+if(!currentChat){
+
+currentChat={
+id:Date.now(),
+title:user.slice(0,30),
+messages:[]
+};
+
+chats.unshift(currentChat);
+
+}
+
+currentChat.messages.push({
+user,
+bot
+});
+
+localStorage.setItem(
+"cipher_history",
+JSON.stringify(chats)
+);
+
+renderHistory();
+
+}
+
+function renderHistory(){
+
+const history=document.getElementById("historyBox");
+
+history.innerHTML="";
+
+chats.forEach(chat=>{
+
+history.innerHTML+=`
+<div
+onclick="loadChat(${chat.id})"
+class="historyCard">
+
+${escapeHtml(chat.title)}
+
+</div>
+`;
+
+});
+
+}
+
+function loadChat(id){
+
+const found=chats.find(x=>x.id===id);
+
+if(!found) return;
+
+currentChat=found;
+
+chatBox.innerHTML="";
+
+found.messages.forEach(m=>{
+
+addUserMessage(m.user);
+
+addBotMessage(
+modelLabel(),
+m.bot
+);
+
+});
+
+}
+
+function loadChats(){
+
+try{
+
+chats=JSON.parse(
+localStorage.getItem("cipher_history") || "[]"
+);
+
+}catch{
+
+chats=[];
+
+}
+
+renderHistory();
+
+}
+
+function newChat(){
+
+currentChat=null;
+chatBox.innerHTML="";
+
+}
+
+function openAuth(){
+
+document.getElementById("authModal").style.display="flex";
+
+}
+
+function closeAuth(){
+
+document.getElementById("authModal").style.display="none";
+
+}
+
+function switchAuth(){
+
+authMode=
+authMode==="login"
+? "signup"
+: "login";
+
+}
+
+async function submitAuth(){
+
+const email=document.getElementById("authEmail").value;
+const password=document.getElementById("authPass").value;
+const name=document.getElementById("authName").value;
+
+const endpoint=
+authMode==="login"
+? "/login"
+: "/signup";
+
+const payload=
+authMode==="login"
+? {email,password}
+: {name,email,password};
+
+try{
+
+const res=await fetch(endpoint,{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify(payload)
+});
+
+const data=await res.json();
+
+if(data.ok){
+
+loggedUser=data.user;
+
+closeAuth();
+
+}
+
+}catch{}
+
+}
+
+function openTool(type){
+
+chatBox.innerHTML+=`
+<div class="msgbox">
+${type.toUpperCase()} TOOL
+</div>
+`;
+
+}
+
+async function uploadFiles(){
+
+const fileInput=document.getElementById("fileUpload");
+
+const files=fileInput.files;
+
+if(!files.length) return;
+
+for(const file of files){
+
+const formData=new FormData();
+
+formData.append("file",file);
+
+await fetch("/upload",{
+method:"POST",
+body:formData
+});
+
+}
+
+loadBooks();
+
+}
+
+async function loadBooks(){
+
+const books=document.getElementById("booksList");
+
+books.innerHTML="";
+
+try{
+
+const res=await fetch("/books");
+
+const data=await res.json();
+
+if(!data.ok) return;
+
+data.books.forEach(book=>{
+
+books.innerHTML+=`
+<div class="bookCard">
+
+<div class="flex-1 truncate">
+${book}
+</div>
+
+<button
+class="deleteBook"
+onclick="deleteBook('${book}')">
+
+DELETE
+
+</button>
+
+</div>
+`;
+
+});
+
+}catch{}
+
+}
+
+async function deleteBook(name){
+
+try{
+
+await fetch(`/delete-book/${name}`,{
+method:"DELETE"
+});
+
+loadBooks();
+
+}catch{}
+
+}
+
+</script>
+
+</body>
+</html>
