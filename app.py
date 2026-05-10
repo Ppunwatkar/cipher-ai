@@ -1,14 +1,21 @@
-from fastapi import FastAPI, Request
+# app.py
+
+from fastapi import FastAPI, Request, UploadFile, File
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.middleware.cors import CORSMiddleware
+
 from pydantic import BaseModel
+
 from sqlalchemy import create_engine, Column, Integer, String
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import declarative_base, sessionmaker
+
 from groq import Groq
+
+from sentence_transformers import SentenceTransformer
+from pypdf import PdfReader
 
 import hashlib
 import base64
@@ -16,6 +23,9 @@ import jwt
 import requests
 import dns.resolver
 import whois
+import faiss
+import numpy as np
+import shutil
 import os
 
 # ==========================================================
@@ -38,7 +48,7 @@ app.add_middleware(
 )
 
 # ==========================================================
-# STATIC + TEMPLATES
+# STATIC
 # ==========================================================
 
 app.mount(
@@ -47,7 +57,9 @@ app.mount(
     name="static"
 )
 
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(
+    directory="templates"
+)
 
 # ==========================================================
 # DATABASE
@@ -69,7 +81,7 @@ SessionLocal = sessionmaker(
 Base = declarative_base()
 
 # ==========================================================
-# AI
+# GROQ
 # ==========================================================
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
@@ -80,7 +92,27 @@ if GROQ_API_KEY:
     client = Groq(api_key=GROQ_API_KEY)
 
 # ==========================================================
-# MODELS
+# RAG
+# ==========================================================
+
+UPLOAD_DIR = "uploads"
+
+os.makedirs(
+    UPLOAD_DIR,
+    exist_ok=True
+)
+
+embedding_model = SentenceTransformer(
+    "all-MiniLM-L6-v2"
+)
+
+rag_chunks = []
+rag_sources = []
+
+faiss_index = faiss.IndexFlatL2(384)
+
+# ==========================================================
+# DATABASE MODELS
 # ==========================================================
 
 class User(Base):
@@ -144,6 +176,73 @@ def ask_groq(prompt):
         return f"Groq Error: {str(e)}"
 
 # ==========================================================
+# RAG HELPERS
+# ==========================================================
+
+def chunk_text(text, chunk_size=500):
+
+    chunks = []
+
+    for i in range(0, len(text), chunk_size):
+
+        chunks.append(
+            text[i:i+chunk_size]
+        )
+
+    return chunks
+
+
+def add_to_rag(text, source):
+
+    global rag_chunks
+    global rag_sources
+    global faiss_index
+
+    chunks = chunk_text(text)
+
+    embeddings = embedding_model.encode(
+        chunks
+    )
+
+    faiss_index.add(
+        np.array(embeddings).astype("float32")
+    )
+
+    rag_chunks.extend(chunks)
+
+    rag_sources.extend(
+        [source] * len(chunks)
+    )
+
+
+def search_rag(query, top_k=3):
+
+    if len(rag_chunks) == 0:
+        return []
+
+    query_embedding = embedding_model.encode(
+        [query]
+    )
+
+    distances, indices = faiss_index.search(
+        np.array(query_embedding).astype("float32"),
+        top_k
+    )
+
+    results = []
+
+    for idx in indices[0]:
+
+        if idx < len(rag_chunks):
+
+            results.append({
+                "chunk": rag_chunks[idx],
+                "source": rag_sources[idx]
+            })
+
+    return results
+
+# ==========================================================
 # HOME
 # ==========================================================
 
@@ -183,7 +282,6 @@ async def signup(data: SignupRequest):
         )
 
         db.add(user)
-
         db.commit()
 
         return {
@@ -272,6 +370,115 @@ async def me(request: Request):
     }
 
 # ==========================================================
+# RAG ROUTES
+# ==========================================================
+
+@app.post("/upload")
+async def upload_file(file: UploadFile = File(...)):
+
+    try:
+
+        file_path = os.path.join(
+            UPLOAD_DIR,
+            file.filename
+        )
+
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        text = ""
+
+        if file.filename.endswith(".txt"):
+
+            with open(
+                file_path,
+                "r",
+                encoding="utf-8"
+            ) as f:
+
+                text = f.read()
+
+        elif file.filename.endswith(".pdf"):
+
+            reader = PdfReader(file_path)
+
+            for page in reader.pages:
+
+                extracted = page.extract_text()
+
+                if extracted:
+                    text += extracted + "\n"
+
+        else:
+
+            return {
+                "ok": False,
+                "message": "Unsupported file"
+            }
+
+        add_to_rag(
+            text,
+            file.filename
+        )
+
+        return {
+            "ok": True,
+            "message": f"{file.filename} uploaded"
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "message": str(e)
+        }
+
+@app.get("/books")
+async def books():
+
+    try:
+
+        files = os.listdir(
+            UPLOAD_DIR
+        )
+
+        return {
+            "ok": True,
+            "books": files
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "message": str(e)
+        }
+
+@app.delete("/delete-book/{filename}")
+async def delete_book(filename: str):
+
+    try:
+
+        path = os.path.join(
+            UPLOAD_DIR,
+            filename
+        )
+
+        if os.path.exists(path):
+            os.remove(path)
+
+        return {
+            "ok": True
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "message": str(e)
+        }
+
+# ==========================================================
 # CHAT
 # ==========================================================
 
@@ -289,12 +496,40 @@ async def chat(data: ChatRequest):
         else:
             model = "⚡ FAST MODEL"
 
-        response = ask_groq(data.message)
+        rag_results = search_rag(
+            data.message
+        )
+
+        context = ""
+
+        if rag_results:
+
+            context = "\n\n".join([
+                x["chunk"]
+                for x in rag_results
+            ])
+
+        final_prompt = f"""
+You are CIPHER AI.
+
+Use the provided context if relevant.
+
+CONTEXT:
+{context}
+
+USER:
+{data.message}
+"""
+
+        response = ask_groq(
+            final_prompt
+        )
 
         return {
             "ok": True,
             "model": model,
-            "response": response
+            "response": response,
+            "rag_used": len(rag_results) > 0
         }
 
     except Exception as e:
@@ -501,7 +736,9 @@ async def whois_tool(data: ToolRequest):
 
     try:
 
-        result = whois.whois(data.text)
+        result = whois.whois(
+            data.text
+        )
 
         return {
             "ok": True,
@@ -525,7 +762,10 @@ async def dns_tool(data: ToolRequest):
             "A"
         )
 
-        output = [x.to_text() for x in records]
+        output = [
+            x.to_text()
+            for x in records
+        ]
 
         return {
             "ok": True,
