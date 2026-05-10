@@ -5,10 +5,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>CIPHER AI</title>
+
 <script src="https://cdn.tailwindcss.com"></script>
 
 <style>
-*{box-sizing:border-box}
+
+*{
+box-sizing:border-box;
+}
+
 html,body{
 margin:0;
 padding:0;
@@ -18,15 +23,25 @@ font-family:Consolas,monospace;
 color:#fff;
 background:linear-gradient(135deg,#020617,#07113b,#020617);
 }
-body{user-select:none}
-input,textarea,button,select{font-family:inherit}
+
+body{
+user-select:none;
+}
+
+input,textarea,button,select{
+font-family:inherit;
+}
 
 .glass{
 background:rgba(8,12,35,.72);
 backdrop-filter:blur(18px);
 }
 
-.scrollbar::-webkit-scrollbar{width:5px;height:5px}
+.scrollbar::-webkit-scrollbar{
+width:5px;
+height:5px;
+}
+
 .scrollbar::-webkit-scrollbar-thumb{
 background:#7c3aed;
 border-radius:20px;
@@ -48,7 +63,11 @@ box-shadow:0 0 0 1px #8b5cf6;
 border:1px solid rgba(255,255,255,.08);
 transition:.2s;
 }
-.modeBtn:hover{border-color:#8b5cf6}
+
+.modeBtn:hover{
+border-color:#8b5cf6;
+}
+
 .modeActive{
 background:rgba(124,58,237,.18);
 border-color:#8b5cf6!important;
@@ -81,6 +100,7 @@ align-items:center;
 cursor:pointer;
 transition:.2s;
 }
+
 .toolCard:hover{
 border-color:#8b5cf6;
 background:rgba(124,58,237,.08);
@@ -105,6 +125,7 @@ border-radius:14px;
 cursor:pointer;
 transition:.2s;
 }
+
 .menuItem:hover{
 background:rgba(255,255,255,.08);
 }
@@ -147,11 +168,26 @@ background:#7c3aed;
 width:100%;
 }
 
+.historyCard{
+background:#0d153d;
+padding:12px;
+border-radius:18px;
+cursor:pointer;
+border:1px solid rgba(255,255,255,.05);
+transition:.2s;
+}
+
+.historyCard:hover{
+border-color:#8b5cf6;
+}
+
 @media(max-width:900px){
+
 #layout{
 flex-direction:column;
 height:auto;
 }
+
 #sidebar{
 display:none;
 position:fixed;
@@ -162,93 +198,214 @@ width:290px;
 z-index:99999;
 border-radius:0;
 }
-#sidebar.show{display:flex}
-#chatBox{height:58vh}
+
+#sidebar.show{
+display:flex;
 }
+
+#chatBox{
+height:58vh;
+}
+
+}
+
 </style>
 </head>
 
 <body>
 
 <div id="authModal">
+
 <div class="modalCard">
 
 <div class="flex justify-between items-center mb-4">
-<div id="authTitle" class="text-3xl text-violet-300">Login</div>
-<button onclick="closeAuth()">✕</button>
+
+<div id="authTitle" class="text-3xl text-violet-300">
+Login
 </div>
 
-<input id="authName" class="authInput w-full px-4 py-3 rounded-xl mb-3 hidden" placeholder="Full Name">
-<input id="authEmail" class="authInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Email">
-<input id="authPass" type="password" class="authInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Password">
+<button onclick="closeAuth()">✕</button>
 
-<button onclick="submitAuth()" id="authBtn" class="btn">Login</button>
+</div>
+
+<input
+id="authName"
+class="authInput w-full px-4 py-3 rounded-xl mb-3 hidden"
+placeholder="Full Name">
+
+<input
+id="authEmail"
+class="authInput w-full px-4 py-3 rounded-xl mb-3"
+placeholder="Email">
+
+<input
+id="authPass"
+type="password"
+class="authInput w-full px-4 py-3 rounded-xl mb-3"
+placeholder="Password">
+
+<button
+onclick="submitAuth()"
+id="authBtn"
+class="btn">
+Login
+</button>
 
 <div class="text-center mt-4 text-sm text-white/60">
-<span id="switchText">Don't have an account?</span>
-<button onclick="switchAuth()" id="switchBtn" class="text-violet-300 ml-1">Sign Up</button>
+
+<span id="switchText">
+Don't have an account?
+</span>
+
+<button
+onclick="switchAuth()"
+id="switchBtn"
+class="text-violet-300 ml-1">
+Sign Up
+</button>
+
 </div>
 
 <div id="authMsg" class="text-red-300 text-sm mt-3"></div>
 
 </div>
+
 </div>
 
 <div id="panelModal">
+
 <div class="modalCard" id="panelContent"></div>
+
 </div>
 
 <div id="layout" class="h-screen flex gap-3 p-3">
 
-<div id="sidebar" class="w-[300px] glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden">
+<div
+id="sidebar"
+class="w-[300px] glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden">
 
 <div class="flex gap-3 items-center mb-4">
+
 <img src="/static/logo.png" class="w-12 h-12 rounded-xl">
+
 <div>
-<div class="text-3xl tracking-[6px] text-violet-300">CIPHER</div>
-<div class="text-xs text-white/55">AI Cyber Assistant</div>
-</div>
+
+<div class="text-3xl tracking-[6px] text-violet-300">
+CIPHER
 </div>
 
-<button onclick="newChat()" class="w-full py-3 rounded-2xl border border-violet-500 mb-4">
+<div class="text-xs text-white/55">
+AI Cyber Assistant
+</div>
+
+</div>
+
+</div>
+
+<button
+onclick="newChat()"
+class="w-full py-3 rounded-2xl border border-violet-500 mb-4">
+
 + NEW CHAT
+
 </button>
 
-<div id="historyBox" class="flex-1 overflow-y-auto scrollbar space-y-2 mb-3"></div>
-
-<div class="mb-2 flex justify-between items-center px-1">
-<div class="text-[11px] tracking-[4px] text-white/40">SECURITY TOOLS</div>
-<button onclick="toggleTools()" id="toolBtn" class="text-xs text-violet-300">HIDE</button>
+<div
+id="historyBox"
+class="flex-1 overflow-y-auto scrollbar space-y-2 mb-3">
 </div>
 
-<div id="toolsPanel" class="space-y-2 overflow-y-auto scrollbar h-[250px]">
+<div class="mb-2 flex justify-between items-center px-1">
 
-<div class="toolCard" onclick="openTool('hash')"><span>🔐 Hash Tool</span><span>i</span></div>
-<div class="toolCard" onclick="openTool('base64')"><span>📦 Base64 Tool</span><span>i</span></div>
-<div class="toolCard" onclick="openTool('password')"><span>🔑 Password Check</span><span>i</span></div>
-<div class="toolCard" onclick="openTool('jwt')"><span>🪪 JWT Decoder</span><span>i</span></div>
-<div class="toolCard" onclick="openTool('headers')"><span>🛡 Header Scan</span><span>i</span></div>
-<div class="toolCard" onclick="openTool('logs')"><span>📜 Log Analyzer</span><span>i</span></div>
-<div class="toolCard" onclick="openTool('whois')"><span>🌐 Whois Lookup</span><span>i</span></div>
-<div class="toolCard" onclick="openTool('dns')"><span>📡 DNS Lookup</span><span>i</span></div>
+<div class="text-[11px] tracking-[4px] text-white/40">
+SECURITY TOOLS
+</div>
+
+<button
+onclick="toggleTools()"
+id="toolBtn"
+class="text-xs text-violet-300">
+HIDE
+</button>
+
+</div>
+
+<div
+id="toolsPanel"
+class="space-y-2 overflow-y-auto scrollbar h-[250px]">
+
+<div class="toolCard" onclick="openTool('hash')">
+<span>🔐 Hash Tool</span>
+<span>i</span>
+</div>
+
+<div class="toolCard" onclick="openTool('base64')">
+<span>📦 Base64 Tool</span>
+<span>i</span>
+</div>
+
+<div class="toolCard" onclick="openTool('password')">
+<span>🔑 Password Check</span>
+<span>i</span>
+</div>
+
+<div class="toolCard" onclick="openTool('jwt')">
+<span>🪪 JWT Decoder</span>
+<span>i</span>
+</div>
+
+<div class="toolCard" onclick="openTool('headers')">
+<span>🛡 Header Scan</span>
+<span>i</span>
+</div>
+
+<div class="toolCard" onclick="openTool('logs')">
+<span>📜 Log Analyzer</span>
+<span>i</span>
+</div>
+
+<div class="toolCard" onclick="openTool('whois')">
+<span>🌐 Whois Lookup</span>
+<span>i</span>
+</div>
+
+<div class="toolCard" onclick="openTool('dns')">
+<span>📡 DNS Lookup</span>
+<span>i</span>
+</div>
 
 </div>
 
 <div class="relative mt-3">
 
-<div onclick="toggleMenu()" class="bg-[#0d153d] rounded-2xl border border-white/10 px-4 py-3 cursor-pointer">
+<div
+onclick="toggleMenu()"
+class="bg-[#0d153d] rounded-2xl border border-white/10 px-4 py-3 cursor-pointer">
+
 <div class="flex gap-3 items-center">
 
-<div id="avatar" class="w-10 h-10 rounded-full bg-slate-600 flex items-center justify-center font-bold">GU</div>
+<div
+id="avatar"
+class="w-10 h-10 rounded-full bg-slate-600 flex items-center justify-center font-bold">
+GU
+</div>
 
 <div class="flex-1">
-<div id="username">Guest User</div>
-<div id="memberType" class="text-xs text-white/45">Guest</div>
+
+<div id="username">
+Guest User
+</div>
+
+<div id="memberType" class="text-xs text-white/45">
+Guest
+</div>
+
 </div>
 
 <div>›</div>
 
 </div>
+
 </div>
 
 <div id="menu"></div>
@@ -259,21 +416,47 @@ border-radius:0;
 
 <div class="flex-1 flex flex-col gap-3 min-w-0">
 
-<div class="glass rounded-3xl border border-white/10 px-6 py-5 flex justify-between items-center">
+<div
+class="glass rounded-3xl border border-white/10 px-6 py-5 flex justify-between items-center">
 
-<div class="text-violet-300 tracking-widest text-lg">⚡ AI SECURITY CORE</div>
+<div class="text-violet-300 tracking-widest text-lg">
+⚡ AI SECURITY CORE
+</div>
 
 <div class="flex gap-2">
-<button id="thinkingBtn" onclick="setMode('thinking')" class="modeBtn px-5 py-3 rounded-full">THINK</button>
-<button id="fastBtn" onclick="setMode('fast')" class="modeBtn modeActive px-5 py-3 rounded-full">FAST</button>
-<button id="codeBtn" onclick="setMode('code')" class="modeBtn px-5 py-3 rounded-full">CODE</button>
-</div>
+
+<button
+id="thinkingBtn"
+onclick="setMode('thinking')"
+class="modeBtn px-5 py-3 rounded-full">
+THINK
+</button>
+
+<button
+id="fastBtn"
+onclick="setMode('fast')"
+class="modeBtn modeActive px-5 py-3 rounded-full">
+FAST
+</button>
+
+<button
+id="codeBtn"
+onclick="setMode('code')"
+class="modeBtn px-5 py-3 rounded-full">
+CODE
+</button>
 
 </div>
 
-<div id="chatBox" class="flex-1 glass rounded-3xl border border-white/10 p-5 overflow-y-auto scrollbar space-y-4"></div>
+</div>
 
-<div class="glass rounded-3xl border border-white/10 p-3 flex gap-3 relative z-50">
+<div
+id="chatBox"
+class="flex-1 glass rounded-3xl border border-white/10 p-5 overflow-y-auto scrollbar space-y-4">
+</div>
+
+<div
+class="glass rounded-3xl border border-white/10 p-3 flex gap-3 relative z-50">
 
 <textarea
 id="prompt"
@@ -284,13 +467,17 @@ spellcheck="false"
 class="inputbox flex-1 rounded-2xl px-5 py-4 resize-none"
 style="min-height:60px;max-height:160px;overflow-y:auto;"></textarea>
 
-<button type="button" onclick="sendMsg()" class="w-24 rounded-2xl bg-violet-500 text-xl shrink-0">
+<button
+type="button"
+onclick="sendMsg()"
+class="w-24 rounded-2xl bg-violet-500 text-xl shrink-0">
 ➤
 </button>
 
 </div>
 
 </div>
+
 </div>
 
 <script>
@@ -301,16 +488,22 @@ let currentChat=null;
 let authMode="login";
 let loggedUser=null;
 
+const chatBox=document.getElementById("chatBox");
+const menu=document.getElementById("menu");
+
 document.addEventListener("DOMContentLoaded",async()=>{
 
 const box=document.getElementById("prompt");
 
 box.addEventListener("keydown",function(e){
+
 if(e.key==="Enter" && !e.shiftKey){
 e.preventDefault();
 sendMsg();
 }
+
 setTimeout(autoGrow,0);
+
 });
 
 box.addEventListener("input",autoGrow);
@@ -333,29 +526,356 @@ updateUserUI();
 });
 
 function autoGrow(){
+
 const box=document.getElementById("prompt");
+
 box.style.height="auto";
 box.style.height=box.scrollHeight+"px";
+
 }
 
 function setMode(m){
+
 mode=m;
-document.querySelectorAll(".modeBtn").forEach(x=>x.classList.remove("modeActive"));
+
+document.querySelectorAll(".modeBtn").forEach(x=>{
+x.classList.remove("modeActive");
+});
+
 document.getElementById(m+"Btn").classList.add("modeActive");
+
 }
 
 function modelLabel(){
+
 if(mode==="thinking") return "🧠 THINK MODEL";
+
 if(mode==="code") return "💻 CODE MODEL";
+
 return "⚡ FAST MODEL";
+
+}
+
+function escapeHtml(text){
+
+return text
+.replace(/</g,"&lt;")
+.replace(/>/g,"&gt;");
+
+}
+
+function addUserMessage(text){
+
+chatBox.innerHTML+=`
+<div class="flex justify-end">
+<div class="userBubble">
+${escapeHtml(text)}
+</div>
+</div>
+`;
+
+scrollBottom();
+
+}
+
+function addBotMessage(model,text){
+
+chatBox.innerHTML+=`
+<div class="msgbox">
+
+<div class="text-violet-300 mb-3 font-bold">
+${model}
+</div>
+
+<div class="whitespace-pre-wrap break-words">
+${escapeHtml(text)}
+</div>
+
+</div>
+`;
+
+scrollBottom();
+
+}
+
+function scrollBottom(){
+
+chatBox.scrollTop=chatBox.scrollHeight;
+
+}
+
+async function sendMsg(){
+
+const prompt=document.getElementById("prompt");
+
+const text=prompt.value.trim();
+
+if(!text) return;
+
+addUserMessage(text);
+
+prompt.value="";
+autoGrow();
+
+chatBox.innerHTML+=`
+<div id="typing" class="msgbox">
+Thinking...
+</div>
+`;
+
+scrollBottom();
+
+try{
+
+const res=await fetch("/chat",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+message:text,
+mode:mode
+})
+});
+
+const data=await res.json();
+
+document.getElementById("typing")?.remove();
+
+if(data.ok){
+
+addBotMessage(
+data.model || modelLabel(),
+data.response
+);
+
+saveChat(text,data.response);
+
+}else{
+
+addBotMessage(
+"System",
+data.response || "Unknown Error"
+);
+
+}
+
+}catch(e){
+
+document.getElementById("typing")?.remove();
+
+addBotMessage(
+"System",
+"Server Error"
+);
+
+}
+
+}
+
+function saveChat(user,bot){
+
+if(!currentChat){
+
+currentChat={
+id:Date.now(),
+title:user.slice(0,30),
+messages:[]
+};
+
+chats.unshift(currentChat);
+
+}
+
+currentChat.messages.push({
+user,
+bot
+});
+
+localStorage.setItem(
+"cipher_history",
+JSON.stringify(chats)
+);
+
+renderHistory();
+
+}
+
+function renderHistory(){
+
+const history=document.getElementById("historyBox");
+
+history.innerHTML="";
+
+chats.forEach(chat=>{
+
+history.innerHTML+=`
+<div
+onclick="loadChat(${chat.id})"
+class="historyCard">
+${escapeHtml(chat.title)}
+</div>
+`;
+
+});
+
+}
+
+function loadChat(id){
+
+const found=chats.find(x=>x.id===id);
+
+if(!found) return;
+
+currentChat=found;
+
+chatBox.innerHTML="";
+
+found.messages.forEach(m=>{
+
+addUserMessage(m.user);
+
+addBotMessage(
+modelLabel(),
+m.bot
+);
+
+});
+
+}
+
+function loadChats(){
+
+try{
+
+chats=JSON.parse(
+localStorage.getItem("cipher_history") || "[]"
+);
+
+}catch{
+
+chats=[];
+
+}
+
+renderHistory();
+
+}
+
+function newChat(){
+
+currentChat=null;
+
+chatBox.innerHTML="";
+
+}
+
+function toggleTools(){
+
+const panel=document.getElementById("toolsPanel");
+const btn=document.getElementById("toolBtn");
+
+if(panel.style.display==="none"){
+
+panel.style.display="block";
+btn.innerText="HIDE";
+
+}else{
+
+panel.style.display="none";
+btn.innerText="SHOW";
+
+}
+
+}
+
+function toggleMenu(){
+
+if(menu.style.display==="block"){
+
+menu.style.display="none";
+return;
+
+}
+
+menu.style.display="block";
+
+if(loggedUser){
+
+menu.innerHTML=`
+
+<div class="menuItem">
+👤 ${loggedUser.name}
+</div>
+
+<div class="sep"></div>
+
+<div class="menuItem" onclick="openPanel('settings')">
+⚙ Settings
+</div>
+
+<div class="menuItem" onclick="openPanel('personalization')">
+🎨 Personalization
+</div>
+
+<div class="sep"></div>
+
+<div class="menuItem text-red-300" onclick="logoutUser()">
+Logout
+</div>
+
+`;
+
+}else{
+
+menu.innerHTML=`
+
+<div class="menuItem" onclick="openAuth()">
+Login
+</div>
+
+<div class="menuItem" onclick="switchAuth();openAuth();">
+Sign Up
+</div>
+
+`;
+
+}
+
+}
+
+function updateUserUI(){
+
+const username=document.getElementById("username");
+const memberType=document.getElementById("memberType");
+const avatar=document.getElementById("avatar");
+
+if(loggedUser){
+
+username.innerText=loggedUser.name;
+memberType.innerText="Member";
+
+avatar.innerText=
+loggedUser.name.slice(0,2).toUpperCase();
+
+}else{
+
+username.innerText="Guest User";
+memberType.innerText="Guest";
+avatar.innerText="GU";
+
+}
+
 }
 
 async function logoutUser(){
 
 try{
+
 await fetch("/logout",{
 method:"POST"
 });
+
 }catch{}
 
 loggedUser=null;
@@ -363,6 +883,344 @@ loggedUser=null;
 updateUserUI();
 
 menu.style.display="none";
+
+}
+
+function openAuth(){
+
+document.getElementById("authModal").style.display="flex";
+
+}
+
+function closeAuth(){
+
+document.getElementById("authModal").style.display="none";
+
+}
+
+function switchAuth(){
+
+const name=document.getElementById("authName");
+const title=document.getElementById("authTitle");
+const btn=document.getElementById("authBtn");
+const switchBtn=document.getElementById("switchBtn");
+const switchText=document.getElementById("switchText");
+
+if(authMode==="login"){
+
+authMode="signup";
+
+name.classList.remove("hidden");
+
+title.innerText="Sign Up";
+btn.innerText="Create Account";
+
+switchText.innerText="Already have an account?";
+switchBtn.innerText="Login";
+
+}else{
+
+authMode="login";
+
+name.classList.add("hidden");
+
+title.innerText="Login";
+btn.innerText="Login";
+
+switchText.innerText="Don't have an account?";
+switchBtn.innerText="Sign Up";
+
+}
+
+}
+
+async function submitAuth(){
+
+const email=document.getElementById("authEmail").value;
+const password=document.getElementById("authPass").value;
+const name=document.getElementById("authName").value;
+
+const endpoint=
+authMode==="login"
+? "/login"
+: "/signup";
+
+const payload=
+authMode==="login"
+? {email,password}
+: {name,email,password};
+
+try{
+
+const res=await fetch(endpoint,{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify(payload)
+});
+
+const data=await res.json();
+
+if(data.ok){
+
+loggedUser=data.user;
+
+updateUserUI();
+
+closeAuth();
+
+}else{
+
+document.getElementById("authMsg").innerText=
+data.message || "Authentication Failed";
+
+}
+
+}catch{
+
+document.getElementById("authMsg").innerText=
+"Server Error";
+
+}
+
+}
+
+function openPanel(type){
+
+document.getElementById("panelModal").style.display="flex";
+
+const panel=document.getElementById("panelContent");
+
+if(type==="settings"){
+
+panel.innerHTML=`
+<div class="text-2xl text-violet-300 mb-4">
+⚙ Settings
+</div>
+
+<div class="space-y-3">
+
+<div class="bg-[#101844] rounded-2xl p-4">
+Theme: Cyber Dark
+</div>
+
+<div class="bg-[#101844] rounded-2xl p-4">
+Animations: Enabled
+</div>
+
+</div>
+
+<button onclick="closePanel()" class="btn mt-5">
+Close
+</button>
+`;
+
+}
+
+if(type==="personalization"){
+
+panel.innerHTML=`
+<div class="text-2xl text-violet-300 mb-4">
+🎨 Personalization
+</div>
+
+<div class="space-y-3">
+
+<div class="bg-[#101844] rounded-2xl p-4">
+Accent: Violet
+</div>
+
+<div class="bg-[#101844] rounded-2xl p-4">
+Layout: Glassmorphism
+</div>
+
+</div>
+
+<button onclick="closePanel()" class="btn mt-5">
+Close
+</button>
+`;
+
+}
+
+}
+
+function closePanel(){
+
+document.getElementById("panelModal").style.display="none";
+
+}
+
+function openTool(type){
+
+let html="";
+
+if(type==="hash"){
+
+html=`
+<input id="toolInput" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Enter text">
+
+<select id="toolMode" class="toolInput w-full px-4 py-3 rounded-xl mb-3">
+<option value="md5">MD5</option>
+<option value="sha256">SHA256</option>
+</select>
+
+<button onclick="runTool('hash')" class="btn">
+Generate
+</button>
+`;
+
+}
+
+if(type==="base64"){
+
+html=`
+<input id="toolInput" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Enter text">
+
+<select id="toolMode" class="toolInput w-full px-4 py-3 rounded-xl mb-3">
+<option value="encode">Encode</option>
+<option value="decode">Decode</option>
+</select>
+
+<button onclick="runTool('base64')" class="btn">
+Run
+</button>
+`;
+
+}
+
+if(type==="password"){
+
+html=`
+<input id="toolInput" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Enter password">
+
+<button onclick="runTool('password')" class="btn">
+Analyze
+</button>
+`;
+
+}
+
+if(type==="jwt"){
+
+html=`
+<textarea id="toolInput" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Paste JWT"></textarea>
+
+<button onclick="runTool('jwt')" class="btn">
+Decode
+</button>
+`;
+
+}
+
+if(type==="headers"){
+
+html=`
+<input id="toolInput" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="https://example.com">
+
+<button onclick="runTool('headers')" class="btn">
+Scan
+</button>
+`;
+
+}
+
+if(type==="logs"){
+
+html=`
+<textarea id="toolInput" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="Paste logs"></textarea>
+
+<button onclick="runTool('logs')" class="btn">
+Analyze
+</button>
+`;
+
+}
+
+if(type==="whois"){
+
+html=`
+<input id="toolInput" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="example.com">
+
+<button onclick="runTool('whois')" class="btn">
+Lookup
+</button>
+`;
+
+}
+
+if(type==="dns"){
+
+html=`
+<input id="toolInput" class="toolInput w-full px-4 py-3 rounded-xl mb-3" placeholder="example.com">
+
+<button onclick="runTool('dns')" class="btn">
+Lookup
+</button>
+`;
+
+}
+
+chatBox.innerHTML+=`
+<div class="msgbox">
+
+<div class="text-violet-300 mb-4 font-bold">
+${type.toUpperCase()} TOOL
+</div>
+
+${html}
+
+<div id="toolResult" class="mt-4"></div>
+
+</div>
+`;
+
+scrollBottom();
+
+}
+
+async function runTool(type){
+
+const input=document.getElementById("toolInput").value;
+
+const mode=document.getElementById("toolMode")?.value || "";
+
+const result=document.getElementById("toolResult");
+
+result.innerHTML="Running...";
+
+try{
+
+const res=await fetch(`/tool/${type}`,{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+text:input,
+mode:mode
+})
+});
+
+const data=await res.json();
+
+result.innerHTML=`
+<pre class="bg-[#101844] rounded-2xl p-4 overflow-auto">
+${escapeHtml(JSON.stringify(data,null,2))}
+</pre>
+`;
+
+}catch{
+
+result.innerHTML=`
+<div class="text-red-300">
+Tool Failed
+</div>
+`;
+
+}
+
 }
 
 </script>
