@@ -836,8 +836,15 @@ authMode==="login"
 
 const payload=
 authMode==="login"
-? {email,password}
-: {name,email,password};
+? {
+email,
+password
+}
+: {
+name,
+email,
+password
+};
 
 try{
 
@@ -854,6 +861,8 @@ const data=await res.json();
 if(data.ok){
 
 loggedUser=data.user;
+
+updateUserUI();
 
 closeAuth();
 
@@ -873,17 +882,36 @@ data.message || "Authentication Failed";
 
 }
 
-}catch{}
+}catch{
+
+document.getElementById("authMsg").innerText=
+"Server Error";
 
 }
 
-function openTool(type){
+}
 
-chatBox.innerHTML+=`
-<div class="msgbox">
-${type.toUpperCase()} TOOL
+function openPanel(type){
+
+document.getElementById("panelModal").style.display="flex";
+
+const panel=document.getElementById("panelContent");
+
+panel.innerHTML=`
+<div class="text-2xl text-violet-300 mb-4">
+${type==="settings"?"⚙ Settings":"🎨 Personalization"}
 </div>
+
+<button onclick="closePanel()" class="btn">
+Close
+</button>
 `;
+
+}
+
+function closePanel(){
+
+document.getElementById("panelModal").style.display="none";
 
 }
 
@@ -901,10 +929,33 @@ const formData=new FormData();
 
 formData.append("file",file);
 
-await fetch("/upload",{
+addBotMessage(
+"📚 RAG",
+`Uploading ${file.name}...`
+);
+
+try{
+
+const res=await fetch("/upload",{
 method:"POST",
 body:formData
 });
+
+const data=await res.json();
+
+addBotMessage(
+"📚 RAG",
+data.message || "Upload Complete"
+);
+
+}catch{
+
+addBotMessage(
+"📚 RAG",
+`Upload Failed: ${file.name}`
+);
+
+}
 
 }
 
@@ -916,7 +967,11 @@ async function loadBooks(){
 
 const books=document.getElementById("booksList");
 
-books.innerHTML="";
+books.innerHTML=`
+<div class="text-white/40 text-sm">
+Loading...
+</div>
+`;
 
 try{
 
@@ -924,7 +979,31 @@ const res=await fetch("/books");
 
 const data=await res.json();
 
-if(!data.ok) return;
+if(!data.ok){
+
+books.innerHTML=`
+<div class="text-red-300 text-sm">
+Failed to load
+</div>
+`;
+
+return;
+
+}
+
+if(data.books.length===0){
+
+books.innerHTML=`
+<div class="text-white/40 text-sm">
+No files uploaded
+</div>
+`;
+
+return;
+
+}
+
+books.innerHTML="";
 
 data.books.forEach(book=>{
 
@@ -948,7 +1027,15 @@ DELETE
 
 });
 
-}catch{}
+}catch{
+
+books.innerHTML=`
+<div class="text-red-300 text-sm">
+Server Error
+</div>
+`;
+
+}
 
 }
 
@@ -962,7 +1049,14 @@ method:"DELETE"
 
 loadBooks();
 
-}catch{}
+}catch{
+
+addBotMessage(
+"📚 RAG",
+"Delete Failed"
+);
+
+}
 
 }
 
