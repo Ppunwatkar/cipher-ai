@@ -566,8 +566,35 @@ scrollBottom();
 
 }
 
-function scrollBottom(){
-chatBox.scrollTop=chatBox.scrollHeight;
+function togglePassword(){
+
+const pass=document.getElementById("authPass");
+
+if(pass.type==="password"){
+pass.type="text";
+}else{
+pass.type="password";
+}
+
+}
+
+function toggleTools(){
+
+const panel=document.getElementById("toolsPanel");
+const btn=document.getElementById("toolBtn");
+
+if(panel.style.display==="none"){
+
+panel.style.display="block";
+btn.innerText="HIDE";
+
+}else{
+
+panel.style.display="none";
+btn.innerText="SHOW";
+
+}
+
 }
 
 function togglePassword(){
@@ -751,10 +778,48 @@ document.getElementById("authModal").style.display="none";
 
 function switchAuth(){
 
-authMode=
-authMode==="login"
-? "signup"
-: "login";
+const name=document.getElementById("authName");
+const title=document.getElementById("authTitle");
+const btn=document.getElementById("authBtn");
+const switchBtn=document.getElementById("switchBtn");
+const switchText=document.getElementById("switchText");
+const msg=document.getElementById("authMsg");
+
+const email=document.getElementById("authEmail");
+const password=document.getElementById("authPass");
+
+email.value="";
+password.value="";
+name.value="";
+msg.innerText="";
+
+password.type="password";
+
+if(authMode==="login"){
+
+authMode="signup";
+
+name.classList.remove("hidden");
+
+title.innerText="Sign Up";
+btn.innerText="Create Account";
+
+switchText.innerText="Already have an account?";
+switchBtn.innerText="Login";
+
+}else{
+
+authMode="login";
+
+name.classList.add("hidden");
+
+title.innerText="Login";
+btn.innerText="Login";
+
+switchText.innerText="Don't have an account?";
+switchBtn.innerText="Sign Up";
+
+}
 
 }
 
@@ -791,6 +856,20 @@ if(data.ok){
 loggedUser=data.user;
 
 closeAuth();
+
+document.getElementById("authEmail").value="";
+document.getElementById("authPass").value="";
+document.getElementById("authName").value="";
+document.getElementById("authMsg").innerText="";
+
+document.getElementById("authPass").type="password";
+
+menu.style.display="none";
+
+}else{
+
+document.getElementById("authMsg").innerText=
+data.message || "Authentication Failed";
 
 }
 
