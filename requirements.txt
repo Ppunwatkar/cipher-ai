@@ -12,7 +12,7 @@ pypdf
 python-docx
 
 faiss-cpu
-
+PyJWT
 numpy
 
 requests
