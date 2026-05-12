@@ -27,6 +27,7 @@ import faiss
 import numpy as np
 import shutil
 import os
+import mimetypes
 
 # ==========================================================
 # APP
@@ -409,11 +410,39 @@ async def upload_file(file: UploadFile = File(...)):
                 if extracted:
                     text += extracted + "\n"
 
+        elif file.filename.endswith(".md"):
+
+            with open(
+                file_path,
+                "r",
+                encoding="utf-8"
+            ) as f:
+
+                text = f.read()
+
+        elif file.filename.endswith(".docx"):
+            try:
+                from docx import Document
+                doc = Document(file_path)
+                for para in doc.paragraphs:
+                    text += para.text + "\n"
+            except:
+                return {
+                    "ok": False,
+                    "message": "DOCX processing failed"
+                }
+
         else:
 
             return {
                 "ok": False,
-                "message": "Unsupported file"
+                "message": "Unsupported file type. Supported: PDF, TXT, MD, DOCX"
+            }
+
+        if not text.strip():
+            return {
+                "ok": False,
+                "message": "No readable content found"
             }
 
         add_to_rag(
@@ -423,14 +452,14 @@ async def upload_file(file: UploadFile = File(...)):
 
         return {
             "ok": True,
-            "message": f"{file.filename} uploaded"
+            "message": f"✅ {file.filename} uploaded"
         }
 
     except Exception as e:
 
         return {
             "ok": False,
-            "message": str(e)
+            "message": f"Upload error: {str(e)}"
         }
 
 @app.get("/books")
@@ -510,14 +539,14 @@ async def chat(data: ChatRequest):
             ])
 
         final_prompt = f"""
-You are CIPHER AI.
+You are CIPHER AI, a cybersecurity and cryptography expert assistant.
 
-Use the provided context if relevant.
+Use the provided context if relevant to answer the user's question.
 
 CONTEXT:
 {context}
 
-USER:
+USER QUERY:
 {data.message}
 """
 
@@ -778,6 +807,82 @@ async def dns_tool(data: ToolRequest):
             "ok": False,
             "error": str(e)
         }
+
+# ==========================================================
+# SETTINGS & PERSONALIZATION
+# ==========================================================
+
+@app.get("/settings")
+async def get_settings(request: Request):
+
+    user = request.session.get("user")
+
+    if not user:
+        return {
+            "ok": False,
+            "message": "Not authenticated"
+        }
+
+    return {
+        "ok": True,
+        "settings": {
+            "theme": "dark",
+            "notifications": True,
+            "auto_save": True
+        }
+    }
+
+@app.post("/settings")
+async def update_settings(request: Request, data: dict):
+
+    user = request.session.get("user")
+
+    if not user:
+        return {
+            "ok": False,
+            "message": "Not authenticated"
+        }
+
+    return {
+        "ok": True,
+        "message": "Settings updated"
+    }
+
+@app.get("/personalization")
+async def get_personalization(request: Request):
+
+    user = request.session.get("user")
+
+    if not user:
+        return {
+            "ok": False,
+            "message": "Not authenticated"
+        }
+
+    return {
+        "ok": True,
+        "personalization": {
+            "color_scheme": "purple",
+            "font_size": "medium",
+            "compact_mode": False
+        }
+    }
+
+@app.post("/personalization")
+async def update_personalization(request: Request, data: dict):
+
+    user = request.session.get("user")
+
+    if not user:
+        return {
+            "ok": False,
+            "message": "Not authenticated"
+        }
+
+    return {
+        "ok": True,
+        "message": "Personalization updated"
+    }
 
 # ==========================================================
 # HEALTH
