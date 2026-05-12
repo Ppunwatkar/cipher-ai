@@ -1,1066 +1,475 @@
-<!-- FINAL COMPLETE index.html -->
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-
 <title>CIPHER AI</title>
-
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c3aed'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='18' fill='white'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
 <script src="https://cdn.tailwindcss.com"></script>
-
 <style>
-
-*{
-box-sizing:border-box;
-}
-
-html,body{
-margin:0;
-padding:0;
-height:100%;
-overflow:hidden;
-font-family:Consolas,monospace;
-background:linear-gradient(135deg,#020617,#07113b,#020617);
-color:white;
-}
-
-body{
-user-select:none;
-}
-
-.glass{
-background:rgba(8,12,35,.72);
-backdrop-filter:blur(18px);
-}
-
-.scrollbar::-webkit-scrollbar{
-width:5px;
-height:5px;
-}
-
-.scrollbar::-webkit-scrollbar-thumb{
-background:#7c3aed;
-border-radius:20px;
-}
-
-.inputbox,.authInput,.toolInput{
-background:#020617;
-border:1px solid rgba(255,255,255,.08);
-color:white;
-outline:none;
-}
-
-.inputbox:focus,.authInput:focus,.toolInput:focus{
-border-color:#8b5cf6;
-box-shadow:0 0 0 1px #8b5cf6;
-}
-
-.modeBtn{
-border:1px solid rgba(255,255,255,.08);
-transition:.2s;
-}
-
-.modeBtn:hover{
-border-color:#8b5cf6;
-}
-
-.modeActive{
-background:rgba(124,58,237,.18);
-border-color:#8b5cf6!important;
-}
-
-.userBubble{
-background:#101844;
-padding:14px 16px;
-border-radius:18px;
-display:inline-block;
-max-width:75%;
-word-break:break-word;
-}
-
-.msgbox{
-background:rgba(72,55,170,.12);
-border-left:2px solid #8b5cf6;
-padding:16px;
-border-radius:18px;
-}
-
-.toolCard{
-padding:12px 14px;
-border-radius:18px;
-border:1px solid rgba(255,255,255,.06);
-background:rgba(255,255,255,.02);
-display:flex;
-justify-content:space-between;
-align-items:center;
-cursor:pointer;
-transition:.2s;
-}
-
-.toolCard:hover{
-border-color:#8b5cf6;
-background:rgba(124,58,237,.08);
-}
-
-.historyCard{
-background:#0d153d;
-padding:12px;
-border-radius:18px;
-cursor:pointer;
-border:1px solid rgba(255,255,255,.05);
-transition:.2s;
-}
-
-.historyCard:hover{
-border-color:#8b5cf6;
-}
-
-#menu{
-display:none;
-position:absolute;
-left:0;
-bottom:72px;
-width:290px;
-background:#11162f;
-border:1px solid rgba(255,255,255,.08);
-border-radius:22px;
-padding:8px;
-z-index:99999;
-}
-
-.menuItem{
-padding:12px 14px;
-border-radius:14px;
-cursor:pointer;
-transition:.2s;
-}
-
-.menuItem:hover{
-background:rgba(255,255,255,.08);
-}
-
-.sep{
-height:1px;
-background:rgba(255,255,255,.08);
-margin:8px 0;
-}
-
-#chatBox pre{
-margin:0;
-white-space:pre-wrap;
-overflow:auto;
-}
-
-#authModal,#panelModal{
-position:fixed;
-inset:0;
-display:none;
-align-items:center;
-justify-content:center;
-background:rgba(0,0,0,.55);
-z-index:999999;
-}
-
-.modalCard{
-width:420px;
-max-width:92%;
-background:#070d2c;
-border:1px solid rgba(255,255,255,.08);
-border-radius:24px;
-padding:24px;
-}
-
-.btn{
-padding:12px;
-border-radius:14px;
-background:#7c3aed;
-width:100%;
-cursor:pointer;
-}
-
-#ragSidebar{
-min-width:320px;
-max-width:320px;
-}
-
-.bookCard{
-background:#0d153d;
-border:1px solid rgba(255,255,255,.06);
-padding:12px;
-border-radius:18px;
-display:flex;
-justify-content:space-between;
-align-items:center;
-gap:10px;
-}
-
-.deleteBook{
-background:rgba(255,0,0,.12);
-border:1px solid rgba(255,0,0,.18);
-padding:6px 10px;
-border-radius:12px;
-cursor:pointer;
-font-size:12px;
-}
-
-@media(max-width:1200px){
-
-#ragSidebar{
-display:none;
-}
-
-}
-
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Consolas,monospace;background:#06091a;color:white;}
+body{user-select:none;}
+.scrollbar::-webkit-scrollbar{width:4px;height:4px;}
+.scrollbar::-webkit-scrollbar-thumb{background:#4c1d95;border-radius:20px;}
+.glass{background:rgba(8,12,40,.78);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);}
+.inputbox,.authInput{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);color:white;outline:none;transition:.2s;}
+.inputbox:focus,.authInput:focus{border-color:#7c3aed;box-shadow:0 0 0 2px rgba(124,58,237,.18);}
+.authInput::placeholder{color:rgba(255,255,255,.35);}
+.modeBtn{border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.55);transition:.2s;font-size:13px;letter-spacing:2px;background:none;cursor:pointer;}
+.modeBtn:hover{border-color:#7c3aed;color:white;}
+.modeActive{background:rgba(124,58,237,.22)!important;border-color:#7c3aed!important;color:white!important;}
+.userBubble{background:linear-gradient(135deg,#1e1354,#160f40);border:1px solid rgba(124,58,237,.25);padding:12px 16px;border-radius:18px 18px 4px 18px;display:inline-block;max-width:75%;word-break:break-word;font-size:14px;line-height:1.6;}
+.msgbox{background:rgba(60,40,160,.10);border-left:2px solid #7c3aed;padding:14px 16px;border-radius:18px;font-size:14px;line-height:1.7;}
+.toolCard{padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);display:flex;align-items:center;gap:10px;cursor:pointer;transition:.2s;font-size:13px;}
+.toolCard:hover{border-color:#7c3aed;background:rgba(124,58,237,.09);}
+.historyCard{background:rgba(255,255,255,.03);padding:10px 12px;border-radius:14px;cursor:pointer;border:1px solid rgba(255,255,255,.05);transition:.2s;font-size:13px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.historyCard:hover{border-color:#7c3aed;color:white;}
+.historyCard.active{border-color:#7c3aed;background:rgba(124,58,237,.12);color:white;}
+/* Profile zone */
+.profileZone{border-top:1px solid rgba(255,255,255,.07);padding-top:12px;}
+.profileCard{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;cursor:pointer;transition:.2s;border:1px solid rgba(255,255,255,.05);}
+.profileCard:hover{background:rgba(124,58,237,.10);border-color:#7c3aed;}
+.avatar{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#5b21b6,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;border:1px solid rgba(124,58,237,.4);}
+.avatarGuest{background:linear-gradient(135deg,#1e293b,#334155)!important;border:1px solid rgba(255,255,255,.1)!important;}
+.profileMenu{position:absolute;bottom:calc(100% + 8px);left:0;right:0;background:#0d1235;border:1px solid rgba(255,255,255,.10);border-radius:18px;padding:8px;z-index:9999;display:none;box-shadow:0 -20px 60px rgba(0,0,0,.5);}
+.profileMenu.open{display:block;}
+.pmItem{padding:10px 14px;border-radius:12px;cursor:pointer;transition:.2s;font-size:13px;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:10px;}
+.pmItem:hover{background:rgba(255,255,255,.06);color:white;}
+.pmItem.danger{color:#f87171;}
+.pmItem.danger:hover{background:rgba(248,113,113,.08);}
+.pmDivider{height:1px;background:rgba(255,255,255,.07);margin:4px 0;}
+/* Auth overlay */
+#authOverlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:999999;}
+#authOverlay.open{display:flex;}
+.authCard{width:440px;max-width:92%;background:#080f2a;border:1px solid rgba(255,255,255,.10);border-radius:24px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.6);}
+.authTitle{font-size:28px;font-weight:700;color:#a78bfa;letter-spacing:1px;}
+.authBtn{width:100%;padding:13px;border-radius:14px;background:linear-gradient(135deg,#5b21b6,#7c3aed);color:white;font-size:15px;cursor:pointer;border:none;transition:.2s;letter-spacing:1px;font-family:Consolas,monospace;}
+.authBtn:hover{opacity:.88;transform:translateY(-1px);}
+/* Panel overlay */
+#panelOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:999998;}
+#panelOverlay.open{display:flex;}
+/* RAG */
+.bookCard{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);padding:10px 12px;border-radius:14px;display:flex;align-items:center;gap:8px;font-size:12px;transition:.2s;}
+.bookCard:hover{border-color:rgba(124,58,237,.4);}
+.deleteBtn{background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.2);padding:4px 8px;border-radius:8px;cursor:pointer;font-size:11px;color:#f87171;flex-shrink:0;transition:.2s;}
+.deleteBtn:hover{background:rgba(239,68,68,.2);}
+.uploadZone{border:1.5px dashed rgba(124,58,237,.4);border-radius:16px;padding:20px;text-align:center;cursor:pointer;transition:.2s;background:rgba(124,58,237,.04);}
+.uploadZone:hover{border-color:#7c3aed;background:rgba(124,58,237,.09);}
+textarea{resize:none;}
+@media(max-width:1100px){#ragSidebar{display:none!important;}}
+@media(max-width:780px){#sidebar{display:none!important;}}
 </style>
-
 </head>
-
 <body>
 
-<div id="authModal">
-
-<div class="modalCard">
-
-<div class="flex justify-between items-center mb-4">
-
-<div id="authTitle" class="text-3xl text-violet-300">
-Login
+<!-- AUTH OVERLAY -->
+<div id="authOverlay">
+  <div class="authCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;">
+      <div id="authTitle" class="authTitle">Login</div>
+      <button onclick="closeAuth()" style="color:rgba(255,255,255,.4);font-size:20px;background:none;border:none;cursor:pointer;line-height:1;">✕</button>
+    </div>
+    <input id="authName" class="authInput" placeholder="Full Name" style="width:100%;padding:13px 16px;border-radius:14px;margin-bottom:12px;display:none;">
+    <input id="authEmail" class="authInput" placeholder="Email" style="width:100%;padding:13px 16px;border-radius:14px;margin-bottom:12px;">
+    <div style="position:relative;margin-bottom:20px;">
+      <input id="authPass" type="password" class="authInput" placeholder="Password" style="width:100%;padding:13px 16px;border-radius:14px;padding-right:64px;">
+      <button onclick="togglePassword()" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:11px;color:#a78bfa;background:none;border:none;cursor:pointer;letter-spacing:1px;">VIEW</button>
+    </div>
+    <button onclick="submitAuth()" id="authSubmitBtn" class="authBtn">Login</button>
+    <div style="text-align:center;margin-top:16px;font-size:13px;color:rgba(255,255,255,.45);">
+      <span id="switchText">Don't have an account?</span>
+      <button onclick="switchAuth()" id="switchBtn" style="color:#a78bfa;background:none;border:none;cursor:pointer;margin-left:6px;font-size:13px;font-family:Consolas,monospace;">Sign Up</button>
+    </div>
+    <div id="authMsg" style="color:#f87171;font-size:13px;margin-top:10px;min-height:18px;"></div>
+  </div>
 </div>
 
-<button onclick="closeAuth()">✕</button>
-
+<!-- PANEL OVERLAY -->
+<div id="panelOverlay">
+  <div class="authCard" id="panelContent"></div>
 </div>
 
-<input
-id="authName"
-class="authInput w-full px-4 py-3 rounded-xl mb-3 hidden"
-placeholder="Full Name">
-
-<input
-id="authEmail"
-class="authInput w-full px-4 py-3 rounded-xl mb-3"
-placeholder="Email">
-
-<div class="relative mb-3">
-
-<input
-id="authPass"
-type="password"
-class="authInput w-full px-4 py-3 rounded-xl pr-16"
-placeholder="Password">
-
-<button
-onclick="togglePassword()"
-type="button"
-class="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-violet-300">
-
-VIEW
-
-</button>
-
-</div>
-
-<button
-onclick="submitAuth()"
-id="authBtn"
-class="btn">
-Login
-</button>
-
-<div class="text-center mt-4 text-sm text-white/60">
-
-<span id="switchText">
-Don't have an account?
-</span>
-
-<button
-onclick="switchAuth()"
-id="switchBtn"
-class="text-violet-300 ml-1">
-Sign Up
-</button>
-
-</div>
-
-<div id="authMsg" class="text-red-300 text-sm mt-3"></div>
-
-</div>
-
-</div>
-
-<div id="panelModal">
-<div class="modalCard" id="panelContent"></div>
-</div>
-
-<div id="layout" class="h-screen flex gap-3 p-3">
-
-<div
-id="sidebar"
-class="w-[300px] glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden">
-
-<div class="text-3xl tracking-[6px] text-violet-300 mb-2">
-CIPHER
-</div>
-
-<div class="text-xs text-white/55 mb-4">
-AI Cyber Assistant
-</div>
-
-<button
-onclick="newChat()"
-class="w-full py-3 rounded-2xl border border-violet-500 mb-4">
-
-+ NEW CHAT
-
-</button>
-
-<div
-id="historyBox"
-class="flex-1 overflow-y-auto scrollbar space-y-2 mb-3">
-</div>
-
-<div class="mb-2 flex justify-between items-center px-1">
-
-<div class="text-[11px] tracking-[4px] text-white/40">
-SECURITY TOOLS
-</div>
-
-<button
-onclick="toggleTools()"
-class="text-xs text-violet-300">
-
-HIDE
-
-</button>
-
-</div>
-
-<div
-id="toolsPanel"
-class="space-y-2 overflow-y-auto scrollbar h-[250px]">
-
-<div class="toolCard" onclick="openTool('hash')">
-<span>🔐 Hash Tool</span>
-</div>
-
-<div class="toolCard" onclick="openTool('base64')">
-<span>📦 Base64 Tool</span>
-</div>
-
-<div class="toolCard" onclick="openTool('password')">
-<span>🔑 Password Check</span>
-</div>
-
-<div class="toolCard" onclick="openTool('jwt')">
-<span>🪪 JWT Decoder</span>
-</div>
-
-<div class="toolCard" onclick="openTool('headers')">
-<span>🛡 Header Scan</span>
-</div>
-
-<div class="toolCard" onclick="openTool('logs')">
-<span>📜 Log Analyzer</span>
-</div>
-
-<div class="toolCard" onclick="openTool('whois')">
-<span>🌐 Whois Lookup</span>
-</div>
-
-<div class="toolCard" onclick="openTool('dns')">
-<span>📡 DNS Lookup</span>
-</div>
-
-</div>
-
-</div>
-
-<div class="flex-1 flex flex-col gap-3 min-w-0">
-
-<div
-class="glass rounded-3xl border border-white/10 px-6 py-5 flex justify-between items-center">
-
-<div class="text-violet-300 tracking-widest text-lg">
-⚡ AI SECURITY CORE
-</div>
-
-<div class="flex gap-2">
-
-<button
-id="thinkingBtn"
-onclick="setMode('thinking')"
-class="modeBtn px-5 py-3 rounded-full">
-THINK
-</button>
-
-<button
-id="fastBtn"
-onclick="setMode('fast')"
-class="modeBtn modeActive px-5 py-3 rounded-full">
-FAST
-</button>
-
-<button
-id="codeBtn"
-onclick="setMode('code')"
-class="modeBtn px-5 py-3 rounded-full">
-CODE
-</button>
-
-</div>
-
-</div>
-
-<div
-id="chatBox"
-class="flex-1 glass rounded-3xl border border-white/10 p-5 overflow-y-auto scrollbar space-y-4">
-</div>
-
-<div
-class="glass rounded-3xl border border-white/10 p-3 flex gap-3">
-
-<textarea
-id="prompt"
-rows="2"
-placeholder="Ask anything..."
-class="inputbox flex-1 rounded-2xl px-5 py-4 resize-none"></textarea>
-
-<button
-onclick="sendMsg()"
-class="w-24 rounded-2xl bg-violet-500 text-xl">
-
-➤
-
-</button>
-
-</div>
-
-</div>
-
-<div
-id="ragSidebar"
-class="glass rounded-3xl border border-white/10 p-4 flex flex-col h-full overflow-hidden">
-
-<div class="text-violet-300 text-xl tracking-widest mb-4">
-📚 RAG CORE
-</div>
-
-<label class="block mb-4">
-
-<input
-type="file"
-id="fileUpload"
-hidden
-multiple
-onchange="uploadFiles()">
-
-<div class="w-full border border-violet-500 rounded-2xl py-3 text-center cursor-pointer">
-
-⬆ Upload Documents
-
-</div>
-
-</label>
-
-<div
-id="booksList"
-class="flex-1 overflow-y-auto scrollbar space-y-2">
-</div>
-
-</div>
+<!-- MAIN LAYOUT -->
+<div style="height:100vh;display:flex;gap:10px;padding:10px;overflow:hidden;">
+
+  <!-- LEFT SIDEBAR -->
+  <div id="sidebar" class="glass rounded-3xl" style="width:260px;min-width:260px;display:flex;flex-direction:column;padding:18px;overflow:hidden;gap:0;">
+
+    <!-- Logo -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#5b21b6,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">⚡</div>
+      <div>
+        <div style="font-size:17px;letter-spacing:5px;color:#a78bfa;">CIPHER</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.3);letter-spacing:2px;">AI Cyber Assistant</div>
+      </div>
+    </div>
+
+    <div style="height:1px;background:rgba(255,255,255,.06);margin-bottom:14px;"></div>
+
+    <!-- New Chat -->
+    <button onclick="newChat()" style="width:100%;padding:11px;border-radius:14px;border:1px solid rgba(124,58,237,.5);color:#a78bfa;background:rgba(124,58,237,.07);cursor:pointer;font-size:12px;letter-spacing:2px;transition:.2s;margin-bottom:14px;font-family:Consolas,monospace;" onmouseover="this.style.background='rgba(124,58,237,.18)'" onmouseout="this.style.background='rgba(124,58,237,.07)'">+ NEW CHAT</button>
+
+    <!-- History -->
+    <div style="font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.3);margin-bottom:8px;">HISTORY</div>
+    <div id="historyBox" class="scrollbar" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:0;margin-bottom:14px;"></div>
+
+    <!-- Security Tools -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div style="font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.3);">SECURITY TOOLS</div>
+      <button id="toolToggleBtn" onclick="toggleTools()" style="font-size:11px;color:#a78bfa;background:none;border:none;cursor:pointer;letter-spacing:1px;font-family:Consolas,monospace;">HIDE</button>
+    </div>
+    <div id="toolsPanel" class="scrollbar" style="height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-bottom:14px;">
+      <div class="toolCard" onclick="openTool('hash')"><span>🔐</span><span>Hash Tool</span></div>
+      <div class="toolCard" onclick="openTool('base64')"><span>📦</span><span>Base64 Tool</span></div>
+      <div class="toolCard" onclick="openTool('password')"><span>🔑</span><span>Password Check</span></div>
+      <div class="toolCard" onclick="openTool('jwt')"><span>🪪</span><span>JWT Decoder</span></div>
+      <div class="toolCard" onclick="openTool('headers')"><span>🛡</span><span>Header Scan</span></div>
+      <div class="toolCard" onclick="openTool('logs')"><span>📜</span><span>Log Analyzer</span></div>
+      <div class="toolCard" onclick="openTool('whois')"><span>🌐</span><span>Whois Lookup</span></div>
+      <div class="toolCard" onclick="openTool('dns')"><span>📡</span><span>DNS Lookup</span></div>
+    </div>
+
+    <!-- PROFILE ZONE -->
+    <div class="profileZone" style="position:relative;">
+      <!-- Popup menu -->
+      <div id="profileMenu" class="profileMenu">
+        <div id="pmGuest">
+          <div style="padding:8px 14px 6px;font-size:10px;color:rgba(255,255,255,.3);letter-spacing:2px;">YOU ARE A GUEST</div>
+          <div class="pmItem" onclick="openAuth('login')"><span>🔑</span><span>Login</span></div>
+          <div class="pmItem" onclick="openAuth('signup')"><span>✨</span><span>Create Account</span></div>
+        </div>
+        <div id="pmLoggedIn" style="display:none;">
+          <div class="pmItem" onclick="openPanel('settings')"><span>⚙️</span><span>Settings</span></div>
+          <div class="pmItem" onclick="openPanel('personalize')"><span>🎨</span><span>Personalization</span></div>
+          <div class="pmDivider"></div>
+          <div class="pmItem danger" onclick="logout()"><span>🚪</span><span>Logout</span></div>
+        </div>
+      </div>
+      <!-- Profile card -->
+      <div class="profileCard" onclick="toggleProfileMenu()">
+        <div id="profileAvatar" class="avatar avatarGuest">GU</div>
+        <div style="flex:1;min-width:0;">
+          <div id="profileName" style="font-size:13px;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Guest User</div>
+          <div id="profileRole" style="font-size:11px;color:rgba(255,255,255,.35);">Guest</div>
+        </div>
+        <div style="color:rgba(255,255,255,.3);font-size:14px;">›</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MAIN CHAT -->
+  <div style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0;">
+
+    <div class="glass rounded-3xl" style="padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="color:#fbbf24;font-size:18px;">⚡</span>
+        <span style="color:#a78bfa;letter-spacing:4px;font-size:14px;">AI SECURITY CORE</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="thinkingBtn" onclick="setMode('thinking')" class="modeBtn" style="padding:8px 20px;border-radius:20px;">THINK</button>
+        <button id="fastBtn" onclick="setMode('fast')" class="modeBtn modeActive" style="padding:8px 20px;border-radius:20px;">FAST</button>
+        <button id="codeBtn" onclick="setMode('code')" class="modeBtn" style="padding:8px 20px;border-radius:20px;">CODE</button>
+      </div>
+    </div>
+
+    <div id="chatBox" class="glass rounded-3xl scrollbar" style="flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;min-height:0;"></div>
+
+    <div class="glass rounded-3xl" style="padding:12px;display:flex;gap:10px;align-items:flex-end;flex-shrink:0;">
+      <textarea id="prompt" rows="2" placeholder="Ask anything..." class="inputbox" style="flex:1;border-radius:16px;padding:13px 18px;font-family:Consolas,monospace;font-size:14px;" onkeydown="handleKey(event)"></textarea>
+      <button onclick="sendMsg()" style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#5b21b6,#7c3aed);border:none;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.2s;" onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'">➤</button>
+    </div>
+
+  </div>
+
+  <!-- RAG SIDEBAR -->
+  <div id="ragSidebar" class="glass rounded-3xl" style="width:290px;min-width:290px;display:flex;flex-direction:column;padding:18px;overflow:hidden;">
+
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#0f172a,#1e1b4b);border:1px solid rgba(124,58,237,.35);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">📚</div>
+      <div>
+        <div style="font-size:14px;letter-spacing:3px;color:#a78bfa;">RAG CORE</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.3);letter-spacing:1px;">Document Intelligence</div>
+      </div>
+    </div>
+
+    <div style="height:1px;background:rgba(255,255,255,.06);margin-bottom:14px;"></div>
+
+    <!-- Stats -->
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <div style="flex:1;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:10px;text-align:center;">
+        <div id="ragCount" style="font-size:22px;color:#a78bfa;font-weight:700;line-height:1;">0</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.35);letter-spacing:1px;margin-top:3px;">FILES</div>
+      </div>
+      <div style="flex:1;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:10px;text-align:center;">
+        <div id="ragStatus" style="font-size:11px;color:#34d399;letter-spacing:1px;line-height:1.4;">READY</div>
+        <div style="font-size:10px;color:rgba(255,255,255,.35);letter-spacing:1px;margin-top:3px;">STATUS</div>
+      </div>
+    </div>
+
+    <!-- Upload -->
+    <label style="display:block;margin-bottom:14px;cursor:pointer;">
+      <input type="file" id="fileUpload" hidden multiple onchange="uploadFiles()">
+      <div class="uploadZone">
+        <div style="font-size:24px;margin-bottom:6px;">⬆️</div>
+        <div style="font-size:13px;color:#a78bfa;letter-spacing:1px;">Upload Documents</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:4px;">PDF · TXT · MD · DOCX</div>
+      </div>
+    </label>
+
+    <!-- Files header -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div style="font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.3);">UPLOADED FILES</div>
+      <button onclick="loadBooks()" style="font-size:11px;color:#a78bfa;background:none;border:none;cursor:pointer;letter-spacing:1px;font-family:Consolas,monospace;">↻ REFRESH</button>
+    </div>
+
+    <!-- Files list -->
+    <div id="booksList" class="scrollbar" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:0;"></div>
+
+    <!-- Footer tip -->
+    <div style="margin-top:12px;padding:10px 12px;background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.14);border-radius:12px;">
+      <div style="font-size:11px;color:rgba(255,255,255,.38);line-height:1.6;">📌 Uploaded files are used as context for AI responses automatically.</div>
+    </div>
+
+  </div>
 
 </div>
 
 <script>
-
-let mode="fast";
-let chats=[];
-let currentChat=null;
-let authMode="login";
-let loggedUser=null;
-
+let mode="fast",chats=[],currentChat=null,authMode="login",loggedUser=null;
 const chatBox=document.getElementById("chatBox");
 
 document.addEventListener("DOMContentLoaded",async()=>{
-
-loadChats();
-loadBooks();
-
-try{
-
-const res=await fetch("/me");
-const data=await res.json();
-
-if(data.ok){
-loggedUser=data.user;
-}
-
-}catch{}
-
+  loadChats();loadBooks();
+  document.addEventListener("click",(e)=>{
+    const menu=document.getElementById("profileMenu");
+    const card=document.querySelector(".profileCard");
+    if(menu.classList.contains("open")&&!menu.contains(e.target)&&!card.contains(e.target))
+      menu.classList.remove("open");
+  });
+  try{
+    const res=await fetch("/me");const data=await res.json();
+    if(data.ok){loggedUser=data.user;updateUserUI();}
+  }catch{}
 });
 
 function setMode(m){
-
-mode=m;
-
-document.querySelectorAll(".modeBtn").forEach(x=>{
-x.classList.remove("modeActive");
-});
-
-document.getElementById(m+"Btn").classList.add("modeActive");
-
+  mode=m;
+  document.querySelectorAll(".modeBtn").forEach(x=>x.classList.remove("modeActive"));
+  document.getElementById(m+"Btn").classList.add("modeActive");
 }
-
 function modelLabel(){
-
-if(mode==="thinking") return "🧠 THINK MODEL";
-if(mode==="code") return "💻 CODE MODEL";
-
-return "⚡ FAST MODEL";
-
+  if(mode==="thinking")return"🧠 THINK MODEL";
+  if(mode==="code")return"💻 CODE MODEL";
+  return"⚡ FAST MODEL";
 }
-
-function escapeHtml(text){
-
-return text
-.replace(/</g,"&lt;")
-.replace(/>/g,"&gt;");
-
-}
+function escapeHtml(t){return String(t).replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function scrollBottom(){chatBox.scrollTop=chatBox.scrollHeight;}
+function handleKey(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMsg();}}
 
 function addUserMessage(text){
-
-chatBox.innerHTML+=`
-<div class="flex justify-end">
-<div class="userBubble">
-${escapeHtml(text)}
-</div>
-</div>
-`;
-
-scrollBottom();
-
+  const d=document.createElement("div");
+  d.style.cssText="display:flex;justify-content:flex-end;";
+  d.innerHTML=`<div class="userBubble">${escapeHtml(text)}</div>`;
+  chatBox.appendChild(d);scrollBottom();
 }
-
 function addBotMessage(model,text){
-
-chatBox.innerHTML+=`
-<div class="msgbox">
-
-<div class="text-violet-300 mb-3 font-bold">
-${model}
-</div>
-
-<div class="whitespace-pre-wrap break-words">
-${escapeHtml(text)}
-</div>
-
-</div>
-`;
-
-scrollBottom();
-
+  const d=document.createElement("div");
+  d.className="msgbox";
+  d.innerHTML=`<div style="color:#a78bfa;margin-bottom:8px;font-size:11px;letter-spacing:2px;">${escapeHtml(model)}</div><div style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(text)}</div>`;
+  chatBox.appendChild(d);scrollBottom();
 }
-
-function togglePassword(){
-
-const pass=document.getElementById("authPass");
-
-if(pass.type==="password"){
-pass.type="text";
-}else{
-pass.type="password";
-}
-
-}
-
-function toggleTools(){
-
-const panel=document.getElementById("toolsPanel");
-const btn=document.getElementById("toolBtn");
-
-if(panel.style.display==="none"){
-
-panel.style.display="block";
-btn.innerText="HIDE";
-
-}else{
-
-panel.style.display="none";
-btn.innerText="SHOW";
-
-}
-
-}
-
-function togglePassword(){
-
-const pass=document.getElementById("authPass");
-
-if(pass.type==="password"){
-pass.type="text";
-}else{
-pass.type="password";
-}
-
-}
-
-function toggleTools(){
-
-const panel=document.getElementById("toolsPanel");
-
-if(panel.style.display==="none"){
-panel.style.display="block";
-}else{
-panel.style.display="none";
-}
-
+function addTypingIndicator(){
+  const d=document.createElement("div");
+  d.className="msgbox";d.id="typingIndicator";
+  d.innerHTML=`<div style="color:#a78bfa;margin-bottom:8px;font-size:11px;letter-spacing:2px;">${modelLabel()}</div><div style="color:rgba(255,255,255,.35);">● ● ●</div>`;
+  chatBox.appendChild(d);scrollBottom();return d;
 }
 
 async function sendMsg(){
-
-const prompt=document.getElementById("prompt");
-
-const text=prompt.value.trim();
-
-if(!text) return;
-
-addUserMessage(text);
-
-prompt.value="";
-
-try{
-
-const res=await fetch("/chat",{
-method:"POST",
-headers:{
-"Content-Type":"application/json"
-},
-body:JSON.stringify({
-message:text,
-mode:mode
-})
-});
-
-const data=await res.json();
-
-addBotMessage(
-data.model || modelLabel(),
-data.response
-);
-
-saveChat(text,data.response);
-
-}catch{
-
-addBotMessage(
-"System",
-"Server Error"
-);
-
-}
-
+  const el=document.getElementById("prompt");
+  const text=el.value.trim();if(!text)return;
+  addUserMessage(text);el.value="";
+  const ind=addTypingIndicator();
+  try{
+    const res=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,mode})});
+    const data=await res.json();
+    ind.remove();addBotMessage(data.model||modelLabel(),data.response);saveChat(text,data.response);
+  }catch{ind.remove();addBotMessage("System","Server Error");}
 }
 
 function saveChat(user,bot){
-
-if(!currentChat){
-
-currentChat={
-id:Date.now(),
-title:user.slice(0,30),
-messages:[]
-};
-
-chats.unshift(currentChat);
-
+  if(!currentChat){currentChat={id:Date.now(),title:user.slice(0,32),messages:[]};chats.unshift(currentChat);}
+  currentChat.messages.push({user,bot});
+  localStorage.setItem("cipher_history",JSON.stringify(chats));renderHistory();
 }
-
-currentChat.messages.push({
-user,
-bot
-});
-
-localStorage.setItem(
-"cipher_history",
-JSON.stringify(chats)
-);
-
-renderHistory();
-
-}
-
 function renderHistory(){
-
-const history=document.getElementById("historyBox");
-
-history.innerHTML="";
-
-chats.forEach(chat=>{
-
-history.innerHTML+=`
-<div
-onclick="loadChat(${chat.id})"
-class="historyCard">
-
-${escapeHtml(chat.title)}
-
-</div>
-`;
-
-});
-
+  const box=document.getElementById("historyBox");box.innerHTML="";
+  if(!chats.length){box.innerHTML=`<div style="font-size:12px;color:rgba(255,255,255,.22);text-align:center;padding:12px;">No chats yet</div>`;return;}
+  chats.forEach(chat=>{
+    const d=document.createElement("div");
+    d.className="historyCard"+(currentChat&&chat.id===currentChat.id?" active":"");
+    d.textContent=chat.title;d.onclick=()=>loadChat(chat.id);box.appendChild(d);
+  });
 }
-
 function loadChat(id){
-
-const found=chats.find(x=>x.id===id);
-
-if(!found) return;
-
-currentChat=found;
-
-chatBox.innerHTML="";
-
-found.messages.forEach(m=>{
-
-addUserMessage(m.user);
-
-addBotMessage(
-modelLabel(),
-m.bot
-);
-
-});
-
+  const f=chats.find(x=>x.id===id);if(!f)return;
+  currentChat=f;chatBox.innerHTML="";
+  f.messages.forEach(m=>{addUserMessage(m.user);addBotMessage(modelLabel(),m.bot);});
+  renderHistory();
 }
-
 function loadChats(){
+  try{chats=JSON.parse(localStorage.getItem("cipher_history")||"[]");}catch{chats=[];}
+  renderHistory();
+}
+function newChat(){currentChat=null;chatBox.innerHTML="";renderHistory();}
 
-try{
+function toggleTools(){
+  const p=document.getElementById("toolsPanel"),b=document.getElementById("toolToggleBtn");
+  const hidden=p.style.display==="none";
+  p.style.display=hidden?"flex":"none";b.textContent=hidden?"HIDE":"SHOW";
+}
+function openTool(type){addBotMessage("🔧 Tool",`Opening ${type} tool...`);}
 
-chats=JSON.parse(
-localStorage.getItem("cipher_history") || "[]"
-);
-
-}catch{
-
-chats=[];
-
+/* ── PROFILE ── */
+function toggleProfileMenu(){
+  document.getElementById("profileMenu").classList.toggle("open");
+}
+function updateUserUI(){
+  const av=document.getElementById("profileAvatar");
+  const nm=document.getElementById("profileName");
+  const rl=document.getElementById("profileRole");
+  const pmG=document.getElementById("pmGuest");
+  const pmL=document.getElementById("pmLoggedIn");
+  if(loggedUser){
+    const initials=(loggedUser.name||loggedUser.email||"U").split(" ").map(x=>x[0]).join("").toUpperCase().slice(0,2);
+    av.textContent=initials;av.className="avatar";
+    nm.textContent=loggedUser.name||loggedUser.email;
+    rl.textContent="Member";pmG.style.display="none";pmL.style.display="block";
+  }else{
+    av.textContent="GU";av.className="avatar avatarGuest";
+    nm.textContent="Guest User";rl.textContent="Guest";
+    pmG.style.display="block";pmL.style.display="none";
+  }
+}
+function logout(){
+  loggedUser=null;updateUserUI();
+  document.getElementById("profileMenu").classList.remove("open");
+  fetch("/logout",{method:"POST"}).catch(()=>{});
 }
 
-renderHistory();
-
+/* ── AUTH ── */
+function openAuth(initial){
+  document.getElementById("profileMenu").classList.remove("open");
+  authMode=initial||"login";syncAuthUI();
+  document.getElementById("authOverlay").classList.add("open");
 }
-
-function newChat(){
-
-currentChat=null;
-chatBox.innerHTML="";
-
-}
-
-function openAuth(){
-
-document.getElementById("authModal").style.display="flex";
-
-}
-
 function closeAuth(){
-
-document.getElementById("authModal").style.display="none";
-
+  document.getElementById("authOverlay").classList.remove("open");
+  document.getElementById("authMsg").textContent="";
+  document.getElementById("authEmail").value="";
+  document.getElementById("authPass").value="";
+  document.getElementById("authName").value="";
+  document.getElementById("authPass").type="password";
 }
-
+function syncAuthUI(){
+  const isL=authMode==="login";
+  document.getElementById("authTitle").textContent=isL?"Login":"Sign Up";
+  document.getElementById("authSubmitBtn").textContent=isL?"Login":"Create Account";
+  document.getElementById("switchText").textContent=isL?"Don't have an account?":"Already have an account?";
+  document.getElementById("switchBtn").textContent=isL?"Sign Up":"Login";
+  document.getElementById("authName").style.display=isL?"none":"block";
+  document.getElementById("authMsg").textContent="";
+}
 function switchAuth(){
-
-const name=document.getElementById("authName");
-const title=document.getElementById("authTitle");
-const btn=document.getElementById("authBtn");
-const switchBtn=document.getElementById("switchBtn");
-const switchText=document.getElementById("switchText");
-const msg=document.getElementById("authMsg");
-
-const email=document.getElementById("authEmail");
-const password=document.getElementById("authPass");
-
-email.value="";
-password.value="";
-name.value="";
-msg.innerText="";
-
-password.type="password";
-
-if(authMode==="login"){
-
-authMode="signup";
-
-name.classList.remove("hidden");
-
-title.innerText="Sign Up";
-btn.innerText="Create Account";
-
-switchText.innerText="Already have an account?";
-switchBtn.innerText="Login";
-
-}else{
-
-authMode="login";
-
-name.classList.add("hidden");
-
-title.innerText="Login";
-btn.innerText="Login";
-
-switchText.innerText="Don't have an account?";
-switchBtn.innerText="Sign Up";
-
+  authMode=authMode==="login"?"signup":"login";syncAuthUI();
+  document.getElementById("authEmail").value="";
+  document.getElementById("authPass").value="";
+  document.getElementById("authName").value="";
+  document.getElementById("authPass").type="password";
 }
-
+function togglePassword(){
+  const p=document.getElementById("authPass");
+  p.type=p.type==="password"?"text":"password";
 }
-
 async function submitAuth(){
-
-const email=document.getElementById("authEmail").value;
-const password=document.getElementById("authPass").value;
-const name=document.getElementById("authName").value;
-
-const endpoint=
-authMode==="login"
-? "/login"
-: "/signup";
-
-const payload=
-authMode==="login"
-? {
-email,
-password
-}
-: {
-name,
-email,
-password
-};
-
-try{
-
-const res=await fetch(endpoint,{
-method:"POST",
-headers:{
-"Content-Type":"application/json"
-},
-body:JSON.stringify(payload)
-});
-
-const data=await res.json();
-
-if(data.ok){
-
-loggedUser=data.user;
-
-updateUserUI();
-
-closeAuth();
-
-document.getElementById("authEmail").value="";
-document.getElementById("authPass").value="";
-document.getElementById("authName").value="";
-document.getElementById("authMsg").innerText="";
-
-document.getElementById("authPass").type="password";
-
-menu.style.display="none";
-
-}else{
-
-document.getElementById("authMsg").innerText=
-data.message || "Authentication Failed";
-
+  const email=document.getElementById("authEmail").value.trim();
+  const password=document.getElementById("authPass").value;
+  const name=document.getElementById("authName").value.trim();
+  const msg=document.getElementById("authMsg");
+  if(!email||!password){msg.textContent="Please fill all fields.";return;}
+  const endpoint=authMode==="login"?"/login":"/signup";
+  const payload=authMode==="login"?{email,password}:{name,email,password};
+  try{
+    const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const data=await res.json();
+    if(data.ok){loggedUser=data.user;updateUserUI();closeAuth();}
+    else{msg.textContent=data.message||"Authentication failed.";}
+  }catch{msg.textContent="Server error. Try again.";}
 }
 
-}catch{
-
-document.getElementById("authMsg").innerText=
-"Server Error";
-
-}
-
-}
-
+/* ── PANEL ── */
 function openPanel(type){
-
-document.getElementById("panelModal").style.display="flex";
-
-const panel=document.getElementById("panelContent");
-
-panel.innerHTML=`
-<div class="text-2xl text-violet-300 mb-4">
-${type==="settings"?"⚙ Settings":"🎨 Personalization"}
-</div>
-
-<button onclick="closePanel()" class="btn">
-Close
-</button>
-`;
-
+  document.getElementById("profileMenu").classList.remove("open");
+  document.getElementById("panelOverlay").classList.add("open");
+  document.getElementById("panelContent").innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <div style="font-size:20px;color:#a78bfa;letter-spacing:2px;">${type==="settings"?"⚙️ Settings":"🎨 Personalization"}</div>
+      <button onclick="closePanel()" style="color:rgba(255,255,255,.4);font-size:20px;background:none;border:none;cursor:pointer;">✕</button>
+    </div>
+    <div style="color:rgba(255,255,255,.4);font-size:13px;margin-bottom:20px;">This panel is under construction.</div>
+    <button onclick="closePanel()" class="authBtn">Close</button>
+  `;
 }
+function closePanel(){document.getElementById("panelOverlay").classList.remove("open");}
 
-function closePanel(){
-
-document.getElementById("panelModal").style.display="none";
-
-}
-
+/* ── RAG ── */
 async function uploadFiles(){
-
-const fileInput=document.getElementById("fileUpload");
-
-const files=fileInput.files;
-
-if(!files.length) return;
-
-for(const file of files){
-
-const formData=new FormData();
-
-formData.append("file",file);
-
-addBotMessage(
-"📚 RAG",
-`Uploading ${file.name}...`
-);
-
-try{
-
-const res=await fetch("/upload",{
-method:"POST",
-body:formData
-});
-
-const data=await res.json();
-
-addBotMessage(
-"📚 RAG",
-data.message || "Upload Complete"
-);
-
-}catch{
-
-addBotMessage(
-"📚 RAG",
-`Upload Failed: ${file.name}`
-);
-
+  const input=document.getElementById("fileUpload");
+  const files=input.files;if(!files.length)return;
+  const st=document.getElementById("ragStatus");
+  st.textContent="UPLOADING";st.style.color="#fbbf24";
+  for(const file of files){
+    const fd=new FormData();fd.append("file",file);
+    addBotMessage("📚 RAG",`Uploading ${file.name}…`);
+    try{
+      const res=await fetch("/upload",{method:"POST",body:fd});
+      const data=await res.json();
+      addBotMessage("📚 RAG",data.message||`✅ ${file.name} uploaded.`);
+    }catch{addBotMessage("📚 RAG",`❌ Upload failed: ${file.name}`);}
+  }
+  st.textContent="READY";st.style.color="#34d399";
+  input.value="";loadBooks();
 }
-
-}
-
-loadBooks();
-
-}
-
 async function loadBooks(){
-
-const books=document.getElementById("booksList");
-
-books.innerHTML=`
-<div class="text-white/40 text-sm">
-Loading...
-</div>
-`;
-
-try{
-
-const res=await fetch("/books");
-
-const data=await res.json();
-
-if(!data.ok){
-
-books.innerHTML=`
-<div class="text-red-300 text-sm">
-Failed to load
-</div>
-`;
-
-return;
-
+  const list=document.getElementById("booksList");
+  list.innerHTML=`<div style="font-size:12px;color:rgba(255,255,255,.3);text-align:center;padding:16px;">Loading…</div>`;
+  try{
+    const res=await fetch("/books");const data=await res.json();
+    if(!data.ok){list.innerHTML=`<div style="font-size:12px;color:#f87171;text-align:center;padding:16px;">Failed to load</div>`;return;}
+    document.getElementById("ragCount").textContent=data.books.length;
+    if(!data.books.length){list.innerHTML=`<div style="font-size:12px;color:rgba(255,255,255,.25);text-align:center;padding:16px;">No files uploaded yet</div>`;return;}
+    list.innerHTML="";
+    const extColors={PDF:"#f87171",TXT:"#60a5fa",MD:"#34d399",DOCX:"#a78bfa"};
+    data.books.forEach(book=>{
+      const ext=book.split(".").pop().toUpperCase();
+      const color=extColors[ext]||"#94a3b8";
+      const d=document.createElement("div");d.className="bookCard";
+      d.innerHTML=`
+        <div style="width:30px;height:30px;border-radius:8px;background:${color}18;border:1px solid ${color}30;display:flex;align-items:center;justify-content:center;font-size:9px;color:${color};flex-shrink:0;letter-spacing:.3px;">${ext}</div>
+        <div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(255,255,255,.75);" title="${escapeHtml(book)}">${escapeHtml(book)}</div>
+        <button class="deleteBtn" onclick="deleteBook('${escapeHtml(book)}')">✕</button>`;
+      list.appendChild(d);
+    });
+  }catch{list.innerHTML=`<div style="font-size:12px;color:#f87171;text-align:center;padding:16px;">Server error</div>`;}
 }
-
-if(data.books.length===0){
-
-books.innerHTML=`
-<div class="text-white/40 text-sm">
-No files uploaded
-</div>
-`;
-
-return;
-
-}
-
-books.innerHTML="";
-
-data.books.forEach(book=>{
-
-books.innerHTML+=`
-<div class="bookCard">
-
-<div class="flex-1 truncate">
-${book}
-</div>
-
-<button
-class="deleteBook"
-onclick="deleteBook('${book}')">
-
-DELETE
-
-</button>
-
-</div>
-`;
-
-});
-
-}catch{
-
-books.innerHTML=`
-<div class="text-red-300 text-sm">
-Server Error
-</div>
-`;
-
-}
-
-}
-
 async function deleteBook(name){
-
-try{
-
-await fetch(`/delete-book/${name}`,{
-method:"DELETE"
-});
-
-loadBooks();
-
-}catch{
-
-addBotMessage(
-"📚 RAG",
-"Delete Failed"
-);
-
+  try{
+    await fetch(`/delete-book/${encodeURIComponent(name)}`,{method:"DELETE"});
+    loadBooks();addBotMessage("📚 RAG",`🗑️ Deleted: ${name}`);
+  }catch{addBotMessage("📚 RAG","❌ Delete failed");}
 }
-
-}
-
 </script>
-
 </body>
 </html>
