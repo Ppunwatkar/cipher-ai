@@ -1,7 +1,6 @@
 from fastapi import FastAPI, Request, UploadFile, File
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
-from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from sentence_transformers import SentenceTransformer
@@ -14,82 +13,95 @@ import faiss
 import numpy as np
 import os
 import shutil
-import requests
-import dns.resolver
-import whois
 import hashlib
 import base64
 import jwt
+import dns.resolver
+import whois
+import requests
 
-# =========================
+# ============================================
 # APP
-# =========================
+# ============================================
 
 app = FastAPI()
 
 app.add_middleware(
     SessionMiddleware,
-    secret_key="cipher_secret"
+    secret_key="cipher_secret_key"
 )
 
 templates = Jinja2Templates(directory="templates")
 
-# =========================
+# ============================================
 # CONFIG
-# =========================
+# ============================================
 
 UPLOAD_DIR = "uploads"
 
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+os.makedirs(
+    UPLOAD_DIR,
+    exist_ok=True
+)
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 
-groq_client = Groq(api_key=GROQ_API_KEY)
+groq_client = Groq(
+    api_key=GROQ_API_KEY
+)
 
-# =========================
-# RAG
-# =========================
+# ============================================
+# RAG SYSTEM
+# ============================================
 
 embedding_model = SentenceTransformer(
     "all-MiniLM-L6-v2"
 )
 
 documents = []
-doc_names = []
+document_names = []
 
 dimension = 384
 
-index = faiss.IndexFlatL2(dimension)
+faiss_index = faiss.IndexFlatL2(dimension)
 
-# =========================
+# ============================================
 # HELPERS
-# =========================
+# ============================================
 
 def extract_text(path):
 
     text = ""
 
-    filename = path.lower()
-
     try:
 
-        if filename.endswith(".txt"):
+        lower = path.lower()
 
-            with open(path, "r", encoding="utf-8") as f:
+        if lower.endswith(".txt"):
+
+            with open(
+                path,
+                "r",
+                encoding="utf-8",
+                errors="ignore"
+            ) as f:
+
                 text = f.read()
 
-        elif filename.endswith(".pdf"):
+        elif lower.endswith(".pdf"):
 
             reader = PdfReader(path)
 
             for page in reader.pages:
+
                 text += page.extract_text() or ""
 
-        elif filename.endswith(".docx"):
+        elif lower.endswith(".docx"):
 
             doc = Document(path)
 
             for para in doc.paragraphs:
+
                 text += para.text + "\n"
 
     except Exception:
@@ -98,21 +110,28 @@ def extract_text(path):
     return text
 
 
-def add_to_rag(text, filename):
-
-    global documents
-    global doc_names
+def chunk_text(text, size=500):
 
     chunks = []
-
-    size = 500
 
     for i in range(0, len(text), size):
 
         chunk = text[i:i + size]
 
         if chunk.strip():
+
             chunks.append(chunk)
+
+    return chunks
+
+
+def add_document_to_rag(text, filename):
+
+    global documents
+    global document_names
+    global faiss_index
+
+    chunks = chunk_text(text)
 
     if not chunks:
         return
@@ -124,86 +143,112 @@ def add_to_rag(text, filename):
         dtype=np.float32
     )
 
-    index.add(embeddings)
+    faiss_index.add(embeddings)
 
     for chunk in chunks:
+
         documents.append(chunk)
-        doc_names.append(filename)
+
+        document_names.append(filename)
 
 
 def retrieve_context(query, top_k=4):
 
+    global documents
+
     if len(documents) == 0:
         return ""
 
-    q_embedding = embedding_model.encode([query])
+    query_embedding = embedding_model.encode([query])
 
-    q_embedding = np.array(
-        q_embedding,
+    query_embedding = np.array(
+        query_embedding,
         dtype=np.float32
     )
 
-    distances, indices = index.search(
-        q_embedding,
+    distances, indices = faiss_index.search(
+        query_embedding,
         top_k
     )
 
-    context = []
+    results = []
 
     for idx in indices[0]:
 
         if idx < len(documents):
-            context.append(documents[idx])
 
-    return "\n\n".join(context)
+            results.append(documents[idx])
 
-# =========================
+    return "\n\n".join(results)
+
+# ============================================
 # ROOT
-# =========================
+# ============================================
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
 
     return templates.TemplateResponse(
         "index.html",
-        {"request": request}
+        {
+            "request": request
+        }
     )
 
-# =========================
+# ============================================
 # AUTH
-# =========================
+# ============================================
 
 @app.post("/login")
 async def login(data: dict, request: Request):
 
-    email = data.get("email")
-    password = data.get("password")
+    email = data.get("email", "")
+    password = data.get("password", "")
 
-    request.session["user"] = {
+    if not email or not password:
+
+        return {
+            "ok": False,
+            "message": "Missing credentials"
+        }
+
+    user = {
         "name": email.split("@")[0],
         "email": email
     }
 
+    request.session["user"] = user
+
     return {
         "ok": True,
-        "user": request.session["user"]
+        "user": user
     }
 
 
 @app.post("/signup")
 async def signup(data: dict, request: Request):
 
-    name = data.get("name")
-    email = data.get("email")
+    name = data.get("name", "")
+    email = data.get("email", "")
+    password = data.get("password", "")
 
-    request.session["user"] = {
+    if not name or not email or not password:
+
+        return {
+            "ok": False,
+            "message": "Missing fields"
+        }
+
+    user = {
         "name": name,
         "email": email
     }
 
+    request.session["user"] = user
+
     return {
         "ok": True,
-        "user": request.session["user"]
+        "user": user
     }
 
 
@@ -233,9 +278,9 @@ async def me(request: Request):
         "ok": False
     }
 
-# =========================
+# ============================================
 # CHAT
-# =========================
+# ============================================
 
 @app.post("/chat")
 async def chat(data: dict):
@@ -247,8 +292,12 @@ async def chat(data: dict):
 
         context = retrieve_context(message)
 
-        prompt = f"""
+        rag_used = bool(context.strip())
+
+        full_prompt = f"""
 You are CIPHER AI.
+
+Use the provided context when relevant.
 
 Context:
 {context}
@@ -263,54 +312,60 @@ User:
             "code": "llama3-70b-8192"
         }
 
-        model_name = model_map.get(
+        selected_model = model_map.get(
             mode,
             "llama3-8b-8192"
         )
 
-        response = groq_client.chat.completions.create(
-            model=model_name,
+        completion = groq_client.chat.completions.create(
+            model=selected_model,
             messages=[
                 {
                     "role": "user",
-                    "content": prompt
+                    "content": full_prompt
                 }
             ]
         )
 
-        answer = response.choices[0].message.content
+        answer = completion.choices[0].message.content
 
         return {
             "ok": True,
-            "model": model_name,
-            "response": answer
+            "model": selected_model,
+            "response": answer,
+            "rag_used": rag_used
         }
 
     except Exception as e:
 
         return {
             "ok": False,
-            "response": str(e)
+            "response": str(e),
+            "rag_used": False
         }
 
-# =========================
+# ============================================
 # FILE UPLOAD
-# =========================
+# ============================================
 
 @app.post("/upload")
 async def upload(file: UploadFile = File(...)):
 
     try:
 
-        path = os.path.join(
+        filepath = os.path.join(
             UPLOAD_DIR,
             file.filename
         )
 
-        with open(path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+        with open(filepath, "wb") as buffer:
 
-        text = extract_text(path)
+            shutil.copyfileobj(
+                file.file,
+                buffer
+            )
+
+        text = extract_text(filepath)
 
         if not text.strip():
 
@@ -319,14 +374,14 @@ async def upload(file: UploadFile = File(...)):
                 "message": "No readable text found"
             }
 
-        add_to_rag(
+        add_document_to_rag(
             text,
             file.filename
         )
 
         return {
             "ok": True,
-            "message": f"{file.filename} uploaded"
+            "message": f"{file.filename} uploaded successfully"
         }
 
     except Exception as e:
@@ -336,9 +391,9 @@ async def upload(file: UploadFile = File(...)):
             "message": str(e)
         }
 
-# =========================
+# ============================================
 # BOOKS
-# =========================
+# ============================================
 
 @app.get("/books")
 async def books():
@@ -359,22 +414,23 @@ async def books():
             "books": []
         }
 
-# =========================
+# ============================================
 # DELETE BOOK
-# =========================
+# ============================================
 
 @app.delete("/delete-book/{filename}")
 async def delete_book(filename: str):
 
     try:
 
-        path = os.path.join(
+        filepath = os.path.join(
             UPLOAD_DIR,
             filename
         )
 
-        if os.path.exists(path):
-            os.remove(path)
+        if os.path.exists(filepath):
+
+            os.remove(filepath)
 
         return {
             "ok": True
@@ -387,59 +443,94 @@ async def delete_book(filename: str):
             "message": str(e)
         }
 
-# =========================
-# TOOLS
-# =========================
+# ============================================
+# HASH TOOL
+# ============================================
 
 @app.post("/tool/hash")
 async def hash_tool(data: dict):
 
     text = data.get("text", "")
+    mode = data.get("mode", "sha256")
+
+    if mode == "md5":
+
+        result = hashlib.md5(
+            text.encode()
+        ).hexdigest()
+
+    else:
+
+        result = hashlib.sha256(
+            text.encode()
+        ).hexdigest()
 
     return {
         "ok": True,
-        "md5": hashlib.md5(text.encode()).hexdigest(),
-        "sha1": hashlib.sha1(text.encode()).hexdigest(),
-        "sha256": hashlib.sha256(text.encode()).hexdigest()
+        "result": result
     }
 
+# ============================================
+# BASE64 TOOL
+# ============================================
 
 @app.post("/tool/base64")
 async def base64_tool(data: dict):
 
     text = data.get("text", "")
+    mode = data.get("mode", "encode")
 
-    encoded = base64.b64encode(
-        text.encode()
-    ).decode()
+    try:
 
-    return {
-        "ok": True,
-        "encoded": encoded
-    }
+        if mode == "decode":
 
+            result = base64.b64decode(
+                text.encode()
+            ).decode()
+
+        else:
+
+            result = base64.b64encode(
+                text.encode()
+            ).decode()
+
+        return {
+            "ok": True,
+            "result": result
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "error": str(e)
+        }
+
+# ============================================
+# PASSWORD TOOL
+# ============================================
 
 @app.post("/tool/password")
 async def password_tool(data: dict):
 
-    password = data.get("password", "")
+    text = data.get("text", "")
 
     score = 0
 
-    if len(password) >= 8:
+    if len(text) >= 8:
         score += 1
 
-    if any(c.isdigit() for c in password):
+    if any(c.isupper() for c in text):
         score += 1
 
-    if any(c.isupper() for c in password):
+    if any(c.isdigit() for c in text):
         score += 1
 
-    if any(not c.isalnum() for c in password):
+    if any(not c.isalnum() for c in text):
         score += 1
 
     levels = [
-        "Weak",
+        "Very Weak",
         "Weak",
         "Medium",
         "Strong",
@@ -451,17 +542,22 @@ async def password_tool(data: dict):
         "strength": levels[score]
     }
 
+# ============================================
+# JWT TOOL
+# ============================================
 
 @app.post("/tool/jwt")
 async def jwt_tool(data: dict):
 
-    token = data.get("token", "")
+    token = data.get("text", "")
 
     try:
 
         decoded = jwt.decode(
             token,
-            options={"verify_signature": False}
+            options={
+                "verify_signature": False
+            }
         )
 
         return {
@@ -473,14 +569,91 @@ async def jwt_tool(data: dict):
 
         return {
             "ok": False,
-            "message": str(e)
+            "error": str(e)
         }
 
+# ============================================
+# HEADERS TOOL
+# ============================================
+
+@app.post("/tool/headers")
+async def headers_tool(data: dict):
+
+    url = data.get("text", "")
+
+    try:
+
+        response = requests.get(
+            url,
+            timeout=10
+        )
+
+        return {
+            "ok": True,
+            "headers": dict(response.headers)
+        }
+
+    except Exception as e:
+
+        return {
+            "ok": False,
+            "error": str(e)
+        }
+
+# ============================================
+# LOG ANALYZER
+# ============================================
+
+@app.post("/tool/logs")
+async def logs_tool(data: dict):
+
+    text = data.get("text", "")
+
+    findings = []
+
+    suspicious = [
+        "failed password",
+        "unauthorized",
+        "sql injection",
+        "xss",
+        "malware",
+        "denied",
+        "invalid login"
+    ]
+
+    lines = text.splitlines()
+
+    for line in lines:
+
+        lower = line.lower()
+
+        for word in suspicious:
+
+            if word in lower:
+
+                findings.append(
+                    f"⚠ Suspicious activity detected: {line}"
+                )
+
+    if not findings:
+
+        findings.append(
+            "✅ No suspicious patterns found"
+        )
+
+    return {
+        "ok": True,
+        "analysis": findings
+    }
+
+# ============================================
+# WHOIS TOOL
+# ============================================
 
 @app.post("/tool/whois")
 async def whois_tool(data: dict):
 
-    domain = data.get("domain", "")
+    domain = data.get("text", "")
 
     try:
 
@@ -488,27 +661,36 @@ async def whois_tool(data: dict):
 
         return {
             "ok": True,
-            "data": str(result)
+            "result": str(result)
         }
 
     except Exception as e:
 
         return {
             "ok": False,
-            "message": str(e)
+            "error": str(e)
         }
 
+# ============================================
+# DNS TOOL
+# ============================================
 
 @app.post("/tool/dns")
 async def dns_tool(data: dict):
 
-    domain = data.get("domain", "")
+    domain = data.get("text", "")
 
     try:
 
-        answers = dns.resolver.resolve(domain, "A")
+        answers = dns.resolver.resolve(
+            domain,
+            "A"
+        )
 
-        records = [x.to_text() for x in answers]
+        records = [
+            x.to_text()
+            for x in answers
+        ]
 
         return {
             "ok": True,
@@ -519,12 +701,12 @@ async def dns_tool(data: dict):
 
         return {
             "ok": False,
-            "message": str(e)
+            "error": str(e)
         }
 
-# =========================
-# MAIN
-# =========================
+# ============================================
+# START
+# ============================================
 
 if __name__ == "__main__":
 
