@@ -194,14 +194,19 @@ async def me(request: Request):
 
 @app.post("/chat")
 async def chat(data: dict):
+
     try:
+
         message = data.get("message", "")
         mode = data.get("mode", "fast")
 
         context = retrieve_context(message)
+
         rag_used = bool(context.strip())
 
-        full_prompt = f"""You are CIPHER AI — an expert cybersecurity assistant.
+        full_prompt = f"""
+You are CIPHER AI — an expert cybersecurity assistant.
+
 Use the provided context when relevant.
 
 Context:
@@ -211,17 +216,42 @@ User:
 {message}
 """
 
+        # ============================================
+        # UPDATED MODELS
+        # ============================================
+
         model_map = {
-            "fast":     "llama3-8b-8192",
-            "thinking": "mixtral-8x7b-32768",
-            "code":     "llama3-70b-8192"
+
+            # FAST → GROQ FAST MODEL
+            "fast": "llama-3.3-70b-versatile",
+
+            # THINK → REASONING MODEL
+            "thinking": "deepseek-r1-distill-llama-70b",
+
+            # CODE → CODING MODEL
+            "code": "qwen-qwq-32b"
+
         }
 
-        selected_model = model_map.get(mode, "llama3-8b-8192")
+        selected_model = model_map.get(
+            mode,
+            "llama-3.3-70b-versatile"
+        )
 
         completion = groq_client.chat.completions.create(
+
             model=selected_model,
-            messages=[{"role": "user", "content": full_prompt}]
+
+            temperature=0.7,
+
+            max_tokens=4096,
+
+            messages=[
+                {
+                    "role": "user",
+                    "content": full_prompt
+                }
+            ]
         )
 
         answer = completion.choices[0].message.content
@@ -234,6 +264,7 @@ User:
         }
 
     except Exception as e:
+
         return {
             "ok": False,
             "response": str(e),
