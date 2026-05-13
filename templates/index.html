@@ -6,14 +6,18 @@
 <title>CIPHER AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c3aed'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='18' fill='white'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
 <style>
+/* ═══════════════════════════════ VARS */
 :root{
   --bg:#03050e;
   --s1:#070c1c;
   --s2:#0b1128;
   --border:rgba(255,255,255,.06);
+  --bactive:rgba(124,58,237,.55);
   --p:#7c3aed;
   --pdim:rgba(124,58,237,.12);
+  --pglow:rgba(124,58,237,.30);
   --v:#a78bfa;
   --green:#10b981;
   --red:#f87171;
@@ -23,748 +27,370 @@
   --txt:#dde4f0;
   --txtd:rgba(221,228,240,.42);
   --txtm:rgba(221,228,240,.20);
+  --r:18px;
   --mono:'Space Mono',monospace;
   --head:'Syne',sans-serif;
 }
+/* ═══════════════════════════════ RESET */
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);}
-body{font-family:var(--head);}
+body{font-family:var(--head);user-select:none;}
 
-.glass{
-  background:rgba(7,12,28,.88);
-  backdrop-filter:blur(30px);
-  border:1px solid var(--border);
-  border-radius:20px;
+/* ═══════════════════════════════ BG FX */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 55% 45% at 8% 55%,rgba(124,58,237,.09) 0%,transparent 68%),
+    radial-gradient(ellipse 38% 50% at 92% 18%,rgba(59,130,246,.055) 0%,transparent 62%),
+    radial-gradient(ellipse 45% 35% at 50% 96%,rgba(16,185,129,.04) 0%,transparent 58%);
+  animation:bgpulse 18s ease-in-out infinite alternate;
+}
+@keyframes bgpulse{0%{opacity:.8;}100%{opacity:1;}}
+
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;
+  background-image:radial-gradient(rgba(124,58,237,.12) 1px,transparent 1px);
+  background-size:32px 32px;opacity:.35;
 }
 
+/* ═══════════════════════════════ SCROLL */
+.scr::-webkit-scrollbar{width:3px;}
+.scr::-webkit-scrollbar-thumb{background:rgba(124,58,237,.35);border-radius:20px;}
+.scr::-webkit-scrollbar-track{background:transparent;}
+
+/* ═══════════════════════════════ GLASS */
+.glass{
+  background:rgba(7,12,28,.88);
+  backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);
+  border:1px solid var(--border);position:relative;z-index:1;
+}
+.glass::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;
+  background:repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(124,58,237,.012) 28px,rgba(124,58,237,.012) 29px);
+  pointer-events:none;
+}
+
+/* ═══════════════════════════════ INPUTS */
 .ibox{
   background:rgba(255,255,255,.03);
   border:1px solid rgba(255,255,255,.08);
-  color:var(--txt);
-  outline:none;
-  padding:12px 16px;
-  border-radius:12px;
-  font-family:var(--head);
-  font-size:14px;
+  color:var(--txt);outline:none;transition:.2s;
+  font-family:var(--head);font-size:14px;
 }
-.ibox:focus{border-color:var(--p);}
+.ibox:focus{border-color:var(--p);box-shadow:0 0 0 2px rgba(124,58,237,.16);}
+.ibox::placeholder{color:var(--txtm);}
 
-.btnP{
-  padding:12px 20px;
-  border-radius:12px;
-  background:linear-gradient(135deg,#5418c8,#7c3aed);
-  color:#fff;
-  font-size:14px;
-  cursor:pointer;
-  border:none;
-  font-weight:600;
-  width:100%;
+/* ═══════════════════════════════ MODE BUTTONS */
+.modeBtn{
+  border:1px solid rgba(255,255,255,.07);color:var(--txtd);
+  background:none;cursor:pointer;font-size:10px;letter-spacing:2.5px;
+  transition:.2s;font-family:var(--mono);padding:8px 18px;border-radius:30px;
 }
-.btnP:hover{opacity:.86;}
-
-.btnS{
-  padding:9px 16px;
-  border-radius:10px;
-  background:rgba(255,255,255,.04);
-  border:1px solid rgba(255,255,255,.09);
-  color:var(--txtd);
-  font-size:13px;
-  cursor:pointer;
+.modeBtn:hover{border-color:rgba(124,58,237,.4);color:var(--txt);}
+.modeActive{
+  border-color:var(--p)!important;color:#fff!important;
+  box-shadow:0 0 20px rgba(124,58,237,.22);
 }
+.modeActive.fast-active{background:rgba(34,197,94,.14)!important;border-color:rgba(74,222,128,.5)!important;color:#4ade80!important;}
+.modeActive.code-active{background:rgba(59,130,246,.14)!important;border-color:rgba(96,165,250,.5)!important;color:#60a5fa!important;}
+.modeActive.think-active{background:rgba(251,146,60,.14)!important;border-color:rgba(251,146,60,.5)!important;color:#fb923c!important;}
 
-.scr::-webkit-scrollbar{width:3px;}
-.scr::-webkit-scrollbar-thumb{background:rgba(124,58,237,.35);border-radius:20px;}
-
+/* ═══════════════════════════════ CHAT BUBBLES */
 .userBubble{
   background:linear-gradient(135deg,rgba(26,16,80,.95),rgba(18,12,56,.95));
   border:1px solid rgba(124,58,237,.18);
-  padding:13px 18px;
-  border-radius:20px 20px 4px 20px;
-  max-width:78%;
-  word-break:break-word;
-  font-size:14px;
-  line-height:1.72;
+  padding:13px 18px;border-radius:20px 20px 4px 20px;
+  display:inline-block;max-width:78%;word-break:break-word;
+  font-size:14px;line-height:1.72;
+  box-shadow:0 6px 28px rgba(0,0,0,.35);
+  animation:siR .22s ease;font-weight:400;
 }
+@keyframes siR{from{opacity:0;transform:translateX(14px);}to{opacity:1;transform:translateX(0);}}
+@keyframes siL{from{opacity:0;transform:translateX(-14px);}to{opacity:1;transform:translateX(0);}}
 
 .botBox{
   background:rgba(10,15,34,.82);
   border:1px solid rgba(124,58,237,.10);
   border-left:2px solid var(--p);
-  padding:16px 20px;
-  border-radius:0 20px 20px 20px;
-  font-size:14px;
-  line-height:1.82;
+  padding:16px 20px;border-radius:0 20px 20px 20px;
+  font-size:14px;line-height:1.82;
+  box-shadow:0 6px 28px rgba(0,0,0,.22);
+  animation:siL .22s ease;position:relative;overflow:hidden;
+}
+.botBox::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,var(--p),rgba(124,58,237,.0));opacity:.5;
 }
 
 .modelTag{
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  padding:2px 11px;
-  border-radius:20px;
-  font-size:10px;
-  font-family:var(--mono);
+  display:inline-flex;align-items:center;gap:5px;
+  padding:2px 11px;border-radius:20px;font-size:10px;
+  letter-spacing:1.5px;font-family:var(--mono);font-weight:400;
 }
-.tag-fast{background:rgba(34,197,94,.1);color:#4ade80;}
-.tag-code{background:rgba(59,130,246,.1);color:#60a5fa;}
-.tag-think{background:rgba(251,146,60,.1);color:#fb923c;}
+.tag-fast  {background:rgba(34,197,94,.10);border:1px solid rgba(74,222,128,.22);color:#4ade80;}
+.tag-code  {background:rgba(59,130,246,.10);border:1px solid rgba(96,165,250,.22);color:#60a5fa;}
+.tag-think {background:rgba(251,146,60,.10);border:1px solid rgba(251,146,60,.22);color:#fb923c;}
+.tag-sys   {background:rgba(124,58,237,.10);border:1px solid rgba(167,139,250,.22);color:#a78bfa;}
 
-.modeBtn{
-  border:1px solid rgba(255,255,255,.07);
-  color:var(--txtd);
-  background:none;
-  cursor:pointer;
-  font-size:10px;
-  letter-spacing:2.5px;
-  padding:8px 18px;
-  border-radius:30px;
-  font-family:var(--mono);
-}
-.modeActive{
-  border-color:var(--p)!important;
-  color:#fff!important;
+.ragBadge{
+  display:inline-flex;align-items:center;gap:4px;
+  background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2);
+  color:var(--green);font-size:10px;padding:2px 9px;border-radius:20px;
+  letter-spacing:1px;font-family:var(--mono);
 }
 
-.hCard{
-  padding:9px 12px;
-  border-radius:11px;
-  border:1px solid rgba(255,255,255,.04);
+/* ═══════════════════════════════ TOOL CARDS */
+.toolCard{
+  padding:9px 11px;border-radius:12px;
+  border:1px solid rgba(255,255,255,.05);
   background:rgba(255,255,255,.018);
-  cursor:pointer;
-  font-size:12px;
-  color:var(--txtd);
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
+  display:flex;align-items:center;gap:9px;
+  cursor:pointer;transition:.15s;font-size:12.5px;color:var(--txtd);
 }
+.toolCard:hover{border-color:rgba(124,58,237,.42);background:var(--pdim);color:var(--txt);transform:translateX(2px);}
+.tIcon{width:27px;height:27px;border-radius:8px;background:rgba(124,58,237,.09);border:1px solid rgba(124,58,237,.18);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+
+/* ═══════════════════════════════ HISTORY CARDS */
+.hCard{
+  padding:9px 12px;border-radius:11px;
+  border:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.018);
+  cursor:pointer;transition:.15s;font-size:12px;color:var(--txtd);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hCard:hover{border-color:rgba(124,58,237,.32);color:var(--txt);}
 .hCard.active{border-color:var(--p);background:var(--pdim);color:var(--txt);}
 
-.sendBtn{
-  width:48px;
-  height:48px;
-  border-radius:13px;
-  background:linear-gradient(135deg,#5418c8,#7c3aed);
-  border:none;
-  cursor:pointer;
-  font-size:18px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-}
+/* ═══════════════════════════════ PROFILE */
+.profileZone{border-top:1px solid rgba(255,255,255,.055);padding-top:12px;position:relative;}
+.profileCard{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;cursor:pointer;transition:.15s;border:1px solid rgba(255,255,255,.04);}
+.profileCard:hover{background:var(--pdim);border-color:rgba(124,58,237,.28);}
+.avatar{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#4c1d95,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;border:1px solid rgba(124,58,237,.32);font-family:var(--mono);}
+.avatarGuest{background:linear-gradient(135deg,#1a2035,#2a3550)!important;border-color:rgba(255,255,255,.08)!important;}
 
-.toast{
-  position:fixed;
-  bottom:22px;
-  left:50%;
-  transform:translateX(-50%);
-  background:#0d1428;
-  border:1px solid rgba(124,58,237,.38);
-  color:var(--v);
-  padding:10px 22px;
-  border-radius:22px;
-  font-size:13px;
-  z-index:999999;
+.profileMenu{
+  position:absolute;bottom:calc(100% + 8px);left:0;right:0;
+  background:#09112a;border:1px solid rgba(124,58,237,.22);
+  border-radius:18px;padding:8px;z-index:9999;display:none;
+  box-shadow:0 -24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(124,58,237,.08);
 }
+.profileMenu.open{display:block;animation:popUp .15s ease;}
+@keyframes popUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
 
-.overlay{
-  position:fixed;
-  inset:0;
-  background:rgba(0,0,0,.75);
-  backdrop-filter:blur(12px);
-  display:none;
-  align-items:center;
-  justify-content:center;
-  z-index:99999;
-}
-.overlay.open{display:flex;}
+.pmItem{padding:9px 13px;border-radius:11px;cursor:pointer;transition:.15s;font-size:13px;color:rgba(255,255,255,.68);display:flex;align-items:center;gap:10px;}
+.pmItem:hover{background:rgba(255,255,255,.055);color:#fff;}
+.pmItem.danger{color:var(--red);}
+.pmItem.danger:hover{background:rgba(248,113,113,.07);}
+.pmDiv{height:1px;background:rgba(255,255,255,.07);margin:5px 0;}
+
+/* ═══════════════════════════════ OVERLAYS */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;z-index:99999;}
+.overlay.open{display:flex;animation:fadeIn .16s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
 
 .modalCard{
-  background:#07101f;
-  border:1px solid rgba(124,58,237,.22);
-  border-radius:22px;
-  padding:28px;
-  width:480px;
-  max-width:94vw;
+  width:480px;max-width:94vw;max-height:90vh;overflow-y:auto;
+  background:#07101f;border:1px solid rgba(124,58,237,.22);
+  border-radius:22px;padding:28px;
+  box-shadow:0 32px 80px rgba(0,0,0,.72),0 0 0 1px rgba(124,58,237,.07);
+  animation:modalIn .2s ease;
 }
+.modalCard.wide{width:560px;}
+@keyframes modalIn{from{opacity:0;transform:scale(.97) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
+
+.mHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;}
+.mTitle{font-size:19px;font-weight:700;color:var(--v);letter-spacing:.3px;}
+.closeBtn{color:var(--txtm);font-size:20px;background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:8px;transition:.15s;line-height:1;}
+.closeBtn:hover{color:var(--txt);background:rgba(255,255,255,.06);}
+
+/* ═══════════════════════════════ BUTTONS */
+.btnP{
+  padding:12px 20px;border-radius:12px;
+  background:linear-gradient(135deg,#5418c8,#7c3aed);
+  color:#fff;font-size:14px;cursor:pointer;border:none;
+  transition:.2s;font-family:var(--head);font-weight:600;
+  box-shadow:0 4px 18px rgba(124,58,237,.28);width:100%;
+}
+.btnP:hover{opacity:.86;transform:translateY(-1px);box-shadow:0 6px 24px rgba(124,58,237,.38);}
+.btnS{
+  padding:9px 16px;border-radius:10px;background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.09);color:var(--txtd);
+  font-size:13px;cursor:pointer;transition:.15s;font-family:var(--head);
+}
+.btnS:hover{background:rgba(255,255,255,.08);color:var(--txt);}
+
+.sep{height:1px;background:rgba(255,255,255,.055);margin:16px 0;}
+.fLabel{font-size:10px;letter-spacing:2.5px;color:var(--txtm);margin-bottom:7px;font-family:var(--mono);}
+
+/* ═══════════════════════════════ SETTINGS TABS */
+.sTab{padding:8px 15px;border-radius:10px;cursor:pointer;font-size:11px;letter-spacing:2px;font-family:var(--mono);transition:.15s;border:1px solid transparent;color:var(--txtd);}
+.sTab:hover{color:var(--txt);background:rgba(255,255,255,.04);}
+.sTab.active{background:var(--pdim);border-color:rgba(124,58,237,.3);color:var(--v);}
+
+/* ═══════════════════════════════ TOGGLE */
+.toggle{position:relative;width:42px;height:24px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:rgba(255,255,255,.09);border-radius:24px;transition:.2s;border:1px solid rgba(255,255,255,.11);}
+.slider:before{content:'';position:absolute;height:18px;width:18px;left:3px;bottom:2px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.4);}
+input:checked+.slider{background:var(--p);border-color:var(--p);}
+input:checked+.slider:before{transform:translateX(18px);}
+
+/* ═══════════════════════════════ COLOR SWATCHES */
+.swatch{width:28px;height:28px;border-radius:8px;cursor:pointer;transition:.15s;border:2px solid transparent;flex-shrink:0;}
+.swatch:hover,.swatch.sel{transform:scale(1.18);border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.3);}
+
+/* ═══════════════════════════════ STAT PILL */
+.statP{background:var(--pdim);border:1px solid rgba(124,58,237,.15);border-radius:12px;padding:12px 16px;text-align:center;}
+.statP .val{font-size:22px;font-weight:700;color:var(--v);font-family:var(--mono);line-height:1;}
+.statP .lbl{font-size:9px;color:var(--txtm);letter-spacing:2.5px;margin-top:4px;font-family:var(--mono);}
+
+/* ═══════════════════════════════ RAG */
+.uploadZone{border:1.5px dashed rgba(124,58,237,.32);border-radius:14px;padding:18px;text-align:center;cursor:pointer;transition:.2s;background:rgba(124,58,237,.03);}
+.uploadZone:hover{border-color:var(--p);background:var(--pdim);}
+.bookCard{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.055);padding:8px 10px;border-radius:11px;display:flex;align-items:center;gap:8px;font-size:12px;transition:.15s;}
+.bookCard:hover{border-color:rgba(124,58,237,.28);}
+.delBtn{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);padding:3px 7px;border-radius:7px;cursor:pointer;font-size:10px;color:var(--red);flex-shrink:0;transition:.15s;font-family:var(--mono);}
+.delBtn:hover{background:rgba(239,68,68,.18);}
+
+/* ═══════════════════════════════ TOOL RESULT */
+.resultBox{background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:14px;margin-top:14px;font-size:12.5px;line-height:1.72;white-space:pre-wrap;word-break:break-all;color:var(--txtd);max-height:260px;overflow-y:auto;font-family:var(--mono);}
+.resultBox.success{border-color:rgba(16,185,129,.22);background:rgba(16,185,129,.025);}
+.resultBox.error{border-color:rgba(248,113,113,.22);color:var(--red);background:rgba(248,113,113,.025);}
+
+/* ═══════════════════════════════ TYPING */
+@keyframes blink{0%,80%,100%{opacity:.18;}40%{opacity:1;}}
+.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--v);animation:blink 1.4s infinite both;}
+.dot:nth-child(2){animation-delay:.2s;}
+.dot:nth-child(3){animation-delay:.4s;}
+
+/* ═══════════════════════════════ MISC */
+.newChatBtn{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(124,58,237,.38);color:var(--v);background:rgba(124,58,237,.06);cursor:pointer;font-size:10px;letter-spacing:3px;transition:.15s;font-family:var(--mono);}
+.newChatBtn:hover{background:rgba(124,58,237,.15);border-color:var(--p);}
+
+.sendBtn{width:48px;height:48px;border-radius:13px;flex-shrink:0;background:linear-gradient(135deg,#5418c8,#7c3aed);border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:.2s;box-shadow:0 4px 16px rgba(124,58,237,.32);}
+.sendBtn:hover{opacity:.84;transform:scale(1.06);}
+.sendBtn:active{transform:scale(.94);}
+
+.attachBtn{
+  width:40px;height:40px;border-radius:12px;
+  background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.22);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:.2s;font-size:16px;
+}
+.attachBtn:hover{background:var(--pdim);border-color:var(--p);}
+
+.attachFilePill{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;
+  background:rgba(255,255,255,.05);border-radius:20px;font-size:11px;
+  font-family:var(--mono);color:var(--txtd);
+}
+.attachFilePill .removeAttach{cursor:pointer;color:var(--red);margin-left:4px;}
+
+/* Welcome screen */
+.welcomeScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:16px;animation:fadeIn .4s ease;}
+.wGlyph{font-size:54px;animation:pulse 3.2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 14px rgba(124,58,237,.38));}50%{filter:drop-shadow(0 0 34px rgba(124,58,237,.72));}}
+.qpBtn{padding:8px 16px;border-radius:20px;border:1px solid rgba(124,58,237,.2);background:rgba(124,58,237,.05);font-size:12px;color:var(--txtd);cursor:pointer;transition:.15s;}
+.qpBtn:hover{border-color:var(--p);background:var(--pdim);color:var(--txt);}
+
+.midPill{display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;font-size:10px;letter-spacing:1.5px;font-family:var(--mono);color:var(--txtd);border:1px solid var(--border);background:rgba(255,255,255,.02);}
+.mdot{width:6px;height:6px;border-radius:50%;animation:blink 2.2s ease infinite;}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0d1428;border:1px solid rgba(124,58,237,.38);color:var(--v);padding:10px 22px;border-radius:22px;font-size:13px;z-index:999999;pointer-events:none;animation:fadeIn .2s ease;}
+
+.scanBar{position:relative;overflow:hidden;}
+.scanBar::after{content:'';position:absolute;left:0;width:100%;height:35%;background:linear-gradient(to bottom,transparent,rgba(124,58,237,.038),transparent);animation:scan 7s linear infinite;pointer-events:none;}
+@keyframes scan{0%{top:-60%;}100%{top:160%;}}
+
+@media(max-width:1100px){#ragSidebar{display:none!important;}}
+@media(max-width:760px){#mainSidebar{display:none!important;}}
 </style>
 </head>
 <body>
 
+<!-- AUTH OVERLAY -->
 <div id="authOverlay" class="overlay">
 <div class="modalCard">
-  <div style="display:flex;justify-content:space-between;margin-bottom:22px;">
-    <div id="authTitle" style="font-size:19px;font-weight:700;color:var(--v);">🔑 Login</div>
-    <button onclick="closeAuth()" style="color:var(--txtm);background:none;border:none;font-size:20px;cursor:pointer;">✕</button>
+  <div class="mHead">
+    <div id="authTitle" class="mTitle">🔑 Login</div>
+    <button onclick="closeAuth()" class="closeBtn">✕</button>
   </div>
   <div id="authNameWrap" style="display:none;margin-bottom:14px;">
-    <input id="authName" class="ibox" placeholder="Full name" style="width:100%;">
+    <div class="fLabel">FULL NAME</div>
+    <input id="authName" class="ibox" placeholder="Your name" style="width:100%;padding:12px 15px;border-radius:12px;">
   </div>
   <div style="margin-bottom:14px;">
-    <input id="authEmail" class="ibox" type="email" placeholder="Email" style="width:100%;">
+    <div class="fLabel">EMAIL ADDRESS</div>
+    <input id="authEmail" class="ibox" type="email" placeholder="you@example.com" style="width:100%;padding:12px 15px;border-radius:12px;">
   </div>
   <div style="margin-bottom:22px;">
-    <input id="authPass" type="password" class="ibox" placeholder="Password" style="width:100%;">
+    <div class="fLabel">PASSWORD</div>
+    <div style="position:relative;">
+      <input id="authPass" type="password" class="ibox" placeholder="••••••••" style="width:100%;padding:12px 15px;padding-right:64px;border-radius:12px;">
+      <button onclick="togglePw()" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--v);background:none;border:none;cursor:pointer;letter-spacing:1px;font-family:var(--mono);">SHOW</button>
+    </div>
   </div>
   <button id="authSubmitBtn" onclick="submitAuth()" class="btnP">Login</button>
   <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--txtm);">
     <span id="switchText">Don't have an account?</span>
-    <button onclick="switchAuth()" id="switchBtn" style="color:var(--v);background:none;border:none;cursor:pointer;">Sign Up</button>
+    <button onclick="switchAuth()" id="switchBtn" style="color:var(--v);background:none;border:none;cursor:pointer;margin-left:5px;font-size:13px;font-family:var(--head);">Sign Up</button>
   </div>
-  <div id="authMsg" style="color:var(--red);font-size:12px;margin-top:10px;text-align:center;"></div>
+  <div id="authMsg" style="color:var(--red);font-size:12.5px;margin-top:10px;min-height:16px;text-align:center;font-family:var(--mono);"></div>
 </div>
 </div>
 
 <!-- MAIN LAYOUT -->
-<div style="height:100vh;display:flex;gap:8px;padding:8px;overflow:hidden;">
+<div style="height:100vh;display:flex;gap:8px;padding:8px;overflow:hidden;position:relative;z-index:1;">
 
   <!-- LEFT SIDEBAR -->
-  <div class="glass" style="width:250px;display:flex;flex-direction:column;padding:14px;overflow:hidden;">
+  <div id="mainSidebar" class="glass" style="width:250px;min-width:250px;display:flex;flex-direction:column;padding:14px;overflow:hidden;border-radius:20px;">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
-      <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#4c1d95,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:18px;">⚡</div>
+      <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#4c1d95,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 4px 14px rgba(124,58,237,.38);">⚡</div>
       <div>
         <div style="font-size:15px;letter-spacing:5px;color:var(--v);font-family:var(--mono);">CIPHER</div>
-        <div style="font-size:9px;color:var(--txtm);font-family:var(--mono);">AI CYBER ASSISTANT</div>
+        <div style="font-size:9px;color:var(--txtm);letter-spacing:2px;font-family:var(--mono);">AI CYBER ASSISTANT</div>
       </div>
     </div>
-    
-    <button onclick="newChat()" style="margin-bottom:14px;padding:10px;border-radius:12px;border:1px solid rgba(124,58,237,.38);color:var(--v);background:rgba(124,58,237,.06);cursor:pointer;font-family:var(--mono);font-size:10px;">+ NEW CHAT</button>
-    
-    <div style="font-size:10px;color:var(--txtm);margin-bottom:7px;font-family:var(--mono);">HISTORY</div>
-    <div id="historyBox" class="scr" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:14px;"></div>
-    
-    <div style="margin-top:auto;padding-top:12px;border-top:1px solid rgba(255,255,255,.055);">
-      <div style="display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;cursor:pointer;" onclick="toggleProfileMenu()">
-        <div id="profileAvatar" style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#1a2035,#2a3550);display:flex;align-items:center;justify-content:center;font-size:13px;font-family:var(--mono);">GU</div>
-        <div style="flex:1;">
-          <div id="profileName" style="font-size:13px;font-weight:600;">Guest User</div>
-          <div id="profileRole" style="font-size:9px;color:var(--txtm);font-family:var(--mono);">GUEST</div>
+    <div class="sep" style="margin:0 0 12px;"></div>
+    <button onclick="newChat()" class="newChatBtn" style="margin-bottom:14px;">+ NEW CHAT</button>
+    <div class="fLabel" style="margin-bottom:7px;">HISTORY</div>
+    <div id="historyBox" class="scr" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;min-height:0;margin-bottom:14px;"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+      <div class="fLabel">SECURITY TOOLS</div>
+      <button id="toolToggleBtn" onclick="toggleToolsPanel()" style="font-size:10px;color:var(--v);background:none;border:none;cursor:pointer;letter-spacing:1px;font-family:var(--mono);">HIDE</button>
+    </div>
+    <div id="toolsPanel" class="scr" style="max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;margin-bottom:14px;">
+      <div class="toolCard" onclick="openTool('hash')"><div class="tIcon">🔐</div><span>Hash Generator</span></div>
+      <div class="toolCard" onclick="openTool('base64')"><div class="tIcon">📦</div><span>Base64 Encoder</span></div>
+      <div class="toolCard" onclick="openTool('password')"><div class="tIcon">🔑</div><span>Password Strength</span></div>
+      <div class="toolCard" onclick="openTool('jwt')"><div class="tIcon">🪪</div><span>JWT Decoder</span></div>
+      <div class="toolCard" onclick="openTool('headers')"><div class="tIcon">🛡</div><span>Header Scanner</span></div>
+      <div class="toolCard" onclick="openTool('logs')"><div class="tIcon">📜</div><span>Log Analyzer</span></div>
+      <div class="toolCard" onclick="openTool('whois')"><div class="tIcon">🌐</div><span>Whois Lookup</span></div>
+      <div class="toolCard" onclick="openTool('dns')"><div class="tIcon">📡</div><span>DNS Resolver</span></div>
+    </div>
+    <div class="profileZone">
+      <div id="profileMenu" class="profileMenu">
+        <div id="pmGuest">
+          <div style="padding:6px 12px 4px;font-size:9px;color:var(--txtm);letter-spacing:2.5px;font-family:var(--mono);">GUEST SESSION</div>
+          <div class="pmItem" onclick="openAuth('login')"><span>🔑</span><span>Login</span></div>
+          <div class="pmItem" onclick="openAuth('signup')"><span>✨</span><span>Create Account</span></div>
+        </div>
+        <div id="pmLoggedIn" style="display:none;">
+          <div class="pmItem" onclick="openSettings()"><span>⚙️</span><span>Settings</span></div>
+          <div class="pmItem" onclick="openPersona()"><span>🎨</span><span>Personalization</span></div>
+          <div class="pmDiv"></div>
+          <div class="pmItem danger" onclick="doLogout()"><span>🚪</span><span>Logout</span></div>
+        </div>
+        <div id="pmGuest2" style="display:none;">
+          <div class="pmDiv"></div>
+          <div class="pmItem" onclick="openSettings()"><span>⚙️</span><span>Settings</span></div>
+          <div class="pmItem" onclick="openPersona()"><span>🎨</span><span>Personalization</span></div>
         </div>
       </div>
-      <div id="profileMenu" style="display:none;margin-top:8px;background:#09112a;border:1px solid rgba(124,58,237,.22);border-radius:12px;padding:6px;">
-        <div onclick="openAuth('login')" style="padding:8px 12px;cursor:pointer;font-size:12px;">🔑 Login</div>
-        <div onclick="openAuth('signup')" style="padding:8px 12px;cursor:pointer;font-size:12px;">✨ Sign Up</div>
-        <div style="height:1px;background:rgba(255,255,255,.07);margin:4px 0;"></div>
-        <div onclick="doLogout()" style="padding:8px 12px;cursor:pointer;font-size:12px;color:var(--red);">🚪 Logout</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MAIN CHAT -->
-  <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;">
-    <div class="glass" style="padding:12px 20px;display:flex;justify-content:space-between;align-items:center;">
-      <div style="display:flex;align-items:center;gap:12px;">
-        <span style="font-size:18px;">⚡</span>
-        <span style="color:var(--v);font-family:var(--mono);font-size:12px;">AI SECURITY CORE</span>
-      </div>
-      <div style="display:flex;gap:7px;">
-        <button onclick="setMode('thinking')" class="modeBtn">THINK</button>
-        <button onclick="setMode('fast')" class="modeBtn modeActive">FAST</button>
-        <button onclick="setMode('code')" class="modeBtn">CODE</button>
-      </div>
-    </div>
-
-    <div id="chatBox" class="glass scr" style="flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:14px;"></div>
-
-    <!-- Chat Input with File Upload -->
-    <div class="glass" style="padding:10px;display:flex;gap:8px;align-items:flex-end;">
-      <label class="attachBtn" style="width:40px;height:40px;border-radius:12px;background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.22);display:flex;align-items:center;justify-content:center;cursor:pointer;">
-        📎
-        <input type="file" id="chatFileInput" hidden multiple accept=".txt,.pdf,.docx,.py,.js,.json,.md" onchange="attachFilesToChat()">
-      </label>
-      <textarea id="prompt" rows="2" placeholder="Ask anything... (Enter to send, Shift+Enter for newline)" class="ibox" style="flex:1;resize:none;line-height:1.65;" onkeydown="handleKey(event)"></textarea>
-      <button onclick="sendMsg()" class="sendBtn">➤</button>
-    </div>
-    <div id="attachedPreview" style="display:none;padding:0 10px 5px 10px;gap:6px;flex-wrap:wrap;"></div>
-  </div>
-
-  <!-- RAG SIDEBAR -->
-  <div class="glass" style="width:250px;display:flex;flex-direction:column;padding:14px;overflow:hidden;">
-    <div style="font-size:12px;color:var(--v);font-family:var(--mono);margin-bottom:12px;">📚 RAG CORE</div>
-    <label style="display:block;margin-bottom:12px;cursor:pointer;">
-      <input type="file" id="fileUpload" hidden multiple accept=".txt,.pdf,.docx" onchange="uploadFiles()">
-      <div style="border:1.5px dashed rgba(124,58,237,.32);border-radius:14px;padding:18px;text-align:center;">
-        <div>⬆️ Upload Documents</div>
-        <div style="font-size:10px;color:var(--txtm);">PDF · TXT · DOCX</div>
-      </div>
-    </label>
-    <div style="font-size:10px;color:var(--txtm);margin-bottom:7px;">UPLOADED FILES</div>
-    <div id="booksList" class="scr" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;"></div>
-  </div>
-</div>
-
-<script>
-// STATE
-let mode = "fast";
-let chats = [];
-let curChat = null;
-let authMode = "login";
-let loggedUser = null;
-let attachedFiles = [];
-
-const MODE_INFO = {
-  fast: { label: "FAST · Llama 3.3 70B", tag: "tag-fast", icon: "⚡" },
-  code: { label: "CODE · DeepSeek R1", tag: "tag-code", icon: "💻" },
-  thinking: { label: "THINK · Qwen3-32B", tag: "tag-think", icon: "🧠" },
-};
-
-// INIT
-document.addEventListener("DOMContentLoaded", async () => {
-  loadChats();
-  loadBooks();
-  showWelcome();
-  
-  // Close profile menu on outside click
-  document.addEventListener("click", (e) => {
-    const menu = document.getElementById("profileMenu");
-    if (menu && !menu.contains(e.target) && !e.target.closest(".profileCard")) {
-      menu.style.display = "none";
-    }
-  });
-  
-  try {
-    const res = await fetch("/me");
-    const data = await res.json();
-    if (data.ok) { loggedUser = data.user; updateUserUI(); }
-  } catch {}
-});
-
-// UTILITIES
-function toast(msg) {
-  const t = document.createElement("div");
-  t.className = "toast";
-  t.textContent = msg;
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2200);
-}
-
-function esc(t) {
-  return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function scrollBottom() {
-  const box = document.getElementById("chatBox");
-  box.scrollTop = box.scrollHeight;
-}
-
-function clearWelcome() {
-  const w = document.querySelector(".welcomeScreen");
-  if (w) w.remove();
-}
-
-function showWelcome() {
-  const chatBox = document.getElementById("chatBox");
-  chatBox.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:16px;">
-    <div style="font-size:54px;">⚡</div>
-    <div style="font-size:14px;color:var(--v);font-family:var(--mono);">CIPHER AI READY</div>
-    <div style="font-size:13px;color:var(--txtd);text-align:center;">Multi-engine security intelligence. Ask anything.</div>
-  </div>`;
-}
-
-// FILE ATTACHMENT IN CHAT
-function attachFilesToChat() {
-  const input = document.getElementById("chatFileInput");
-  const files = Array.from(input.files);
-  
-  for (const file of files) {
-    if (!attachedFiles.find(f => f.name === file.name)) {
-      attachedFiles.push({ name: file.name, file: file, content: null });
-      
-      // Read file content
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const idx = attachedFiles.findIndex(f => f.name === file.name);
-        if (idx !== -1) attachedFiles[idx].content = e.target.result;
-      };
-      reader.readAsText(file);
-    }
-  }
-  
-  updateAttachedPreview();
-  input.value = "";
-  toast(`${files.length} file(s) attached`);
-}
-
-function updateAttachedPreview() {
-  const container = document.getElementById("attachedPreview");
-  if (!attachedFiles.length) {
-    container.style.display = "none";
-    return;
-  }
-  container.style.display = "flex";
-  container.innerHTML = attachedFiles.map((f, i) => `
-    <div class="attachFilePill" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:rgba(255,255,255,.05);border-radius:20px;font-size:11px;">
-      📎 ${f.name.length > 20 ? f.name.slice(0, 17) + '...' : f.name}
-      <span onclick="removeAttachedFile(${i})" style="cursor:pointer;color:var(--red);">✕</span>
-    </div>
-  `).join("");
-}
-
-function removeAttachedFile(idx) {
-  attachedFiles.splice(idx, 1);
-  updateAttachedPreview();
-}
-
-// MODE
-function setMode(m) {
-  mode = m;
-  document.querySelectorAll(".modeBtn").forEach(btn => {
-    btn.classList.remove("modeActive");
-  });
-  event.target.classList.add("modeActive");
-}
-
-// CHAT UI
-function addUserMsg(text) {
-  clearWelcome();
-  const d = document.createElement("div");
-  d.style.cssText = "display:flex;justify-content:flex-end;";
-  d.innerHTML = `<div class="userBubble">${esc(text)}</div>`;
-  document.getElementById("chatBox").appendChild(d);
-  scrollBottom();
-}
-
-function addBotMsg(modeKey, text) {
-  clearWelcome();
-  const info = MODE_INFO[modeKey] || MODE_INFO.fast;
-  const d = document.createElement("div");
-  d.className = "botBox";
-  d.innerHTML = `
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
-      <span class="modelTag ${info.tag}">${info.icon} ${info.label}</span>
-    </div>
-    <div style="white-space:pre-wrap;word-break:break-word;">${esc(text)}</div>`;
-  document.getElementById("chatBox").appendChild(d);
-  scrollBottom();
-}
-
-function addTyping() {
-  clearWelcome();
-  const info = MODE_INFO[mode];
-  const d = document.createElement("div");
-  d.className = "botBox";
-  d.id = "typingDot";
-  d.innerHTML = `
-    <div style="margin-bottom:8px;"><span class="modelTag ${info.tag}">${info.icon} ${info.label}</span></div>
-    <div style="display:flex;gap:6px;padding:4px 0;">
-      <span style="width:5px;height:5px;border-radius:50%;background:var(--v);animation:blink 1.4s infinite;"></span>
-      <span style="width:5px;height:5px;border-radius:50%;background:var(--v);animation:blink 1.4s infinite .2s;"></span>
-      <span style="width:5px;height:5px;border-radius:50%;background:var(--v);animation:blink 1.4s infinite .4s;"></span>
-    </div>`;
-  document.getElementById("chatBox").appendChild(d);
-  scrollBottom();
-  return d;
-}
-
-// SEND MESSAGE
-async function sendMsg() {
-  const el = document.getElementById("prompt");
-  const text = el.value.trim();
-  
-  let finalMessage = text;
-  let hasAttachments = attachedFiles.length > 0;
-  
-  if (hasAttachments) {
-    finalMessage += "\n\n[ATTACHED FILES]\n";
-    for (const f of attachedFiles) {
-      finalMessage += `\n📎 ${f.name}:\n${f.content || "[Unable to read content]"}\n`;
-    }
-  }
-  
-  if (!finalMessage.trim()) return;
-  
-  addUserMsg(text || "[Attached files]");
-  el.value = "";
-  
-  const typing = addTyping();
-  
-  try {
-    const body = {
-      message: finalMessage,
-      mode: mode,
-      personality: "expert",
-      customPrompt: "",
-      topK: 4,
-    };
-    const res = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = await res.json();
-    typing.remove();
-    addBotMsg(data.mode_used || mode, data.response || "No response.");
-    
-    // Save chat
-    if (finalMessage && data.response) {
-      if (!curChat) {
-        curChat = { id: Date.now(), title: (text || "Attachment").slice(0, 36), messages: [] };
-        chats.unshift(curChat);
-      }
-      curChat.messages.push({ user: finalMessage, bot: data.response, modeKey: data.mode_used || mode });
-      try { localStorage.setItem("cipher_history", JSON.stringify(chats)); } catch {}
-      renderHistory();
-    }
-    
-    // Clear attachments after send
-    attachedFiles = [];
-    updateAttachedPreview();
-    
-  } catch (err) {
-    typing.remove();
-    addBotMsg(mode, "❌ Server Error: " + err.message);
-  }
-}
-
-// HISTORY with 3-dot menu
-function renderHistory() {
-  const box = document.getElementById("historyBox");
-  box.innerHTML = "";
-  if (!chats.length) {
-    box.innerHTML = `<div style="font-size:11px;color:var(--txtm);text-align:center;padding:12px;">No chats yet</div>`;
-    return;
-  }
-  
-  chats.forEach((chat, idx) => {
-    const wrapper = document.createElement("div");
-    wrapper.style.position = "relative";
-    wrapper.style.display = "flex";
-    wrapper.style.alignItems = "center";
-    wrapper.style.gap = "6px";
-    wrapper.style.marginBottom = "4px";
-    
-    const card = document.createElement("div");
-    card.className = "hCard" + (curChat && chat.id === curChat.id ? " active" : "");
-    card.textContent = chat.title;
-    card.style.flex = "1";
-    card.onclick = () => loadChat(chat.id);
-    
-    const menuBtn = document.createElement("button");
-    menuBtn.textContent = "⋯";
-    menuBtn.style.cssText = "background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:12px;color:var(--txtd);";
-    menuBtn.onclick = (e) => {
-      e.stopPropagation();
-      closeAllMenus();
-      const menu = document.getElementById(`menu-${chat.id}`);
-      if (menu) menu.style.display = "block";
-    };
-    
-    const menu = document.createElement("div");
-    menu.id = `menu-${chat.id}`;
-    menu.style.cssText = "position:absolute;right:0;top:100%;background:#09112a;border:1px solid rgba(124,58,237,.22);border-radius:12px;padding:6px;min-width:130px;z-index:1000;display:none;";
-    menu.innerHTML = `
-      <div onclick="renameChat(${chat.id})" style="padding:8px 12px;border-radius:8px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:8px;">✏️ Rename</div>
-      <div onclick="pinChat(${chat.id})" style="padding:8px 12px;border-radius:8px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:8px;">📌 Pin</div>
-      <div onclick="shareChat(${chat.id})" style="padding:8px 12px;border-radius:8px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:8px;">🔗 Share</div>
-      <div style="height:1px;background:rgba(255,255,255,.06);margin:4px 0;"></div>
-      <div onclick="deleteChat(${chat.id})" style="padding:8px 12px;border-radius:8px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:8px;color:var(--red);">🗑 Remove</div>
-    `;
-    
-    wrapper.appendChild(card);
-    wrapper.appendChild(menuBtn);
-    wrapper.appendChild(menu);
-    box.appendChild(wrapper);
-  });
-}
-
-function closeAllMenus() {
-  document.querySelectorAll("[id^='menu-']").forEach(m => m.style.display = "none");
-}
-
-function loadChat(id) {
-  const found = chats.find(x => x.id === id);
-  if (!found) return;
-  curChat = found;
-  const chatBox = document.getElementById("chatBox");
-  chatBox.innerHTML = "";
-  found.messages.forEach(m => {
-    const userDiv = document.createElement("div");
-    userDiv.style.cssText = "display:flex;justify-content:flex-end;";
-    userDiv.innerHTML = `<div class="userBubble">${esc(m.user)}</div>`;
-    chatBox.appendChild(userDiv);
-    
-    const info = MODE_INFO[m.modeKey || "fast"];
-    const botDiv = document.createElement("div");
-    botDiv.className = "botBox";
-    botDiv.innerHTML = `<div style="margin-bottom:8px;"><span class="modelTag ${info.tag}">${info.icon} ${info.label}</span></div><div>${esc(m.bot)}</div>`;
-    chatBox.appendChild(botDiv);
-  });
-  scrollBottom();
-  renderHistory();
-}
-
-function loadChats() {
-  try { chats = JSON.parse(localStorage.getItem("cipher_history") || "[]"); } catch { chats = []; }
-  renderHistory();
-}
-
-function newChat() {
-  curChat = null;
-  showWelcome();
-  renderHistory();
-  attachedFiles = [];
-  updateAttachedPreview();
-}
-
-function renameChat(id) {
-  const chat = chats.find(c => c.id === id);
-  if (!chat) return;
-  const newName = prompt("Enter new chat name:", chat.title);
-  if (newName && newName.trim()) {
-    chat.title = newName.trim().slice(0, 50);
-    try { localStorage.setItem("cipher_history", JSON.stringify(chats)); } catch {}
-    renderHistory();
-    toast("Chat renamed");
-  }
-  closeAllMenus();
-}
-
-function pinChat(id) {
-  const idx = chats.findIndex(c => c.id === id);
-  if (idx !== -1) {
-    const chat = chats[idx];
-    chats.splice(idx, 1);
-    chats.unshift(chat);
-    try { localStorage.setItem("cipher_history", JSON.stringify(chats)); } catch {}
-    renderHistory();
-    toast("Chat pinned to top");
-  }
-  closeAllMenus();
-}
-
-function shareChat(id) {
-  const chat = chats.find(c => c.id === id);
-  if (!chat) return;
-  const shareData = {
-    title: chat.title,
-    messages: chat.messages
-  };
-  const shareText = `${chat.title}\n\n${chat.messages.map(m => `Q: ${m.user}\nA: ${m.bot}`).join("\n\n")}`;
-  if (navigator.share) {
-    navigator.share({ title: chat.title, text: shareText }).catch(() => {});
-  } else {
-    navigator.clipboard.writeText(shareText);
-    toast("Chat copied to clipboard!");
-  }
-  closeAllMenus();
-}
-
-function deleteChat(id) {
-  if (!confirm("Delete this chat?")) return;
-  const idx = chats.findIndex(c => c.id === id);
-  if (idx !== -1) {
-    chats.splice(idx, 1);
-    if (curChat && curChat.id === id) {
-      curChat = null;
-      showWelcome();
-    }
-    try { localStorage.setItem("cipher_history", JSON.stringify(chats)); } catch {}
-    renderHistory();
-    toast("Chat deleted");
-  }
-  closeAllMenus();
-}
-
-function clearHistory() {
-  if (!confirm("Clear ALL chat history?")) return;
-  chats = [];
-  curChat = null;
-  localStorage.removeItem("cipher_history");
-  renderHistory();
-  showWelcome();
-  toast("All history cleared");
-}
-
-// PROFILE
-function toggleProfileMenu() {
-  const menu = document.getElementById("profileMenu");
-  menu.style.display = menu.style.display === "none" ? "block" : "none";
-}
-
-function updateUserUI() {
-  const av = document.getElementById("profileAvatar");
-  const nm = document.getElementById("profileName");
-  const rl = document.getElementById("profileRole");
-  if (loggedUser) {
-    av.textContent = (loggedUser.name || "U").slice(0, 2).toUpperCase();
-    nm.textContent = loggedUser.name || loggedUser.email;
-    rl.textContent = "MEMBER";
-  } else {
-    av.textContent = "GU";
-    nm.textContent = "Guest User";
-    rl.textContent = "GUEST";
-  }
-}
-
-async function doLogout() {
-  try { await fetch("/logout", { method: "POST" }); } catch {}
-  loggedUser = null;
-  updateUserUI();
-  toast("Logged out");
-}
-
-// AUTH
-function openAuth(initial) {
-  authMode = initial || "login";
-  const isLogin = authMode === "login";
-  document.getElementById("authTitle").textContent = isLogin ? "🔑 Login" : "✨ Sign Up";
-  document.getElementById("authSubmitBtn").textContent = isLogin ? "Login" : "Create Account";
-  document.getElementById("switchText").textContent = isLogin ? "Don't have an account?" : "Already have an account?";
-  document.getElementById("switchBtn").textContent = isLogin ? "Sign Up" : "Login";
-  document.getElementById("authNameWrap").style.display = isLogin ? "none" : "block";
-  document.getElementById("authMsg").textContent = "";
-  document.getElementById("authOverlay").classList.add("open");
-}
-
-function closeAuth() {
-  document.getElementById("authOverlay").classList.remove("open");
-}
-
-function switchAuth() {
-  authMode = authMode === "login" ? "signup" : "login";
-  const isLogin = authMode === "login";
-  document.getElementById("authTitle").textContent = isLogin ? "🔑 Login" : "✨ Sign Up";
-  document.getElementById("authSubmitBtn").textContent = isLogin ? "Login" : "Create Account";
-  document.getElementById("switchText").textContent = isLogin ? "Don't have an account?" : "Already have an account?";
-  document.getElementById("switchBtn").textContent = isLogin ? "Sign Up" : "Login";
-  document.getElementById("authNameWrap").style.display = isLogin ? "none" : "block";
-}
-
-async function submitAuth() {
-  const email = document.getElementById("authEmail").value.trim();
-  const password = document.getElementById("authPass").value;
-  const name = document.getElementById("authName").value.trim();
-  const msgEl = document.getElementById("authMsg");
-  
-  if (!email || !password) { msgEl.textContent = "Fill all fields"; return; }
-  if (authMode === "signup" && !name) { msgEl.textContent = "Enter your name"; return; }
-  
-  const endpoint = authMode === "login" ? "/login" : "/signup";
-  const payload = authMode === "login" ? { email, password } : { name, email, password };
-  
-  try {
-    const res = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    const data = await res.json();
-    if (data.ok) {
-      loggedUser = data.user;
-      updateUserUI();
-      closeAuth();
-      toast(`Welcome ${data.user.name || data.user.email}!`);
-    } else {
-      msgEl.textContent = data.message || "Auth failed";
-    }
-  } catch { msgEl.textContent = "Server error"; }
-}
-
-// RAG
-async function uploadFiles() {
-  const input = document.getElementById("fileUpload");
-  const files = input.files;
-  if (!files.length) return;
-  
-  for (const file of files) {
-    const fd = new FormData();
-    fd.append("file", file);
-    addSysMsg(`📚 Uploading: ${file.name}...`);
-    try {
-      const res = await fetch("/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      addSysMsg(data.ok ? `✅ ${file.name} uploaded` : `❌ Failed: ${data.message}`);
-    } catch { addSysMsg(`❌ Upload failed: ${file.name}`); }
-  }
-  input.value
+      <div class="profileCard" onclick="toggleProfileMenu()">
+        <div id="profileAvatar" class="avatar avatarGuest">GU</div>
+        <div style="flex:1;min-width:0;">
+          <div id="profileName" style="font-size:13px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;">Guest User</div>
+          <div id="profileRole" style="font-size:9px;color:var(--txtm);letter-spacing:1.5px;font-family:var(--mono);">GUEST</div>
+        </div>
+        <div style="color
