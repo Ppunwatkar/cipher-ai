@@ -1,237 +1,589 @@
 from fastapi import FastAPI, Request, UploadFile, File
 from fastapi.responses import HTMLResponse
-from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
+
+from sentence_transformers import SentenceTransformer
+from groq import Groq
+from openai import OpenAI
+import anthropic
+
+from pypdf import PdfReader
+from docx import Document
+
+import faiss
+import numpy as np
 import os
-import base64
+import shutil
 import hashlib
-import json
-from datetime import datetime
+import base64
+import jwt
+import dns.resolver
+import whois
+import requests
+
+# ============================================================
+# APP
+# ============================================================
 
 app = FastAPI()
 
 app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    SessionMiddleware,
+    secret_key="cipher_secret_key_v2"
 )
 
-app.add_middleware(
-    SessionMiddleware,
-    secret_key=os.getenv("SECRET_KEY", "cipher_secret_key_2025")
-)
+# ============================================================
+# CONFIG
+# ============================================================
 
 UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-# Initialize Groq (without crashing if missing)
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-groq_client = None
-if GROQ_API_KEY:
-    try:
-        from groq import Groq
-        groq_client = Groq(api_key=GROQ_API_KEY)
-        print("✅ Groq client initialized")
-    except Exception as e:
-        print(f"⚠️ Groq init failed: {e}")
-else:
-    print("⚠️ GROQ_API_KEY not set - running in demo mode")
+# API Keys from environment
+GROQ_API_KEY      = os.getenv("GROQ_API_KEY", "")
+OPENAI_API_KEY    = os.getenv("OPENAI_API_KEY", "")
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 
-PERSONALITY_PROMPTS = {
-    "expert": "You are CIPHER AI, a senior cybersecurity expert. Be precise, technical, and direct.",
-    "mentor": "You are CIPHER AI, a cybersecurity mentor. Explain concepts clearly with examples.",
-    "analyst": "You are CIPHER AI, a threat intelligence analyst. Be data-driven and structured."
+# Clients
+groq_client      = Groq(api_key=GROQ_API_KEY)
+openai_client    = OpenAI(api_key=OPENAI_API_KEY)
+anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+
+# ============================================================
+# MODEL ROUTING
+# fast     → OpenAI   GPT-4o-mini      (ChatGPT-style)
+# code     → Anthropic Claude Sonnet 4 (Claude-style)
+# thinking → Groq     Qwen3-32B        (fast reasoning)
+# ============================================================
+
+MODEL_MAP = {
+    "fast":     ("openai",     "gpt-4o-mini"),
+    "code":     ("anthropic",  "claude-sonnet-4-5"),
+    "thinking": ("groq",       "qwen/qwen3-32b"),
 }
 
-# HTML TEMPLATE (simplified version)
-HTML_TEMPLATE = '''<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>CIPHER AI</title>
-<style>
-:root{--bg:#03050e;--p:#7c3aed;--green:#10b981;--red:#f87171;--txt:#dde4f0;--mono:'Courier New',monospace;}
-*{margin:0;padding:0;box-sizing:border-box;}
-body{background:var(--bg);color:var(--txt);font-family:system-ui;height:100vh;overflow:hidden;}
-.glass{background:rgba(7,12,28,.88);backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,.06);border-radius:20px;}
-.ibox{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);color:var(--txt);outline:none;padding:12px;border-radius:12px;}
-.btnP{background:linear-gradient(135deg,#5418c8,#7c3aed);color:#fff;border:none;padding:12px;border-radius:12px;cursor:pointer;}
-.modeBtn{border:1px solid rgba(255,255,255,.07);color:#aaa;background:none;cursor:pointer;padding:8px 18px;border-radius:30px;}
-.modeActive{border-color:var(--p)!important;color:#fff!important;}
-.userBubble{background:rgba(124,58,237,.2);padding:12px;border-radius:20px;max-width:80%;margin-left:auto;}
-.botBox{background:rgba(10,15,34,.8);padding:12px;border-radius:20px;border-left:3px solid var(--p);}
-.sendBtn{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#5418c8,#7c3aed);border:none;cursor:pointer;}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0d1428;border:1px solid var(--p);padding:10px 20px;border-radius:20px;z-index:9999;}
-.scrollbar::-webkit-scrollbar{width:3px;}
-.scrollbar::-webkit-scrollbar-thumb{background:var(--p);border-radius:20px;}
-</style>
-</head>
-<body>
-<div style="height:100vh;display:flex;gap:8px;padding:8px;">
-  <div class="glass" style="width:260px;display:flex;flex-direction:column;padding:14px;">
-    <h2 style="color:var(--p);margin-bottom:14px;">⚡ CIPHER AI</h2>
-    <button onclick="newChat()" style="margin-bottom:14px;padding:10px;background:rgba(124,58,237,.1);border:1px solid var(--p);border-radius:12px;color:#fff;cursor:pointer;">+ NEW CHAT</button>
-    <div style="font-size:11px;color:#aaa;margin-bottom:6px;">HISTORY</div>
-    <div id="historyBox" class="scrollbar" style="flex:1;overflow-y:auto;"></div>
-    <div style="margin-top:auto;padding-top:12px;">
-      <div id="profileBtn" onclick="toggleProfile()" style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;cursor:pointer;background:rgba(255,255,255,.03);">
-        <div id="avatar" style="width:32px;height:32px;border-radius:8px;background:var(--p);display:flex;align-items:center;justify-content:center;">👤</div>
-        <div><div id="userName">Guest</div><div style="font-size:10px;color:#aaa;">Guest</div></div>
-      </div>
-    </div>
-  </div>
-  <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
-    <div class="glass" style="padding:10px 16px;display:flex;justify-content:space-between;">
-      <span>🤖 CIPHER AI Security Assistant</span>
-      <div style="display:flex;gap:5px;">
-        <button onclick="setMode('fast')" id="fastBtn" class="modeBtn modeActive">FAST</button>
-        <button onclick="setMode('code')" id="codeBtn" class="modeBtn">CODE</button>
-        <button onclick="setMode('thinking')" id="thinkBtn" class="modeBtn">THINK</button>
-      </div>
-    </div>
-    <div id="chatBox" class="glass scrollbar" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;"></div>
-    <div class="glass" style="padding:10px;display:flex;gap:8px;">
-      <textarea id="prompt" rows="2" placeholder="Ask anything about cybersecurity..." class="ibox" style="flex:1;resize:none;" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
-      <button onclick="sendMsg()" class="sendBtn">➤</button>
-    </div>
-  </div>
-</div>
-<script>
-let mode = "fast", chats = [], curChat = null, loggedUser = null;
-function toast(m){let t=document.createElement("div");t.className="toast";t.innerText=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2000);}
-function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
-function showWelcome(){document.getElementById("chatBox").innerHTML=`<div style="text-align:center;padding:40px;"><div style="font-size:48px;">⚡</div><h3>CIPHER AI Ready</h3><p style="color:#aaa;">Ask me anything about cybersecurity</p></div>`;}
-function setMode(m){mode=m;document.querySelectorAll(".modeBtn").forEach(b=>b.classList.remove("modeActive"));document.getElementById(m+"Btn").classList.add("modeActive");}
-async function sendMsg(){let el=document.getElementById("prompt"),txt=el.value.trim();if(!txt)return;addUserMsg(txt);el.value="";let typing=addTyping();try{let res=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:txt,mode:mode,personality:"expert"})});let data=await res.json();typing.remove();addBotMsg(data.response||"No response");if(!curChat){curChat={id:Date.now(),title:txt.slice(0,30),messages:[]};chats.unshift(curChat);}curChat.messages.push({user:txt,bot:data.response});localStorage.setItem("cipher_history",JSON.stringify(chats));renderHistory();}catch(e){typing.remove();addBotMsg("Error: "+e.message);}}
-function addUserMsg(t){let d=document.createElement("div");d.className="userBubble";d.innerHTML=esc(t);document.getElementById("chatBox").appendChild(d);d.scrollIntoView();}
-function addBotMsg(t){let d=document.createElement("div");d.className="botBox";d.innerHTML=esc(t);document.getElementById("chatBox").appendChild(d);d.scrollIntoView();}
-function addTyping(){let d=document.createElement("div");d.className="botBox";d.id="typing";d.innerHTML="<span>●</span> <span>●</span> <span>●</span>";d.style.opacity="0.6";document.getElementById("chatBox").appendChild(d);d.scrollIntoView();return d;}
-function renderHistory(){let box=document.getElementById("historyBox");box.innerHTML="";if(!chats.length){box.innerHTML="<div style='color:#aaa;padding:12px;text-align:center;'>No chats</div>";return;}chats.forEach(c=>{let d=document.createElement("div");d.innerText=c.title;d.style.cssText="padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.05);margin-bottom:4px;cursor:pointer;font-size:12px;";if(curChat&&c.id===curChat.id)d.style.borderColor="#7c3aed";d.onclick=()=>loadChat(c.id);box.appendChild(d);});}
-function loadChat(id){let c=chats.find(x=>x.id===id);if(!c)return;curChat=c;let box=document.getElementById("chatBox");box.innerHTML="";c.messages.forEach(m=>{let u=document.createElement("div");u.className="userBubble";u.innerHTML=esc(m.user);box.appendChild(u);let b=document.createElement("div");b.className="botBox";b.innerHTML=esc(m.bot);box.appendChild(b);});renderHistory();}
-function newChat(){curChat=null;showWelcome();renderHistory();}
-function loadChats(){try{chats=JSON.parse(localStorage.getItem("cipher_history")||"[]");}catch(e){}renderHistory();}
-loadChats();showWelcome();
-</script>
-</body>
-</html>'''
+MODE_DISPLAY = {
+    "fast":     "FAST · GPT-4o mini",
+    "code":     "CODE · Claude Sonnet 4",
+    "thinking": "THINK · Qwen3-32B",
+}
+
+# ============================================================
+# PERSONALITY SYSTEM PROMPTS
+# ============================================================
+
+PERSONALITY_PROMPTS = {
+    "expert": (
+        "You are CIPHER AI — a senior cybersecurity expert. "
+        "Be precise, technical, and direct. No fluff. "
+        "Use structured output: bullet points, code blocks where relevant."
+    ),
+    "mentor": (
+        "You are CIPHER AI — a cybersecurity mentor and educator. "
+        "Explain concepts clearly with analogies and examples. "
+        "Guide the user step-by-step and encourage deeper understanding."
+    ),
+    "analyst": (
+        "You are CIPHER AI — a threat intelligence analyst. "
+        "Be data-driven and structured. Present findings with severity ratings, "
+        "attack vectors, and mitigation strategies in a report-like format."
+    ),
+}
+
+# ============================================================
+# RAG SYSTEM
+# ============================================================
+
+embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+
+documents      = []
+document_names = []
+dimension      = 384
+faiss_index    = faiss.IndexFlatL2(dimension)
+
+# ============================================================
+# RAG HELPERS
+# ============================================================
+
+def extract_text(path: str) -> str:
+    text = ""
+    try:
+        lower = path.lower()
+        if lower.endswith(".txt"):
+            with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                text = f.read()
+        elif lower.endswith(".pdf"):
+            reader = PdfReader(path)
+            for page in reader.pages:
+                text += page.extract_text() or ""
+        elif lower.endswith(".docx"):
+            doc = Document(path)
+            for para in doc.paragraphs:
+                text += para.text + "\n"
+    except Exception:
+        pass
+    return text
+
+
+def chunk_text(text: str, size: int = 500) -> list:
+    chunks = []
+    for i in range(0, len(text), size):
+        chunk = text[i:i + size]
+        if chunk.strip():
+            chunks.append(chunk)
+    return chunks
+
+
+def add_document_to_rag(text: str, filename: str) -> None:
+    global documents, document_names, faiss_index
+    chunks = chunk_text(text)
+    if not chunks:
+        return
+    embeddings = np.array(embedding_model.encode(chunks), dtype=np.float32)
+    faiss_index.add(embeddings)
+    for chunk in chunks:
+        documents.append(chunk)
+        document_names.append(filename)
+
+
+def retrieve_context(query: str, top_k: int = 4) -> str:
+    if not documents:
+        return ""
+    q_emb = np.array(embedding_model.encode([query]), dtype=np.float32)
+    _, indices = faiss_index.search(q_emb, top_k)
+    results = [documents[i] for i in indices[0] if i < len(documents)]
+    return "\n\n".join(results)
+
+# ============================================================
+# ROOT — serve index.html directly (no Jinja2)
+# ============================================================
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
-    return HTMLResponse(content=HTML_TEMPLATE)
+    html_path = os.path.join("templates", "index.html")
+    if os.path.exists(html_path):
+        with open(html_path, "r", encoding="utf-8") as f:
+            return HTMLResponse(content=f.read())
+    return HTMLResponse(content="<h1>index.html not found in templates/</h1>", status_code=404)
+
+# ============================================================
+# AUTH  (session-based, no DB required)
+# ============================================================
 
 @app.post("/login")
 async def login(data: dict, request: Request):
-    email = data.get("email", "").strip()
+    email    = data.get("email", "").strip()
     password = data.get("password", "")
     if not email or not password:
-        return {"ok": False, "message": "Please fill in all fields"}
+        return {"ok": False, "message": "Please fill in all fields."}
     user = {"name": email.split("@")[0].capitalize(), "email": email}
     request.session["user"] = user
     return {"ok": True, "user": user}
 
+
 @app.post("/signup")
 async def signup(data: dict, request: Request):
-    name = data.get("name", "").strip()
-    email = data.get("email", "").strip()
+    name     = data.get("name", "").strip()
+    email    = data.get("email", "").strip()
     password = data.get("password", "")
     if not name or not email or not password:
-        return {"ok": False, "message": "Please fill in all fields"}
+        return {"ok": False, "message": "Please fill in all fields."}
     if len(password) < 6:
-        return {"ok": False, "message": "Password must be at least 6 characters"}
+        return {"ok": False, "message": "Password must be at least 6 characters."}
     user = {"name": name, "email": email}
     request.session["user"] = user
     return {"ok": True, "user": user}
+
 
 @app.post("/logout")
 async def logout(request: Request):
     request.session.clear()
     return {"ok": True}
 
+
 @app.get("/me")
 async def me(request: Request):
     user = request.session.get("user")
-    return {"ok": True, "user": user} if user else {"ok": False}
+    if user:
+        return {"ok": True, "user": user}
+    return {"ok": False}
+
+# ============================================================
+# CHAT  — multi-provider routing
+# ============================================================
 
 @app.post("/chat")
 async def chat(data: dict):
     try:
-        message = data.get("message", "").strip()
-        mode = data.get("mode", "fast")
-        personality = data.get("personality", "expert")
-        
-        system_prompt = PERSONALITY_PROMPTS.get(personality, PERSONALITY_PROMPTS["expert"])
-        
-        # Demo mode if no API key
-        if not groq_client:
-            return {
-                "ok": True,
-                "mode_used": mode,
-                "response": f"""## ⚡ CIPHER AI (Demo Mode)
+        message       = data.get("message", "").strip()
+        mode          = data.get("mode", "fast")
+        personality   = data.get("personality", "expert")
+        custom_prompt = data.get("customPrompt", "").strip()
+        top_k         = int(data.get("topK", 4))
 
-**Mode:** {mode.upper()}
+        if not message:
+            return {"ok": False, "response": "Empty message.", "rag_used": False}
 
-Your question: *{message[:100]}*
+        # RAG context
+        context  = retrieve_context(message, top_k=top_k)
+        rag_used = bool(context.strip())
 
----
+        # Build system prompt
+        base_system = PERSONALITY_PROMPTS.get(personality, PERSONALITY_PROMPTS["expert"])
+        if custom_prompt:
+            base_system += f"\n\nAdditional instructions: {custom_prompt}"
 
-### 💡 Quick Start:
+        context_block = f"\n\n[DOCUMENT CONTEXT]\n{context}" if rag_used else ""
 
-To get full AI responses, add your **GROQ_API_KEY** in Railway Variables:
+        system_prompt = base_system + context_block
 
-1. Go to your Railway project → **Variables**
-2. Add key: `GROQ_API_KEY`
-3. Value: `your_api_key_from_console.groq.com`
-4. Redeploy
+        # Route to correct provider
+        provider, model_id = MODEL_MAP.get(mode, MODEL_MAP["fast"])
+        answer = ""
 
-**Current Status:** ✅ Chat UI working | ✅ History saving | ⏳ Waiting for API key
+        # ── OpenAI (FAST) ──────────────────────────────────
+        if provider == "openai":
+            completion = openai_client.chat.completions.create(
+                model=model_id,
+                max_tokens=4096,
+                temperature=0.7,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user",   "content": message},
+                ]
+            )
+            answer = completion.choices[0].message.content
 
-Need help? Visit [console.groq.com](https://console.groq.com) to get your free API key.""",
-                "rag_used": False
-            }
-        
-        # AI response
-        completion = groq_client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            temperature=0.7,
-            max_tokens=2048,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": message}
-            ]
-        )
-        
+        # ── Anthropic (CODE) ───────────────────────────────
+        elif provider == "anthropic":
+            msg = anthropic_client.messages.create(
+                model=model_id,
+                max_tokens=4096,
+                system=system_prompt,
+                messages=[
+                    {"role": "user", "content": message}
+                ]
+            )
+            answer = msg.content[0].text
+
+        # ── Groq (THINK) ───────────────────────────────────
+        elif provider == "groq":
+            completion = groq_client.chat.completions.create(
+                model=model_id,
+                max_tokens=4096,
+                temperature=0.7,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user",   "content": message},
+                ]
+            )
+            answer = completion.choices[0].message.content
+
         return {
-            "ok": True,
+            "ok":       True,
             "mode_used": mode,
-            "response": completion.choices[0].message.content,
-            "rag_used": False
+            "model":    model_id,
+            "response": answer or "No response received.",
+            "rag_used": rag_used,
         }
-        
+
     except Exception as e:
         return {
-            "ok": True,
+            "ok":       False,
             "mode_used": data.get("mode", "fast"),
-            "response": f"## ⚠️ Error\n\n{str(e)}\n\n**Troubleshooting:**\n- Check your GROQ_API_KEY is valid\n- Ensure you have credits available\n- Try again in a moment",
-            "rag_used": False
+            "response": f"❌ Error: {str(e)}",
+            "rag_used": False,
         }
 
+# ============================================================
+# FILE UPLOAD
+# ============================================================
+
 @app.post("/upload")
-async def upload_file(file: UploadFile = File(...)):
+async def upload(file: UploadFile = File(...)):
     try:
         filepath = os.path.join(UPLOAD_DIR, file.filename)
-        content = await file.read()
-        with open(filepath, "wb") as f:
-            f.write(content)
-        return {"ok": True, "message": f"{file.filename} uploaded"}
+        with open(filepath, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        text = extract_text(filepath)
+        if not text.strip():
+            return {"ok": False, "message": "No readable text found in this file."}
+
+        add_document_to_rag(text, file.filename)
+        return {"ok": True, "message": f"{file.filename} uploaded and indexed."}
+
     except Exception as e:
         return {"ok": False, "message": str(e)}
 
+# ============================================================
+# BOOKS
+# ============================================================
+
+@app.get("/books")
+async def books():
+    try:
+        files = [f for f in os.listdir(UPLOAD_DIR) if not f.startswith(".")]
+        return {"ok": True, "books": files}
+    except Exception as e:
+        return {"ok": False, "books": [], "message": str(e)}
+
+# ============================================================
+# DELETE BOOK
+# ============================================================
+
+@app.delete("/delete-book/{filename}")
+async def delete_book(filename: str):
+    try:
+        filepath = os.path.join(UPLOAD_DIR, filename)
+        if os.path.exists(filepath):
+            os.remove(filepath)
+        return {"ok": True}
+    except Exception as e:
+        return {"ok": False, "message": str(e)}
+
+# ============================================================
+# TOOL: HASH
+# ============================================================
+
+@app.post("/tool/hash")
+async def hash_tool(data: dict):
+    text = data.get("text", "")
+    mode = data.get("mode", "sha256")
+    if not text:
+        return {"ok": False, "error": "No input provided."}
+    if mode == "md5":
+        result = hashlib.md5(text.encode()).hexdigest()
+    elif mode == "sha1":
+        result = hashlib.sha1(text.encode()).hexdigest()
+    else:
+        result = hashlib.sha256(text.encode()).hexdigest()
+    return {"ok": True, "result": result}
+
+# ============================================================
+# TOOL: BASE64
+# ============================================================
+
+@app.post("/tool/base64")
+async def base64_tool(data: dict):
+    text = data.get("text", "")
+    mode = data.get("mode", "encode")
+    if not text:
+        return {"ok": False, "error": "No input provided."}
+    try:
+        if mode == "decode":
+            result = base64.b64decode(text.encode()).decode("utf-8")
+        else:
+            result = base64.b64encode(text.encode()).decode("utf-8")
+        return {"ok": True, "result": result}
+    except Exception as e:
+        return {"ok": False, "error": f"Failed: {str(e)}"}
+
+# ============================================================
+# TOOL: PASSWORD STRENGTH
+# ============================================================
+
+@app.post("/tool/password")
+async def password_tool(data: dict):
+    text = data.get("text", "")
+    if not text:
+        return {"ok": False, "error": "No password provided."}
+
+    score = 0
+    feedback = []
+
+    if len(text) >= 8:
+        score += 1
+    else:
+        feedback.append("Use at least 8 characters")
+
+    if len(text) >= 12:
+        score += 1
+
+    if any(c.isupper() for c in text):
+        score += 1
+    else:
+        feedback.append("Add uppercase letters")
+
+    if any(c.islower() for c in text):
+        score += 1
+
+    if any(c.isdigit() for c in text):
+        score += 1
+    else:
+        feedback.append("Add numbers")
+
+    if any(not c.isalnum() for c in text):
+        score += 1
+    else:
+        feedback.append("Add special characters (!@#$...)")
+
+    levels = {
+        0: "Very Weak",
+        1: "Very Weak",
+        2: "Weak",
+        3: "Medium",
+        4: "Medium",
+        5: "Strong",
+        6: "Very Strong",
+    }
+
+    strength = levels.get(score, "Very Weak")
+    return {"ok": True, "strength": strength, "score": score, "feedback": feedback}
+
+# ============================================================
+# TOOL: JWT DECODER
+# ============================================================
+
+@app.post("/tool/jwt")
+async def jwt_tool(data: dict):
+    token = data.get("text", "").strip()
+    if not token:
+        return {"ok": False, "error": "No token provided."}
+    try:
+        decoded = jwt.decode(
+            token,
+            options={"verify_signature": False},
+            algorithms=["HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "ES256", "none"]
+        )
+        return {"ok": True, "decoded": decoded}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+# ============================================================
+# TOOL: HTTP HEADER SCAN
+# ============================================================
+
+SECURITY_HEADERS = [
+    "strict-transport-security",
+    "content-security-policy",
+    "x-frame-options",
+    "x-content-type-options",
+    "referrer-policy",
+    "permissions-policy",
+    "x-xss-protection",
+]
+
+@app.post("/tool/headers")
+async def headers_tool(data: dict):
+    url = data.get("text", "").strip()
+    if not url:
+        return {"ok": False, "error": "No URL provided."}
+    if not url.startswith("http"):
+        url = "https://" + url
+    try:
+        response = requests.get(url, timeout=10, allow_redirects=True)
+        headers  = dict(response.headers)
+
+        missing = [h for h in SECURITY_HEADERS if h not in {k.lower() for k in headers}]
+
+        return {
+            "ok":      True,
+            "headers": headers,
+            "status":  response.status_code,
+            "missing_security_headers": missing,
+        }
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+# ============================================================
+# TOOL: LOG ANALYZER
+# ============================================================
+
+SUSPICIOUS_PATTERNS = [
+    ("failed password",     "🔴 AUTH FAIL",    "Brute-force / credential stuffing attempt"),
+    ("invalid login",       "🔴 AUTH FAIL",    "Failed authentication"),
+    ("unauthorized",        "🟠 AUTHZ FAIL",   "Unauthorized access attempt"),
+    ("403",                 "🟠 AUTHZ FAIL",   "Forbidden response — possible IDOR/path traversal"),
+    ("sql injection",       "🔴 INJECTION",    "SQL injection attempt detected"),
+    ("' or '1'='1",         "🔴 INJECTION",    "Classic SQL injection payload"),
+    ("<script",             "🔴 XSS",          "Cross-site scripting payload"),
+    ("../",                 "🟠 PATH TRAV",    "Directory traversal attempt"),
+    ("etc/passwd",          "🔴 PATH TRAV",    "Sensitive file access attempt"),
+    ("malware",             "🔴 MALWARE",      "Malware-related event"),
+    ("denied",              "🟡 DENIED",       "Access denied event"),
+    ("cmd.exe",             "🔴 RCE",          "Windows command execution attempt"),
+    ("/bin/sh",             "🔴 RCE",          "Shell injection attempt"),
+    ("wget ",               "🟠 DOWNLOAD",     "Suspicious download command"),
+    ("curl ",               "🟠 DOWNLOAD",     "Suspicious curl invocation"),
+]
+
+@app.post("/tool/logs")
+async def logs_tool(data: dict):
+    text = data.get("text", "")
+    if not text:
+        return {"ok": False, "error": "No log content provided."}
+
+    findings  = []
+    lines     = text.splitlines()
+    hit_count = 0
+
+    for line in lines:
+        lower = line.lower()
+        for pattern, tag, desc in SUSPICIOUS_PATTERNS:
+            if pattern in lower:
+                findings.append(f"{tag}  {desc}\n   → {line.strip()}")
+                hit_count += 1
+                break
+
+    summary = f"📊 Scanned {len(lines)} lines · {hit_count} suspicious event(s) found\n{'─'*54}"
+    if not findings:
+        findings.append("✅ No suspicious patterns detected.")
+
+    return {"ok": True, "analysis": [summary] + findings}
+
+# ============================================================
+# TOOL: WHOIS
+# ============================================================
+
+@app.post("/tool/whois")
+async def whois_tool(data: dict):
+    domain = data.get("text", "").strip()
+    if not domain:
+        return {"ok": False, "error": "No domain provided."}
+    # Strip protocol if user pastes a URL
+    domain = domain.replace("https://", "").replace("http://", "").split("/")[0]
+    try:
+        result = whois.whois(domain)
+        return {"ok": True, "result": str(result)}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+# ============================================================
+# TOOL: DNS LOOKUP
+# ============================================================
+
+@app.post("/tool/dns")
+async def dns_tool(data: dict):
+    domain = data.get("text", "").strip()
+    if not domain:
+        return {"ok": False, "error": "No domain provided."}
+    domain = domain.replace("https://", "").replace("http://", "").split("/")[0]
+    try:
+        results = {}
+
+        for record_type in ["A", "AAAA", "MX", "NS", "TXT"]:
+            try:
+                answers = dns.resolver.resolve(domain, record_type)
+                results[record_type] = [r.to_text() for r in answers]
+            except Exception:
+                results[record_type] = []
+
+        # Flatten for display
+        lines = []
+        for rtype, records in results.items():
+            if records:
+                for r in records:
+                    lines.append(f"{rtype:6}  {r}")
+
+        return {"ok": True, "records": lines if lines else ["No DNS records found."]}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+# ============================================================
+# START
+# ============================================================
+
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.getenv("PORT", 8080))
-    print(f"🚀 CIPHER AI starting on port {port}")
-    print(f"🔑 GROQ_API_KEY: {'✅ Set' if GROQ_API_KEY else '❌ Not set - running in demo mode'}")
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    uvicorn.run(app, host="0.0.0.0", port=8080)
