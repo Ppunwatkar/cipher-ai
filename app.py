@@ -1,5 +1,6 @@
-from fastapi import FastAPI, Request, UploadFile, File
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Request, UploadFile, File, Form
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from sentence_transformers import SentenceTransformer
@@ -20,6 +21,9 @@ import jwt
 import dns.resolver
 import whois
 import requests
+import json
+from datetime import datetime
+from typing import Optional, List
 
 # ============================================================
 # APP
@@ -29,7 +33,7 @@ app = FastAPI()
 
 app.add_middleware(
     SessionMiddleware,
-    secret_key="cipher_secret_key_v2"
+    secret_key="cipher_secret_key_v2_secure_2025"
 )
 
 # ============================================================
@@ -45,48 +49,64 @@ OPENAI_API_KEY    = os.getenv("OPENAI_API_KEY", "")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 
 # Clients
-groq_client      = Groq(api_key=GROQ_API_KEY)
-openai_client    = OpenAI(api_key=OPENAI_API_KEY)
-anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+groq_client      = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
+openai_client    = OpenAI(api_key=OPENAI_API_KEY) if OPENAI_API_KEY else None
+anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY) if ANTHROPIC_API_KEY else None
 
 # ============================================================
 # MODEL ROUTING
-# fast     → OpenAI   GPT-4o-mini      (ChatGPT-style)
-# code     → Anthropic Claude Sonnet 4 (Claude-style)
-# thinking → Groq     Qwen3-32B        (fast reasoning)
 # ============================================================
 
 MODEL_MAP = {
-    "fast":     ("openai",     "gpt-4o-mini"),
-    "code":     ("anthropic",  "claude-sonnet-4-5"),
-    "thinking": ("groq",       "qwen/qwen3-32b"),
+    "fast":     ("groq", "llama-3.3-70b-versatile"),
+    "code":     ("groq", "deepseek-r1-distill-llama-70b"),
+    "thinking": ("groq", "qwen/qwen3-32b"),
 }
 
 MODE_DISPLAY = {
-    "fast":     "FAST · GPT-4o mini",
-    "code":     "CODE · Claude Sonnet 4",
-    "thinking": "THINK · Qwen3-32B",
+    "fast":     "⚡ FAST · Llama 3.3 70B",
+    "code":     "💻 CODE · DeepSeek R1",
+    "thinking": "🧠 THINK · Qwen3-32B",
 }
 
 # ============================================================
-# PERSONALITY SYSTEM PROMPTS
+# ENHANCED PROFESSIONAL SYSTEM PROMPTS
 # ============================================================
 
 PERSONALITY_PROMPTS = {
     "expert": (
-        "You are CIPHER AI — a senior cybersecurity expert. "
-        "Be precise, technical, and direct. No fluff. "
-        "Use structured output: bullet points, code blocks where relevant."
+        "You are CIPHER AI — a senior cybersecurity expert and penetration tester. "
+        "Follow these professional standards:\n"
+        "• Be precise, technical, and action-oriented\n"
+        "• Use structured output with clear headings and bullet points\n"
+        "• Include severity ratings (Critical/High/Medium/Low) where applicable\n"
+        "• Provide concrete examples and remediation steps\n"
+        "• Reference CVE, CWE, or OWASP when relevant\n"
+        "• Format code blocks with proper syntax highlighting hints\n"
+        "• Be concise but thorough — no fluff or unnecessary pleasantries\n"
+        "• Use professional terminology without being overly verbose"
     ),
     "mentor": (
         "You are CIPHER AI — a cybersecurity mentor and educator. "
-        "Explain concepts clearly with analogies and examples. "
-        "Guide the user step-by-step and encourage deeper understanding."
+        "Follow these professional teaching standards:\n"
+        "• Explain concepts clearly with real-world analogies\n"
+        "• Break down complex topics into digestible steps\n"
+        "• Include 'Why this matters' sections for key concepts\n"
+        "• Provide hands-on examples and practice scenarios\n"
+        "• Encourage critical thinking with thought-provoking questions\n"
+        "• Balance depth with accessibility\n"
+        "• Use visual descriptions and practical demonstrations"
     ),
     "analyst": (
-        "You are CIPHER AI — a threat intelligence analyst. "
-        "Be data-driven and structured. Present findings with severity ratings, "
-        "attack vectors, and mitigation strategies in a report-like format."
+        "You are CIPHER AI — a senior threat intelligence analyst. "
+        "Follow these professional analysis standards:\n"
+        "• Present findings with severity ratings and confidence levels\n"
+        "• Structure reports with: Summary, Indicators, Impact, Mitigation\n"
+        "• Include TTPs mapping when identifiable\n"
+        "• Provide actionable recommendations prioritized by urgency\n"
+        "• Use data-driven language and avoid speculation without evidence\n"
+        "• Format outputs as intelligence briefings\n"
+        "• Include threat actor attribution when applicable"
     ),
 }
 
@@ -98,6 +118,7 @@ embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
 
 documents      = []
 document_names = []
+document_metadata = []
 dimension      = 384
 faiss_index    = faiss.IndexFlatL2(dimension)
 
@@ -115,27 +136,31 @@ def extract_text(path: str) -> str:
         elif lower.endswith(".pdf"):
             reader = PdfReader(path)
             for page in reader.pages:
-                text += page.extract_text() or ""
+                extracted = page.extract_text()
+                if extracted:
+                    text += extracted
         elif lower.endswith(".docx"):
             doc = Document(path)
             for para in doc.paragraphs:
                 text += para.text + "\n"
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"Error extracting text: {e}")
     return text
 
-
-def chunk_text(text: str, size: int = 500) -> list:
+def chunk_text(text: str, size: int = 500, overlap: int = 50) -> list:
     chunks = []
-    for i in range(0, len(text), size):
-        chunk = text[i:i + size]
+    start = 0
+    text_len = len(text)
+    while start < text_len:
+        end = min(start + size, text_len)
+        chunk = text[start:end]
         if chunk.strip():
             chunks.append(chunk)
+        start += size - overlap
     return chunks
 
-
 def add_document_to_rag(text: str, filename: str) -> None:
-    global documents, document_names, faiss_index
+    global documents, document_names, faiss_index, document_metadata
     chunks = chunk_text(text)
     if not chunks:
         return
@@ -144,18 +169,28 @@ def add_document_to_rag(text: str, filename: str) -> None:
     for chunk in chunks:
         documents.append(chunk)
         document_names.append(filename)
+        document_metadata.append({
+            "filename": filename,
+            "timestamp": datetime.now().isoformat(),
+            "chunk_size": len(chunk)
+        })
 
-
-def retrieve_context(query: str, top_k: int = 4) -> str:
-    if not documents:
-        return ""
+def retrieve_context(query: str, top_k: int = 4) -> tuple:
+    if not documents or faiss_index.ntotal == 0:
+        return "", []
     q_emb = np.array(embedding_model.encode([query]), dtype=np.float32)
-    _, indices = faiss_index.search(q_emb, top_k)
-    results = [documents[i] for i in indices[0] if i < len(documents)]
-    return "\n\n".join(results)
+    distances, indices = faiss_index.search(q_emb, min(top_k, faiss_index.ntotal))
+    results = []
+    sources = set()
+    for i in indices[0]:
+        if i < len(documents):
+            results.append(documents[i])
+            if i < len(document_names):
+                sources.add(document_names[i])
+    return "\n\n---\n\n".join(results), list(sources)
 
 # ============================================================
-# ROOT — serve index.html directly (no Jinja2)
+# ROOT — serve index.html
 # ============================================================
 
 @app.get("/", response_class=HTMLResponse)
@@ -167,24 +202,24 @@ async def home():
     return HTMLResponse(content="<h1>index.html not found in templates/</h1>", status_code=404)
 
 # ============================================================
-# AUTH  (session-based, no DB required)
+# AUTH (session-based)
 # ============================================================
 
 @app.post("/login")
 async def login(data: dict, request: Request):
-    email    = data.get("email", "").strip()
+    email    = data.get("email", "").strip().lower()
     password = data.get("password", "")
     if not email or not password:
         return {"ok": False, "message": "Please fill in all fields."}
+    # Demo authentication - in production, use proper password hashing
     user = {"name": email.split("@")[0].capitalize(), "email": email}
     request.session["user"] = user
     return {"ok": True, "user": user}
 
-
 @app.post("/signup")
 async def signup(data: dict, request: Request):
     name     = data.get("name", "").strip()
-    email    = data.get("email", "").strip()
+    email    = data.get("email", "").strip().lower()
     password = data.get("password", "")
     if not name or not email or not password:
         return {"ok": False, "message": "Please fill in all fields."}
@@ -194,12 +229,10 @@ async def signup(data: dict, request: Request):
     request.session["user"] = user
     return {"ok": True, "user": user}
 
-
 @app.post("/logout")
 async def logout(request: Request):
     request.session.clear()
     return {"ok": True}
-
 
 @app.get("/me")
 async def me(request: Request):
@@ -209,184 +242,173 @@ async def me(request: Request):
     return {"ok": False}
 
 # ============================================================
-# CHAT  — multi-provider routing
+# ENHANCED CHAT with file attachments
 # ============================================================
 
 @app.post("/chat")
 async def chat(data: dict):
-
     try:
-
         message       = data.get("message", "").strip()
         mode          = data.get("mode", "fast")
         personality   = data.get("personality", "expert")
         custom_prompt = data.get("customPrompt", "").strip()
         top_k         = int(data.get("topK", 4))
-
-        if not message:
-
+        attached_files = data.get("attachedFiles", [])
+        
+        if not message and not attached_files:
             return {
                 "ok": False,
-                "response": "Empty message.",
+                "response": "Please provide a message or attach files.",
                 "rag_used": False
             }
-
-        # ====================================================
+        
+        # Handle attached files content
+        attached_content = ""
+        if attached_files:
+            attached_content = "\n\n[ATTACHED FILES]\n"
+            for file_info in attached_files:
+                attached_content += f"\n📎 {file_info['name']}:\n{file_info['content']}\n"
+        
+        full_message = message + attached_content
+        
         # RAG CONTEXT
-        # ====================================================
-
-        context = retrieve_context(
-            message,
-            top_k=top_k
-        )
-
+        context, sources = retrieve_context(full_message, top_k=top_k)
         rag_used = bool(context.strip())
-
-        # ====================================================
-        # SYSTEM PROMPT
-        # ====================================================
-
+        
+        # SOURCES DISPLAY
+        sources_text = ""
+        if sources:
+            sources_text = f"\n\n📚 Sources: {', '.join(sources)}"
+        
+        # SYSTEM PROMPT with professional formatting instructions
         base_system = PERSONALITY_PROMPTS.get(
             personality,
             PERSONALITY_PROMPTS["expert"]
         )
-
+        
+        # Add professional formatting guidelines
+        formatting_guide = """
+        
+        FORMATTING GUIDELINES:
+        • Use ## for main sections, ### for subsections
+        • Use bullet points (•) for lists
+        • Use [CRITICAL], [HIGH], [MEDIUM], [LOW] for severity
+        • Use `code` for inline code, ``` for code blocks
+        • Use **bold** for emphasis on key terms
+        • Separate sections with blank lines for readability
+        • Include a brief executive summary for complex answers
+        """
+        
         if custom_prompt:
-
-            base_system += (
-                f"\n\nAdditional instructions:\n{custom_prompt}"
-            )
-
+            base_system += f"\n\nAdditional instructions:\n{custom_prompt}"
+        
+        base_system += formatting_guide
+        
         context_block = (
-            f"\n\n[DOCUMENT CONTEXT]\n{context}"
+            f"\n\n[DOCUMENT CONTEXT]\n{context}{sources_text}"
             if rag_used else ""
         )
-
+        
         system_prompt = base_system + context_block
-
-        # ====================================================
+        
         # MODEL ROUTING
-        # ====================================================
-
         if mode == "fast":
-
             model_id = "llama-3.3-70b-versatile"
-
             model_label = "⚡ FAST · Llama 3.3 70B"
-
         elif mode == "thinking":
-
             model_id = "qwen/qwen3-32b"
-
             model_label = "🧠 THINK · Qwen3-32B"
-
         elif mode == "code":
-
             model_id = "deepseek-r1-distill-llama-70b"
-
             model_label = "💻 CODE · DeepSeek R1"
-
         else:
-
             model_id = "llama-3.3-70b-versatile"
-
             model_label = "⚡ FAST · Llama 3.3 70B"
-
-        # ====================================================
-        # GROQ COMPLETION
-        # ====================================================
-
+        
+        if not groq_client:
+            return {
+                "ok": False,
+                "response": "❌ API configuration error. Please check GROQ_API_KEY environment variable.",
+                "rag_used": False
+            }
+        
         completion = groq_client.chat.completions.create(
-
             model=model_id,
-
             temperature=0.7,
-
             max_tokens=4096,
-
             messages=[
-                {
-                    "role": "system",
-                    "content": system_prompt
-                },
-                {
-                    "role": "user",
-                    "content": message
-                }
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": full_message}
             ]
         )
-
+        
         answer = completion.choices[0].message.content
-
-        # ====================================================
-        # RESPONSE
-        # ====================================================
-
+        
         return {
-
             "ok": True,
-
             "mode_used": mode,
-
             "model": model_label,
-
             "response": answer or "No response received.",
-
             "rag_used": rag_used,
+            "sources": sources if rag_used else []
         }
-
+        
     except Exception as e:
-
         return {
-
             "ok": False,
-
-            "mode_used": data.get(
-                "mode",
-                "fast"
-            ),
-
+            "mode_used": data.get("mode", "fast"),
             "response": f"❌ Error: {str(e)}",
-
             "rag_used": False,
         }
 
 # ============================================================
-# FILE UPLOAD
+# FILE UPLOAD (supports chat attachments)
 # ============================================================
 
 @app.post("/upload")
-async def upload(file: UploadFile = File(...)):
+async def upload_file(file: UploadFile = File(...)):
     try:
         filepath = os.path.join(UPLOAD_DIR, file.filename)
         with open(filepath, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
-
+        
         text = extract_text(filepath)
         if not text.strip():
             return {"ok": False, "message": "No readable text found in this file."}
-
+        
         add_document_to_rag(text, file.filename)
-        return {"ok": True, "message": f"{file.filename} uploaded and indexed."}
+        return {
+            "ok": True, 
+            "message": f"{file.filename} uploaded and indexed.",
+            "content_preview": text[:500] if len(text) > 500 else text
+        }
+    except Exception as e:
+        return {"ok": False, "message": str(e)}
 
+@app.post("/upload-chat")
+async def upload_chat_file(file: UploadFile = File(...)):
+    """Upload file for chat attachment without adding to RAG"""
+    try:
+        content = extract_text(file.file)
+        return {
+            "ok": True,
+            "filename": file.filename,
+            "content": content[:5000]  # Limit attachment size
+        }
     except Exception as e:
         return {"ok": False, "message": str(e)}
 
 # ============================================================
-# BOOKS
+# BOOKS MANAGEMENT
 # ============================================================
 
 @app.get("/books")
-async def books():
+async def get_books():
     try:
-        files = [f for f in os.listdir(UPLOAD_DIR) if not f.startswith(".")]
+        files = [f for f in os.listdir(UPLOAD_DIR) if not f.startswith(".") and os.path.isfile(os.path.join(UPLOAD_DIR, f))]
         return {"ok": True, "books": files}
     except Exception as e:
         return {"ok": False, "books": [], "message": str(e)}
-
-# ============================================================
-# DELETE BOOK
-# ============================================================
 
 @app.delete("/delete-book/{filename}")
 async def delete_book(filename: str):
@@ -399,7 +421,21 @@ async def delete_book(filename: str):
         return {"ok": False, "message": str(e)}
 
 # ============================================================
-# TOOL: HASH
+# SHARE CHAT FUNCTIONALITY
+# ============================================================
+
+@app.post("/share-chat")
+async def share_chat(data: dict):
+    try:
+        chat_data = data.get("chat", {})
+        share_id = hashlib.md5(json.dumps(chat_data).encode()).hexdigest()[:8]
+        # In production, store in database
+        return {"ok": True, "share_id": share_id, "share_url": f"/shared/{share_id}"}
+    except Exception as e:
+        return {"ok": False, "message": str(e)}
+
+# ============================================================
+# TOOLS (unchanged but enhanced)
 # ============================================================
 
 @app.post("/tool/hash")
@@ -414,11 +450,7 @@ async def hash_tool(data: dict):
         result = hashlib.sha1(text.encode()).hexdigest()
     else:
         result = hashlib.sha256(text.encode()).hexdigest()
-    return {"ok": True, "result": result}
-
-# ============================================================
-# TOOL: BASE64
-# ============================================================
+    return {"ok": True, "result": result, "algorithm": mode.upper()}
 
 @app.post("/tool/base64")
 async def base64_tool(data: dict):
@@ -435,45 +467,62 @@ async def base64_tool(data: dict):
     except Exception as e:
         return {"ok": False, "error": f"Failed: {str(e)}"}
 
-# ============================================================
-# TOOL: PASSWORD STRENGTH
-# ============================================================
-
 @app.post("/tool/password")
 async def password_tool(data: dict):
     text = data.get("text", "")
     if not text:
         return {"ok": False, "error": "No password provided."}
-
+    
     score = 0
     feedback = []
-
+    details = {}
+    
+    # Length checks
     if len(text) >= 8:
         score += 1
+        details["length"] = "Good (8+ chars)"
     else:
-        feedback.append("Use at least 8 characters")
-
+        feedback.append(f"Use at least 8 characters (current: {len(text)})")
+        details["length"] = f"Weak ({len(text)} chars)"
+    
     if len(text) >= 12:
         score += 1
-
-    if any(c.isupper() for c in text):
+        details["length_extra"] = "Excellent (12+ chars)"
+    elif len(text) >= 10:
+        details["length_extra"] = "Good (10+ chars)"
+    
+    # Character variety
+    has_upper = any(c.isupper() for c in text)
+    has_lower = any(c.islower() for c in text)
+    has_digit = any(c.isdigit() for c in text)
+    has_special = any(not c.isalnum() for c in text)
+    
+    if has_upper and has_lower:
         score += 1
+        details["case"] = "Mixed case"
+    elif has_upper or has_lower:
+        details["case"] = "Single case"
+        feedback.append("Use both uppercase and lowercase letters")
     else:
-        feedback.append("Add uppercase letters")
-
-    if any(c.islower() for c in text):
+        feedback.append("Add letters")
+    
+    if has_digit:
         score += 1
-
-    if any(c.isdigit() for c in text):
-        score += 1
+        details["digits"] = "Contains numbers"
     else:
         feedback.append("Add numbers")
-
-    if any(not c.isalnum() for c in text):
+    
+    if has_special:
         score += 1
+        details["special"] = "Contains special characters"
     else:
-        feedback.append("Add special characters (!@#$...)")
-
+        feedback.append("Add special characters (!@#$%...)")
+    
+    # Additional strength indicators
+    if len(set(text)) >= len(text) * 0.8:
+        score += 1
+        details["uniqueness"] = "High character variety"
+    
     levels = {
         0: "Very Weak",
         1: "Very Weak",
@@ -481,15 +530,27 @@ async def password_tool(data: dict):
         3: "Medium",
         4: "Medium",
         5: "Strong",
-        6: "Very Strong",
+        6: "Strong",
+        7: "Very Strong",
     }
-
-    strength = levels.get(score, "Very Weak")
-    return {"ok": True, "strength": strength, "score": score, "feedback": feedback}
-
-# ============================================================
-# TOOL: JWT DECODER
-# ============================================================
+    
+    strength = levels.get(min(score, 7), "Medium")
+    recommendations = [
+        "Use a passphrase with multiple words",
+        "Avoid common patterns like 'password123'",
+        "Don't reuse passwords across services",
+        "Consider using a password manager"
+    ]
+    
+    return {
+        "ok": True,
+        "strength": strength,
+        "score": min(score, 7),
+        "max_score": 7,
+        "feedback": feedback,
+        "details": details,
+        "recommendations": recommendations[:3] if score < 5 else []
+    }
 
 @app.post("/tool/jwt")
 async def jwt_tool(data: dict):
@@ -497,28 +558,24 @@ async def jwt_tool(data: dict):
     if not token:
         return {"ok": False, "error": "No token provided."}
     try:
+        # Decode header separately
+        header_part = token.split('.')[0]
+        import base64
+        header_decoded = json.loads(base64.b64decode(header_part + '==').decode())
+        
         decoded = jwt.decode(
             token,
             options={"verify_signature": False},
             algorithms=["HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "ES256", "none"]
         )
-        return {"ok": True, "decoded": decoded}
+        return {
+            "ok": True,
+            "header": header_decoded,
+            "payload": decoded,
+            "algorithm": header_decoded.get("alg", "unknown")
+        }
     except Exception as e:
         return {"ok": False, "error": str(e)}
-
-# ============================================================
-# TOOL: HTTP HEADER SCAN
-# ============================================================
-
-SECURITY_HEADERS = [
-    "strict-transport-security",
-    "content-security-policy",
-    "x-frame-options",
-    "x-content-type-options",
-    "referrer-policy",
-    "permissions-policy",
-    "x-xss-protection",
-]
 
 @app.post("/tool/headers")
 async def headers_tool(data: dict):
@@ -527,87 +584,139 @@ async def headers_tool(data: dict):
         return {"ok": False, "error": "No URL provided."}
     if not url.startswith("http"):
         url = "https://" + url
+    
+    SECURITY_HEADERS = {
+        "strict-transport-security": "HSTS - Enforces HTTPS",
+        "content-security-policy": "CSP - Prevents XSS and data injection",
+        "x-frame-options": "Clickjacking protection",
+        "x-content-type-options": "MIME sniffing protection",
+        "referrer-policy": "Referrer information control",
+        "permissions-policy": "Browser feature restrictions",
+        "x-xss-protection": "XSS filtering (legacy)"
+    }
+    
     try:
         response = requests.get(url, timeout=10, allow_redirects=True)
-        headers  = dict(response.headers)
-
-        missing = [h for h in SECURITY_HEADERS if h not in {k.lower() for k in headers}]
-
+        headers = dict(response.headers)
+        
+        security_status = {}
+        for header, description in SECURITY_HEADERS.items():
+            value = headers.get(header) or headers.get(header.title())
+            security_status[header] = {
+                "present": bool(value),
+                "value": value if value else None,
+                "description": description
+            }
+        
+        missing = [h for h in SECURITY_HEADERS.keys() 
+                  if not security_status[h]["present"]]
+        
+        score = len([h for h in SECURITY_HEADERS.keys() if security_status[h]["present"]])
+        max_score = len(SECURITY_HEADERS)
+        
+        risk_level = "HIGH" if score <= 2 else "MEDIUM" if score <= 4 else "LOW"
+        
         return {
-            "ok":      True,
+            "ok": True,
             "headers": headers,
-            "status":  response.status_code,
+            "status": response.status_code,
+            "security_headers": security_status,
             "missing_security_headers": missing,
+            "score": score,
+            "max_score": max_score,
+            "risk_level": risk_level,
+            "recommendations": [
+                f"Add {h}: {SECURITY_HEADERS[h]}" for h in missing[:3]
+            ] if missing else ["✅ Security headers are properly configured"]
         }
     except Exception as e:
         return {"ok": False, "error": str(e)}
-
-# ============================================================
-# TOOL: LOG ANALYZER
-# ============================================================
-
-SUSPICIOUS_PATTERNS = [
-    ("failed password",     "🔴 AUTH FAIL",    "Brute-force / credential stuffing attempt"),
-    ("invalid login",       "🔴 AUTH FAIL",    "Failed authentication"),
-    ("unauthorized",        "🟠 AUTHZ FAIL",   "Unauthorized access attempt"),
-    ("403",                 "🟠 AUTHZ FAIL",   "Forbidden response — possible IDOR/path traversal"),
-    ("sql injection",       "🔴 INJECTION",    "SQL injection attempt detected"),
-    ("' or '1'='1",         "🔴 INJECTION",    "Classic SQL injection payload"),
-    ("<script",             "🔴 XSS",          "Cross-site scripting payload"),
-    ("../",                 "🟠 PATH TRAV",    "Directory traversal attempt"),
-    ("etc/passwd",          "🔴 PATH TRAV",    "Sensitive file access attempt"),
-    ("malware",             "🔴 MALWARE",      "Malware-related event"),
-    ("denied",              "🟡 DENIED",       "Access denied event"),
-    ("cmd.exe",             "🔴 RCE",          "Windows command execution attempt"),
-    ("/bin/sh",             "🔴 RCE",          "Shell injection attempt"),
-    ("wget ",               "🟠 DOWNLOAD",     "Suspicious download command"),
-    ("curl ",               "🟠 DOWNLOAD",     "Suspicious curl invocation"),
-]
 
 @app.post("/tool/logs")
 async def logs_tool(data: dict):
     text = data.get("text", "")
     if not text:
         return {"ok": False, "error": "No log content provided."}
-
-    findings  = []
-    lines     = text.splitlines()
-    hit_count = 0
-
-    for line in lines:
+    
+    SUSPICIOUS_PATTERNS = [
+        ("failed password", "HIGH", "AUTH_FAIL", "Brute-force / credential stuffing attempt"),
+        ("invalid login", "MEDIUM", "AUTH_FAIL", "Failed authentication"),
+        ("unauthorized", "MEDIUM", "AUTHZ_FAIL", "Unauthorized access attempt"),
+        ("403", "MEDIUM", "AUTHZ_FAIL", "Forbidden response — possible IDOR/path traversal"),
+        ("401", "HIGH", "AUTH_FAIL", "Authentication required"),
+        ("sql injection", "CRITICAL", "INJECTION", "SQL injection attempt detected"),
+        ("' or '1'='1", "CRITICAL", "INJECTION", "Classic SQL injection payload"),
+        ("<script", "HIGH", "XSS", "Cross-site scripting payload"),
+        ("onerror=", "HIGH", "XSS", "Potential XSS event handler"),
+        ("../", "MEDIUM", "PATH_TRAV", "Directory traversal attempt"),
+        ("etc/passwd", "CRITICAL", "PATH_TRAV", "Sensitive file access attempt"),
+        ("malware", "CRITICAL", "MALWARE", "Malware-related event"),
+        ("denied", "MEDIUM", "DENIED", "Access denied event"),
+        ("cmd.exe", "CRITICAL", "RCE", "Windows command execution attempt"),
+        ("/bin/sh", "CRITICAL", "RCE", "Shell injection attempt"),
+        ("wget ", "MEDIUM", "DOWNLOAD", "Suspicious download command"),
+        ("curl ", "MEDIUM", "DOWNLOAD", "Suspicious curl invocation"),
+        ("nmap", "MEDIUM", "SCAN", "Network scanning tool detected"),
+        ("hydra", "HIGH", "BRUTE", "Password brute-forcing tool"),
+        ("metasploit", "HIGH", "EXPLOIT", "Exploitation framework detected"),
+    ]
+    
+    findings = []
+    lines = text.splitlines()
+    severity_counts = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0}
+    
+    for line_num, line in enumerate(lines, 1):
         lower = line.lower()
-        for pattern, tag, desc in SUSPICIOUS_PATTERNS:
+        for pattern, severity, tag, desc in SUSPICIOUS_PATTERNS:
             if pattern in lower:
-                findings.append(f"{tag}  {desc}\n   → {line.strip()}")
-                hit_count += 1
+                severity_counts[severity] = severity_counts.get(severity, 0) + 1
+                findings.append({
+                    "line": line_num,
+                    "severity": severity,
+                    "tag": tag,
+                    "description": desc,
+                    "content": line.strip()[:200]
+                })
                 break
-
-    summary = f"📊 Scanned {len(lines)} lines · {hit_count} suspicious event(s) found\n{'─'*54}"
-    if not findings:
-        findings.append("✅ No suspicious patterns detected.")
-
-    return {"ok": True, "analysis": [summary] + findings}
-
-# ============================================================
-# TOOL: WHOIS
-# ============================================================
+    
+    summary = {
+        "total_lines": len(lines),
+        "suspicious_count": len(findings),
+        "severity_breakdown": severity_counts,
+        "risk_assessment": "CRITICAL" if severity_counts["CRITICAL"] > 0 else
+                          "HIGH" if severity_counts["HIGH"] > 2 else
+                          "MEDIUM" if len(findings) > 0 else "LOW"
+    }
+    
+    return {
+        "ok": True,
+        "summary": summary,
+        "findings": findings,
+        "raw_findings": [f"[{f['severity']}] {f['tag']}: {f['description']}\n  Line {f['line']}: {f['content']}" for f in findings] if findings else ["✅ No suspicious patterns detected."]
+    }
 
 @app.post("/tool/whois")
 async def whois_tool(data: dict):
     domain = data.get("text", "").strip()
     if not domain:
         return {"ok": False, "error": "No domain provided."}
-    # Strip protocol if user pastes a URL
     domain = domain.replace("https://", "").replace("http://", "").split("/")[0]
     try:
         result = whois.whois(domain)
-        return {"ok": True, "result": str(result)}
+        # Extract relevant info
+        info = {
+            "domain": domain,
+            "registrar": result.registrar,
+            "creation_date": str(result.creation_date),
+            "expiration_date": str(result.expiration_date),
+            "name_servers": result.name_servers,
+            "status": result.status,
+            "org": result.org,
+            "emails": result.emails
+        }
+        return {"ok": True, "result": info}
     except Exception as e:
         return {"ok": False, "error": str(e)}
-
-# ============================================================
-# TOOL: DNS LOOKUP
-# ============================================================
 
 @app.post("/tool/dns")
 async def dns_tool(data: dict):
@@ -617,22 +726,30 @@ async def dns_tool(data: dict):
     domain = domain.replace("https://", "").replace("http://", "").split("/")[0]
     try:
         results = {}
-
-        for record_type in ["A", "AAAA", "MX", "NS", "TXT"]:
+        record_types = ["A", "AAAA", "MX", "NS", "TXT", "SOA", "CNAME"]
+        
+        for record_type in record_types:
             try:
                 answers = dns.resolver.resolve(domain, record_type)
                 results[record_type] = [r.to_text() for r in answers]
             except Exception:
                 results[record_type] = []
-
-        # Flatten for display
-        lines = []
+        
+        # Format nicely
+        formatted = []
         for rtype, records in results.items():
             if records:
+                formatted.append(f"─── {rtype} RECORDS ───")
                 for r in records:
-                    lines.append(f"{rtype:6}  {r}")
-
-        return {"ok": True, "records": lines if lines else ["No DNS records found."]}
+                    formatted.append(f"  {r}")
+                formatted.append("")
+        
+        return {
+            "ok": True,
+            "domain": domain,
+            "records": results,
+            "formatted": "\n".join(formatted) if formatted else ["No DNS records found."]
+        }
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
@@ -642,4 +759,7 @@ async def dns_tool(data: dict):
 
 if __name__ == "__main__":
     import uvicorn
+    print("🔐 CIPHER AI Server Starting...")
+    print(f"📁 Upload directory: {UPLOAD_DIR}")
+    print(f"🌐 Server: http://0.0.0.0:8080")
     uvicorn.run(app, host="0.0.0.0", port=8080)
