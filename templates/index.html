@@ -31,12 +31,10 @@
   --mono:'Space Mono',monospace;
   --head:'Syne',sans-serif;
 }
-/* ═══════════════════════════════ RESET */
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);}
 body{font-family:var(--head);user-select:none;}
 
-/* ═══════════════════════════════ BG FX */
 body::before{
   content:'';position:fixed;inset:0;pointer-events:none;
   background:
@@ -46,33 +44,27 @@ body::before{
   animation:bgpulse 18s ease-in-out infinite alternate;
 }
 @keyframes bgpulse{0%{opacity:.8;}100%{opacity:1;}}
-
-/* Dot grid */
 body::after{
   content:'';position:fixed;inset:0;pointer-events:none;
   background-image:radial-gradient(rgba(124,58,237,.12) 1px,transparent 1px);
   background-size:32px 32px;opacity:.35;
 }
 
-/* ═══════════════════════════════ SCROLL */
 .scr::-webkit-scrollbar{width:3px;}
 .scr::-webkit-scrollbar-thumb{background:rgba(124,58,237,.35);border-radius:20px;}
 .scr::-webkit-scrollbar-track{background:transparent;}
 
-/* ═══════════════════════════════ GLASS */
 .glass{
   background:rgba(7,12,28,.88);
   backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);
   border:1px solid var(--border);position:relative;z-index:1;
 }
-/* subtle inner grid */
 .glass::after{
   content:'';position:absolute;inset:0;border-radius:inherit;
   background:repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(124,58,237,.012) 28px,rgba(124,58,237,.012) 29px);
   pointer-events:none;
 }
 
-/* ═══════════════════════════════ INPUTS */
 .ibox{
   background:rgba(255,255,255,.03);
   border:1px solid rgba(255,255,255,.08);
@@ -82,22 +74,19 @@ body::after{
 .ibox:focus{border-color:var(--p);box-shadow:0 0 0 2px rgba(124,58,237,.16);}
 .ibox::placeholder{color:var(--txtm);}
 
-/* ═══════════════════════════════ MODE BUTTONS */
 .modeBtn{
   border:1px solid rgba(255,255,255,.07);color:var(--txtd);
   background:none;cursor:pointer;font-size:10px;letter-spacing:2.5px;
   transition:.2s;font-family:var(--mono);padding:8px 18px;border-radius:30px;
 }
 .modeBtn:hover{border-color:rgba(124,58,237,.4);color:var(--txt);}
-.modeActive{
-  border-color:var(--p)!important;color:#fff!important;
-  box-shadow:0 0 20px rgba(124,58,237,.22);
-}
+.modeActive{border-color:var(--p)!important;color:#fff!important;box-shadow:0 0 20px rgba(124,58,237,.22);}
 .modeActive.fast-active{background:rgba(34,197,94,.14)!important;border-color:rgba(74,222,128,.5)!important;color:#4ade80!important;}
 .modeActive.code-active{background:rgba(59,130,246,.14)!important;border-color:rgba(96,165,250,.5)!important;color:#60a5fa!important;}
 .modeActive.think-active{background:rgba(251,146,60,.14)!important;border-color:rgba(251,146,60,.5)!important;color:#fb923c!important;}
+.modeActive.agent-active{background:rgba(167,139,250,.14)!important;border-color:rgba(167,139,250,.5)!important;color:#c4b5fd!important;}
 
-/* ═══════════════════════════════ CHAT BUBBLES */
+/* ── CHAT BUBBLES */
 .userBubble{
   background:linear-gradient(135deg,rgba(26,16,80,.95),rgba(18,12,56,.95));
   border:1px solid rgba(124,58,237,.18);
@@ -133,15 +122,20 @@ body::after{
 .tag-code  {background:rgba(59,130,246,.10);border:1px solid rgba(96,165,250,.22);color:#60a5fa;}
 .tag-think {background:rgba(251,146,60,.10);border:1px solid rgba(251,146,60,.22);color:#fb923c;}
 .tag-sys   {background:rgba(124,58,237,.10);border:1px solid rgba(167,139,250,.22);color:#a78bfa;}
+.tag-agent {background:rgba(167,139,250,.10);border:1px solid rgba(196,181,253,.22);color:#c4b5fd;}
+.tag-vision{background:rgba(236,72,153,.10);border:1px solid rgba(244,114,182,.22);color:#f472b6;}
 
-.ragBadge{
-  display:inline-flex;align-items:center;gap:4px;
-  background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2);
-  color:var(--green);font-size:10px;padding:2px 9px;border-radius:20px;
-  letter-spacing:1px;font-family:var(--mono);
-}
+.ragBadge{display:inline-flex;align-items:center;gap:4px;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2);color:var(--green);font-size:10px;padding:2px 9px;border-radius:20px;letter-spacing:1px;font-family:var(--mono);}
+.agentBadge{display:inline-flex;align-items:center;gap:4px;background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.22);color:#c4b5fd;font-size:10px;padding:2px 9px;border-radius:20px;letter-spacing:1px;font-family:var(--mono);}
 
-/* ═══════════════════════════════ TOOL CARDS */
+/* ── SOURCE CITATION */
+.srcBox{margin-top:10px;padding:8px 12px;background:rgba(16,185,129,.04);border:1px solid rgba(16,185,129,.12);border-radius:10px;font-size:11px;color:var(--green);font-family:var(--mono);}
+.srcBox .srcTitle{font-size:9px;letter-spacing:2px;color:rgba(16,185,129,.6);margin-bottom:5px;}
+
+/* ── IMAGE PREVIEW IN CHAT */
+.imgPreview{max-width:280px;max-height:200px;border-radius:12px;border:1px solid rgba(124,58,237,.2);object-fit:cover;display:block;margin-top:8px;}
+
+/* ── TOOL CARDS */
 .toolCard{
   padding:9px 11px;border-radius:12px;
   border:1px solid rgba(255,255,255,.05);
@@ -152,17 +146,36 @@ body::after{
 .toolCard:hover{border-color:rgba(124,58,237,.42);background:var(--pdim);color:var(--txt);transform:translateX(2px);}
 .tIcon{width:27px;height:27px;border-radius:8px;background:rgba(124,58,237,.09);border:1px solid rgba(124,58,237,.18);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
 
-/* ═══════════════════════════════ HISTORY CARDS */
+/* ── INTEL CARDS */
+.intelCard{
+  padding:9px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.05);
+  background:rgba(255,255,255,.018);display:flex;align-items:center;gap:9px;
+  cursor:pointer;transition:.15s;font-size:12px;color:var(--txtd);
+}
+.intelCard:hover{border-color:rgba(251,146,60,.38);background:rgba(251,146,60,.05);color:var(--txt);transform:translateX(2px);}
+.intelIcon{width:27px;height:27px;border-radius:8px;background:rgba(251,146,60,.06);border:1px solid rgba(251,146,60,.16);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+
+/* ── HISTORY CARDS */
 .hCard{
   padding:9px 12px;border-radius:11px;
   border:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.018);
   cursor:pointer;transition:.15s;font-size:12px;color:var(--txtd);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  position:relative;overflow:hidden;
 }
 .hCard:hover{border-color:rgba(124,58,237,.32);color:var(--txt);}
 .hCard.active{border-color:var(--p);background:var(--pdim);color:var(--txt);}
+.hCard.pinned{border-color:rgba(251,191,36,.22)!important;}
+.hCard:hover .hActions{opacity:1;}
+.hTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:60px;}
+.hPin{font-size:8px;color:var(--yellow);font-family:var(--mono);letter-spacing:1px;margin-bottom:2px;}
+.hActions{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;gap:4px;opacity:0;transition:.15s;}
+.hAct{width:22px;height:22px;border-radius:7px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;transition:.15s;}
+.hAct.pin{background:rgba(251,191,36,.1);color:var(--yellow);}
+.hAct.share{background:rgba(96,165,250,.1);color:#60a5fa;}
+.hAct.del{background:rgba(248,113,113,.1);color:var(--red);}
+.hAct:hover{transform:scale(1.15);}
 
-/* ═══════════════════════════════ PROFILE */
+/* ── PROFILE */
 .profileZone{border-top:1px solid rgba(255,255,255,.055);padding-top:12px;position:relative;}
 .profileCard{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;cursor:pointer;transition:.15s;border:1px solid rgba(255,255,255,.04);}
 .profileCard:hover{background:var(--pdim);border-color:rgba(124,58,237,.28);}
@@ -177,18 +190,16 @@ body::after{
 }
 .profileMenu.open{display:block;animation:popUp .15s ease;}
 @keyframes popUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
-
 .pmItem{padding:9px 13px;border-radius:11px;cursor:pointer;transition:.15s;font-size:13px;color:rgba(255,255,255,.68);display:flex;align-items:center;gap:10px;}
 .pmItem:hover{background:rgba(255,255,255,.055);color:#fff;}
 .pmItem.danger{color:var(--red);}
 .pmItem.danger:hover{background:rgba(248,113,113,.07);}
 .pmDiv{height:1px;background:rgba(255,255,255,.07);margin:5px 0;}
 
-/* ═══════════════════════════════ OVERLAYS */
+/* ── OVERLAYS */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;z-index:99999;}
 .overlay.open{display:flex;animation:fadeIn .16s ease;}
 @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
-
 .modalCard{
   width:480px;max-width:94vw;max-height:90vh;overflow-y:auto;
   background:#07101f;border:1px solid rgba(124,58,237,.22);
@@ -196,39 +207,28 @@ body::after{
   box-shadow:0 32px 80px rgba(0,0,0,.72),0 0 0 1px rgba(124,58,237,.07);
   animation:modalIn .2s ease;
 }
-.modalCard.wide{width:560px;}
+.modalCard.wide{width:580px;}
+.modalCard.xl{width:660px;}
 @keyframes modalIn{from{opacity:0;transform:scale(.97) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
-
 .mHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;}
 .mTitle{font-size:19px;font-weight:700;color:var(--v);letter-spacing:.3px;}
 .closeBtn{color:var(--txtm);font-size:20px;background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:8px;transition:.15s;line-height:1;}
 .closeBtn:hover{color:var(--txt);background:rgba(255,255,255,.06);}
 
-/* ═══════════════════════════════ BUTTONS */
-.btnP{
-  padding:12px 20px;border-radius:12px;
-  background:linear-gradient(135deg,#5418c8,#7c3aed);
-  color:#fff;font-size:14px;cursor:pointer;border:none;
-  transition:.2s;font-family:var(--head);font-weight:600;
-  box-shadow:0 4px 18px rgba(124,58,237,.28);width:100%;
-}
+.btnP{padding:12px 20px;border-radius:12px;background:linear-gradient(135deg,#5418c8,#7c3aed);color:#fff;font-size:14px;cursor:pointer;border:none;transition:.2s;font-family:var(--head);font-weight:600;box-shadow:0 4px 18px rgba(124,58,237,.28);width:100%;}
 .btnP:hover{opacity:.86;transform:translateY(-1px);box-shadow:0 6px 24px rgba(124,58,237,.38);}
-.btnS{
-  padding:9px 16px;border-radius:10px;background:rgba(255,255,255,.04);
-  border:1px solid rgba(255,255,255,.09);color:var(--txtd);
-  font-size:13px;cursor:pointer;transition:.15s;font-family:var(--head);
-}
+.btnS{padding:9px 16px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:var(--txtd);font-size:13px;cursor:pointer;transition:.15s;font-family:var(--head);}
 .btnS:hover{background:rgba(255,255,255,.08);color:var(--txt);}
+.btnOrange{padding:10px 18px;border-radius:11px;background:linear-gradient(135deg,#92400e,#ea580c);color:#fff;font-size:13px;cursor:pointer;border:none;transition:.2s;font-family:var(--head);font-weight:600;}
+.btnOrange:hover{opacity:.84;transform:translateY(-1px);}
 
 .sep{height:1px;background:rgba(255,255,255,.055);margin:16px 0;}
 .fLabel{font-size:10px;letter-spacing:2.5px;color:var(--txtm);margin-bottom:7px;font-family:var(--mono);}
 
-/* ═══════════════════════════════ SETTINGS TABS */
 .sTab{padding:8px 15px;border-radius:10px;cursor:pointer;font-size:11px;letter-spacing:2px;font-family:var(--mono);transition:.15s;border:1px solid transparent;color:var(--txtd);}
 .sTab:hover{color:var(--txt);background:rgba(255,255,255,.04);}
 .sTab.active{background:var(--pdim);border-color:rgba(124,58,237,.3);color:var(--v);}
 
-/* ═══════════════════════════════ TOGGLE */
 .toggle{position:relative;width:42px;height:24px;flex-shrink:0;}
 .toggle input{opacity:0;width:0;height:0;}
 .slider{position:absolute;cursor:pointer;inset:0;background:rgba(255,255,255,.09);border-radius:24px;transition:.2s;border:1px solid rgba(255,255,255,.11);}
@@ -236,16 +236,13 @@ body::after{
 input:checked+.slider{background:var(--p);border-color:var(--p);}
 input:checked+.slider:before{transform:translateX(18px);}
 
-/* ═══════════════════════════════ COLOR SWATCHES */
 .swatch{width:28px;height:28px;border-radius:8px;cursor:pointer;transition:.15s;border:2px solid transparent;flex-shrink:0;}
 .swatch:hover,.swatch.sel{transform:scale(1.18);border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.3);}
 
-/* ═══════════════════════════════ STAT PILL */
 .statP{background:var(--pdim);border:1px solid rgba(124,58,237,.15);border-radius:12px;padding:12px 16px;text-align:center;}
 .statP .val{font-size:22px;font-weight:700;color:var(--v);font-family:var(--mono);line-height:1;}
 .statP .lbl{font-size:9px;color:var(--txtm);letter-spacing:2.5px;margin-top:4px;font-family:var(--mono);}
 
-/* ═══════════════════════════════ RAG */
 .uploadZone{border:1.5px dashed rgba(124,58,237,.32);border-radius:14px;padding:18px;text-align:center;cursor:pointer;transition:.2s;background:rgba(124,58,237,.03);}
 .uploadZone:hover{border-color:var(--p);background:var(--pdim);}
 .bookCard{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.055);padding:8px 10px;border-radius:11px;display:flex;align-items:center;gap:8px;font-size:12px;transition:.15s;}
@@ -253,61 +250,89 @@ input:checked+.slider:before{transform:translateX(18px);}
 .delBtn{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);padding:3px 7px;border-radius:7px;cursor:pointer;font-size:10px;color:var(--red);flex-shrink:0;transition:.15s;font-family:var(--mono);}
 .delBtn:hover{background:rgba(239,68,68,.18);}
 
-/* ═══════════════════════════════ TOOL RESULT */
 .resultBox{background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:14px;margin-top:14px;font-size:12.5px;line-height:1.72;white-space:pre-wrap;word-break:break-all;color:var(--txtd);max-height:260px;overflow-y:auto;font-family:var(--mono);}
 .resultBox.success{border-color:rgba(16,185,129,.22);background:rgba(16,185,129,.025);}
 .resultBox.error{border-color:rgba(248,113,113,.22);color:var(--red);background:rgba(248,113,113,.025);}
+.resultBox.orange{border-color:rgba(251,146,60,.22);background:rgba(251,146,60,.025);}
 
-/* ═══════════════════════════════ TYPING */
 @keyframes blink{0%,80%,100%{opacity:.18;}40%{opacity:1;}}
 .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--v);animation:blink 1.4s infinite both;}
 .dot:nth-child(2){animation-delay:.2s;}
 .dot:nth-child(3){animation-delay:.4s;}
 
-/* ═══════════════════════════════ MISC */
 .newChatBtn{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(124,58,237,.38);color:var(--v);background:rgba(124,58,237,.06);cursor:pointer;font-size:10px;letter-spacing:3px;transition:.15s;font-family:var(--mono);}
 .newChatBtn:hover{background:rgba(124,58,237,.15);border-color:var(--p);}
 
+/* ── INPUT AREA */
 .sendBtn{width:48px;height:48px;border-radius:13px;flex-shrink:0;background:linear-gradient(135deg,#5418c8,#7c3aed);border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:.2s;box-shadow:0 4px 16px rgba(124,58,237,.32);}
 .sendBtn:hover{opacity:.84;transform:scale(1.06);}
 .sendBtn:active{transform:scale(.94);}
 
-/* Welcome screen */
+/* Attachment button */
+.attachBtn{width:38px;height:38px;border-radius:10px;flex-shrink:0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:.15s;color:var(--txtd);}
+.attachBtn:hover{background:var(--pdim);border-color:rgba(124,58,237,.35);color:var(--v);}
+
+/* Attach preview strip */
+#attachPreview{display:flex;gap:7px;flex-wrap:wrap;padding:0 4px 6px;}
+.attachThumb{position:relative;width:56px;height:56px;border-radius:10px;overflow:hidden;border:1px solid rgba(124,58,237,.28);flex-shrink:0;}
+.attachThumb img{width:100%;height:100%;object-fit:cover;}
+.attachThumb .rmAtt{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,.7);border:none;cursor:pointer;font-size:8px;color:#fff;display:flex;align-items:center;justify-content:center;line-height:1;}
+.attachFile{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:11px;color:var(--txtd);}
+.attachFile .rmAtt{background:none;border:none;cursor:pointer;color:var(--red);font-size:12px;padding:0 2px;}
+
+/* ── WELCOME */
 .welcomeScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:16px;animation:fadeIn .4s ease;}
 .wGlyph{font-size:54px;animation:pulse 3.2s ease-in-out infinite;}
 @keyframes pulse{0%,100%{filter:drop-shadow(0 0 14px rgba(124,58,237,.38));}50%{filter:drop-shadow(0 0 34px rgba(124,58,237,.72));}}
 .qpBtn{padding:8px 16px;border-radius:20px;border:1px solid rgba(124,58,237,.2);background:rgba(124,58,237,.05);font-size:12px;color:var(--txtd);cursor:pointer;transition:.15s;}
 .qpBtn:hover{border-color:var(--p);background:var(--pdim);color:var(--txt);}
 
-/* Model indicator pill */
+/* ── Model indicator pill */
 .midPill{display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;font-size:10px;letter-spacing:1.5px;font-family:var(--mono);color:var(--txtd);border:1px solid var(--border);background:rgba(255,255,255,.02);}
 .mdot{width:6px;height:6px;border-radius:50%;animation:blink 2.2s ease infinite;}
 
-/* Toast */
+/* ── Toast */
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0d1428;border:1px solid rgba(124,58,237,.38);color:var(--v);padding:10px 22px;border-radius:22px;font-size:13px;z-index:999999;pointer-events:none;animation:fadeIn .2s ease;}
 
-/* Topbar scan line */
+/* ── Topbar scan line */
 @keyframes scan{0%{top:-60%;}100%{top:160%;}}
 .scanBar{position:relative;overflow:hidden;}
 .scanBar::after{content:'';position:absolute;left:0;width:100%;height:35%;background:linear-gradient(to bottom,transparent,rgba(124,58,237,.038),transparent);animation:scan 7s linear infinite;pointer-events:none;}
 
-/* Provider cards in model settings */
+/* ── Provider cards */
 .providerCard{padding:14px 16px;border-radius:14px;border:1px solid;margin-bottom:10px;}
 .providerCard.pc-green{background:rgba(34,197,94,.04);border-color:rgba(74,222,128,.18);}
 .providerCard.pc-blue {background:rgba(59,130,246,.04);border-color:rgba(96,165,250,.18);}
 .providerCard.pc-orange{background:rgba(251,146,60,.04);border-color:rgba(251,146,60,.18);}
+.providerCard.pc-purple{background:rgba(124,58,237,.04);border-color:rgba(167,139,250,.18);}
 
-/* Password strength bar */
+/* ── Memory notes */
+.noteItem{padding:8px 12px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.055);border-radius:10px;font-size:12px;color:var(--txtd);line-height:1.6;display:flex;gap:8px;align-items:flex-start;}
+.noteItem button{background:none;border:none;cursor:pointer;color:var(--txtm);font-size:10px;flex-shrink:0;margin-top:2px;}
+.noteItem button:hover{color:var(--red);}
+
+/* ── Password strength bar */
 .strBar{height:4px;border-radius:4px;transition:.4s;margin-top:6px;}
 
-/* Responsive */
+/* ── Intel result blocks */
+.intelResult{background:rgba(251,146,60,.025);border:1px solid rgba(251,146,60,.18);border-radius:12px;padding:14px;margin-top:14px;font-size:12.5px;line-height:1.75;white-space:pre-wrap;color:var(--txtd);max-height:280px;overflow-y:auto;font-family:var(--mono);}
+
+/* ── RAG status dot */
+.rdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+
+/* ── Session memory indicator */
+.memPill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:20px;font-size:10px;font-family:var(--mono);letter-spacing:1px;background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.2);color:#60a5fa;}
+
+/* ── Agent tool pills */
+.agentToolPill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:9px;font-family:var(--mono);letter-spacing:1px;background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.2);color:#c4b5fd;margin-right:4px;margin-bottom:4px;}
+
 @media(max-width:1100px){#ragSidebar{display:none!important;}}
 @media(max-width:760px){#mainSidebar{display:none!important;}}
 </style>
 </head>
 <body>
 
-<!-- ════════════════════════════ AUTH OVERLAY ════════════════════════════ -->
+<!-- ════════════ AUTH OVERLAY ════════════ -->
 <div id="authOverlay" class="overlay">
 <div class="modalCard">
   <div class="mHead">
@@ -338,7 +363,7 @@ input:checked+.slider:before{transform:translateX(18px);}
 </div>
 </div>
 
-<!-- ════════════════════════════ SETTINGS OVERLAY ════════════════════════════ -->
+<!-- ════════════ SETTINGS OVERLAY ════════════ -->
 <div id="settingsOverlay" class="overlay">
 <div class="modalCard wide scr" style="max-height:88vh;">
   <div class="mHead">
@@ -348,6 +373,7 @@ input:checked+.slider:before{transform:translateX(18px);}
   <div style="display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;">
     <button class="sTab active" onclick="settingsTab(this,'sg')">GENERAL</button>
     <button class="sTab" onclick="settingsTab(this,'sm')">MODELS</button>
+    <button class="sTab" onclick="settingsTab(this,'smem')">MEMORY</button>
     <button class="sTab" onclick="settingsTab(this,'sa')">ACCOUNT</button>
     <button class="sTab" onclick="settingsTab(this,'sb')">ABOUT</button>
   </div>
@@ -358,6 +384,10 @@ input:checked+.slider:before{transform:translateX(18px);}
       <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:12px;">
         <div><div style="font-size:14px;font-weight:500;">RAG Auto-Context</div><div style="font-size:12px;color:var(--txtm);margin-top:2px;">Inject uploaded docs as context automatically</div></div>
         <label class="toggle"><input type="checkbox" id="togRag" checked onchange="saveSetting('ragAuto',this.checked)"><span class="slider"></span></label>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:12px;">
+        <div><div style="font-size:14px;font-weight:500;">Agentic Mode</div><div style="font-size:12px;color:var(--txtm);margin-top:2px;">AI auto-selects and executes tools</div></div>
+        <label class="toggle"><input type="checkbox" id="togAgent" checked onchange="saveSetting('agentMode',this.checked)"><span class="slider"></span></label>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:12px;">
         <div><div style="font-size:14px;font-weight:500;">Save Chat History</div><div style="font-size:12px;color:var(--txtm);margin-top:2px;">Persist conversations in localStorage</div></div>
@@ -380,22 +410,53 @@ input:checked+.slider:before{transform:translateX(18px);}
         <div style="font-size:14px;font-weight:600;color:#4ade80;">⚡ FAST Mode</div>
         <span style="font-size:10px;color:rgba(74,222,128,.7);font-family:var(--mono);background:rgba(34,197,94,.1);padding:2px 10px;border-radius:20px;">OpenAI · GPT-4o mini</span>
       </div>
-      <div style="font-size:12px;color:var(--txtd);line-height:1.65;">Lightning-fast responses for general questions, brainstorming, quick lookups, and conversational tasks. Powered by OpenAI.</div>
+      <div style="font-size:12px;color:var(--txtd);line-height:1.65;">Lightning-fast responses for general questions, brainstorming, quick lookups, and conversational tasks.</div>
     </div>
     <div class="providerCard pc-blue">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <div style="font-size:14px;font-weight:600;color:#60a5fa;">💻 CODE Mode</div>
         <span style="font-size:10px;color:rgba(96,165,250,.7);font-family:var(--mono);background:rgba(59,130,246,.1);padding:2px 10px;border-radius:20px;">Anthropic · Claude Sonnet 4</span>
       </div>
-      <div style="font-size:12px;color:var(--txtd);line-height:1.65;">Deep code intelligence — debugging, code review, architecture design, exploit analysis, and security auditing. Powered by Anthropic.</div>
+      <div style="font-size:12px;color:var(--txtd);line-height:1.65;">Deep code intelligence — debugging, code review, architecture design, exploit analysis, and security auditing.</div>
     </div>
     <div class="providerCard pc-orange">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <div style="font-size:14px;font-weight:600;color:#fb923c;">🧠 THINK Mode</div>
         <span style="font-size:10px;color:rgba(251,146,60,.7);font-family:var(--mono);background:rgba(251,146,60,.1);padding:2px 10px;border-radius:20px;">Groq · Qwen3-32B</span>
       </div>
-      <div style="font-size:12px;color:var(--txtd);line-height:1.65;">Extended chain-of-thought reasoning. Best for threat modeling, CTF challenges, complex vulnerability research, and multi-step analysis. Blazing fast via Groq.</div>
+      <div style="font-size:12px;color:var(--txtd);line-height:1.65;">Extended chain-of-thought reasoning. Best for threat modeling, CTF challenges, complex vulnerability research.</div>
     </div>
+    <div class="providerCard pc-purple">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div style="font-size:14px;font-weight:600;color:#c4b5fd;">🤖 AGENT Mode</div>
+        <span style="font-size:10px;color:rgba(196,181,253,.7);font-family:var(--mono);background:rgba(124,58,237,.1);padding:2px 10px;border-radius:20px;">Auto-Orchestrated</span>
+      </div>
+      <div style="font-size:12px;color:var(--txtd);line-height:1.65;">AI automatically routes queries, selects the best model and tools, then executes them autonomously.</div>
+    </div>
+  </div>
+
+  <!-- MEMORY -->
+  <div id="smem" style="display:none;">
+    <div style="margin-bottom:12px;padding:12px 14px;background:rgba(96,165,250,.04);border:1px solid rgba(96,165,250,.14);border-radius:12px;font-size:12px;color:var(--txtd);line-height:1.7;">
+      Session memory persists context across your conversation. The AI builds a rolling summary and remembers your investigation targets.
+    </div>
+    <div id="memStats" style="display:flex;gap:8px;margin-bottom:14px;">
+      <div class="statP" style="flex:1;"><div class="val" id="memMsgCount">0</div><div class="lbl">MESSAGES</div></div>
+      <div class="statP" style="flex:1;"><div id="memNotesCount" class="val">0</div><div class="lbl">NOTES</div></div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <div class="fLabel">CONTEXT SUMMARY</div>
+      <div id="memSummary" style="padding:12px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:11px;font-size:12px;color:var(--txtd);line-height:1.7;min-height:60px;font-family:var(--mono);">Loading…</div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <div class="fLabel" style="margin-bottom:8px;">SAVE A NOTE</div>
+      <div style="display:flex;gap:8px;">
+        <input id="noteInput" class="ibox" placeholder="Note something important…" style="flex:1;padding:10px 14px;border-radius:10px;font-size:13px;">
+        <button onclick="saveNote()" class="btnS">Save</button>
+      </div>
+    </div>
+    <div id="notesList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;"></div>
+    <button onclick="clearMemory()" style="width:100%;padding:11px;border-radius:12px;background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.18);color:var(--red);cursor:pointer;font-size:13px;transition:.15s;font-family:var(--head);">🧹 Clear Session Memory</button>
   </div>
 
   <!-- ACCOUNT -->
@@ -406,33 +467,30 @@ input:checked+.slider:before{transform:translateX(18px);}
     <div style="text-align:center;padding:18px 0;">
       <div style="font-size:50px;filter:drop-shadow(0 0 22px rgba(124,58,237,.55));margin-bottom:12px;">⚡</div>
       <div style="font-size:24px;letter-spacing:6px;color:var(--v);font-family:var(--mono);">CIPHER AI</div>
-      <div style="font-size:10px;color:var(--txtm);margin-top:4px;letter-spacing:2.5px;font-family:var(--mono);">v2.0 · AI CYBER ASSISTANT</div>
+      <div style="font-size:10px;color:var(--txtm);margin-top:4px;letter-spacing:2.5px;font-family:var(--mono);">v3.0 · AGENTIC CYBER ASSISTANT</div>
       <div class="sep"></div>
       <div style="font-size:13px;color:var(--txtd);line-height:1.8;text-align:left;background:rgba(255,255,255,.02);padding:15px;border-radius:12px;border:1px solid var(--border);margin-bottom:16px;">
-        CIPHER AI is a multi-provider cybersecurity assistant combining RAG document intelligence with three specialized AI engines. Built for security professionals who need speed, depth and precision.<br><br>
-        <span style="color:var(--txtm);font-family:var(--mono);font-size:11px;">Stack: FastAPI · FAISS · OpenAI · Anthropic · Groq · Sentence-Transformers</span>
+        CIPHER AI is a multi-provider cybersecurity assistant combining RAG document intelligence, live threat feeds, and agentic tool execution with three specialized AI engines.<br><br>
+        <span style="color:var(--txtm);font-family:var(--mono);font-size:11px;">Stack: FastAPI · FAISS · OpenAI · Anthropic · Groq · VirusTotal · Shodan · AbuseIPDB</span>
       </div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-        <div class="statP"><div class="val">3</div><div class="lbl">ENGINES</div></div>
-        <div class="statP"><div class="val">8</div><div class="lbl">TOOLS</div></div>
+        <div class="statP"><div class="val">4</div><div class="lbl">ENGINES</div></div>
+        <div class="statP"><div class="val">14</div><div class="lbl">TOOLS</div></div>
         <div class="statP"><div class="val" id="ab-chats">0</div><div class="lbl">CHATS</div></div>
         <div class="statP"><div class="val" id="ab-docs">0</div><div class="lbl">DOCS</div></div>
       </div>
     </div>
   </div>
-
 </div>
 </div>
 
-<!-- ════════════════════════════ PERSONALIZATION OVERLAY ════════════════════════════ -->
+<!-- ════════════ PERSONALIZATION OVERLAY ════════════ -->
 <div id="personaOverlay" class="overlay">
 <div class="modalCard wide scr" style="max-height:88vh;">
   <div class="mHead">
     <div class="mTitle">🎨 Personalization</div>
     <button onclick="closePersona()" class="closeBtn">✕</button>
   </div>
-
-  <!-- Accent color -->
   <div style="margin-bottom:18px;">
     <div class="fLabel" style="margin-bottom:10px;">ACCENT COLOR</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -445,10 +503,7 @@ input:checked+.slider:before{transform:translateX(18px);}
       <div class="swatch" id="sw-i" style="background:#0891b2;" onclick="setAccent('#0891b2','sw-i')" title="Cyber Indigo"></div>
     </div>
   </div>
-
   <div class="sep"></div>
-
-  <!-- Display name -->
   <div style="margin-bottom:18px;">
     <div class="fLabel" style="margin-bottom:8px;">DISPLAY NAME</div>
     <div style="display:flex;gap:8px;">
@@ -456,10 +511,7 @@ input:checked+.slider:before{transform:translateX(18px);}
       <button onclick="saveDisplayName()" class="btnS">Save</button>
     </div>
   </div>
-
   <div class="sep"></div>
-
-  <!-- AI Personality -->
   <div style="margin-bottom:18px;">
     <div class="fLabel" style="margin-bottom:10px;">AI PERSONALITY</div>
     <div style="display:flex;flex-direction:column;gap:8px;">
@@ -477,32 +529,60 @@ input:checked+.slider:before{transform:translateX(18px);}
       </label>
     </div>
   </div>
-
   <div class="sep"></div>
-
-  <!-- Custom prompt -->
   <div>
     <div class="fLabel" style="margin-bottom:8px;">CUSTOM SYSTEM PROMPT</div>
-    <textarea id="customPrompt" class="ibox scr" placeholder="Add extra instructions for CIPHER AI (e.g. 'Always respond in Hindi', 'Focus on OWASP top 10')..." style="width:100%;height:88px;padding:12px 14px;border-radius:11px;resize:vertical;font-size:13px;"></textarea>
+    <textarea id="customPrompt" class="ibox scr" placeholder="Add extra instructions for CIPHER AI…" style="width:100%;height:88px;padding:12px 14px;border-radius:11px;resize:vertical;font-size:13px;"></textarea>
     <button onclick="saveCustomPrompt()" class="btnP" style="margin-top:10px;width:auto;padding:10px 22px;">Save Prompt</button>
   </div>
-
 </div>
 </div>
 
-<!-- ════════════════════════════ TOOL OVERLAY ════════════════════════════ -->
+<!-- ════════════ TOOL OVERLAY ════════════ -->
 <div id="toolOverlay" class="overlay">
   <div class="modalCard wide scr" id="toolContent" style="max-height:88vh;"></div>
 </div>
 
-<!-- ════════════════════════════════════════════════════════════
+<!-- ════════════ INTEL OVERLAY ════════════ -->
+<div id="intelOverlay" class="overlay">
+  <div class="modalCard xl scr" id="intelContent" style="max-height:88vh;"></div>
+</div>
+
+<!-- ════════════ VISION OVERLAY ════════════ -->
+<div id="visionOverlay" class="overlay">
+<div class="modalCard wide scr" style="max-height:88vh;">
+  <div class="mHead">
+    <div class="mTitle">👁 Screenshot / Image Analysis</div>
+    <button onclick="closeVision()" class="closeBtn">✕</button>
+  </div>
+  <div style="margin-bottom:14px;font-size:12px;color:var(--txtd);line-height:1.7;">Upload a screenshot, architecture diagram, Burp Suite capture, or terminal output. CIPHER AI will extract threats, exposed secrets, and attack indicators.</div>
+  <label style="display:block;margin-bottom:14px;cursor:pointer;">
+    <input type="file" id="visionFile" hidden accept="image/*" onchange="previewVision()">
+    <div class="uploadZone" id="visionZone">
+      <div style="font-size:24px;margin-bottom:6px;">🖼️</div>
+      <div style="font-size:13px;color:var(--v);font-weight:600;">Click to upload image</div>
+      <div style="font-size:10px;color:var(--txtm);margin-top:4px;">PNG · JPG · WEBP · GIF</div>
+    </div>
+  </label>
+  <div id="visionPreviewWrap" style="display:none;margin-bottom:14px;text-align:center;">
+    <img id="visionPreviewImg" style="max-width:100%;max-height:200px;border-radius:12px;border:1px solid rgba(124,58,237,.2);" alt="preview">
+  </div>
+  <div style="margin-bottom:14px;">
+    <div class="fLabel" style="margin-bottom:8px;">ANALYSIS PROMPT (optional)</div>
+    <textarea id="visionPrompt" class="ibox scr" placeholder="Analyze this security-related image. Extract all visible data, identify threats, suspicious patterns, credentials, commands, or attack indicators. Be thorough." style="width:100%;height:80px;padding:12px 14px;border-radius:11px;resize:vertical;font-size:13px;"></textarea>
+  </div>
+  <button onclick="runVision()" class="btnP" id="visionRunBtn">🔍 Analyze Image</button>
+  <div id="visionResult" style="display:none;margin-top:14px;"></div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════
      MAIN LAYOUT
-════════════════════════════════════════════════════════════ -->
+════════════════════════════════════════════ -->
 <div style="height:100vh;display:flex;gap:8px;padding:8px;overflow:hidden;position:relative;z-index:1;">
 
   <!-- ═══ LEFT SIDEBAR ═══ -->
-  <div id="mainSidebar" class="glass" style="width:250px;min-width:250px;display:flex;flex-direction:column;padding:14px;overflow:hidden;border-radius:20px;">
-
+  <div id="mainSidebar" class="glass" style="width:252px;min-width:252px;display:flex;flex-direction:column;padding:14px;overflow:hidden;border-radius:20px;">
     <!-- Logo -->
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
       <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#4c1d95,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 4px 14px rgba(124,58,237,.38);">⚡</div>
@@ -511,19 +591,18 @@ input:checked+.slider:before{transform:translateX(18px);}
         <div style="font-size:9px;color:var(--txtm);letter-spacing:2px;font-family:var(--mono);">AI CYBER ASSISTANT</div>
       </div>
     </div>
-
     <div class="sep" style="margin:0 0 12px;"></div>
-
     <button onclick="newChat()" class="newChatBtn" style="margin-bottom:14px;">+ NEW CHAT</button>
 
     <div class="fLabel" style="margin-bottom:7px;">HISTORY</div>
     <div id="historyBox" class="scr" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;min-height:0;margin-bottom:14px;"></div>
 
+    <!-- Security Tools panel -->
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
       <div class="fLabel">SECURITY TOOLS</div>
       <button id="toolToggleBtn" onclick="toggleToolsPanel()" style="font-size:10px;color:var(--v);background:none;border:none;cursor:pointer;letter-spacing:1px;font-family:var(--mono);">HIDE</button>
     </div>
-    <div id="toolsPanel" class="scr" style="max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;margin-bottom:14px;">
+    <div id="toolsPanel" class="scr" style="max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;margin-bottom:8px;">
       <div class="toolCard" onclick="openTool('hash')">   <div class="tIcon">🔐</div><span>Hash Generator</span></div>
       <div class="toolCard" onclick="openTool('base64')"> <div class="tIcon">📦</div><span>Base64 Encoder</span></div>
       <div class="toolCard" onclick="openTool('password')"><div class="tIcon">🔑</div><span>Password Strength</span></div>
@@ -532,6 +611,20 @@ input:checked+.slider:before{transform:translateX(18px);}
       <div class="toolCard" onclick="openTool('logs')">   <div class="tIcon">📜</div><span>Log Analyzer</span></div>
       <div class="toolCard" onclick="openTool('whois')">  <div class="tIcon">🌐</div><span>Whois Lookup</span></div>
       <div class="toolCard" onclick="openTool('dns')">    <div class="tIcon">📡</div><span>DNS Resolver</span></div>
+    </div>
+
+    <!-- Live Intel panel -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+      <div class="fLabel" style="color:rgba(251,146,60,.6);">LIVE INTEL</div>
+      <div style="width:6px;height:6px;border-radius:50%;background:#fb923c;animation:blink 2s ease infinite;"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3px;margin-bottom:14px;">
+      <div class="intelCard" onclick="openIntel('vt-url')">   <div class="intelIcon">🔗</div><span>VirusTotal URL</span></div>
+      <div class="intelCard" onclick="openIntel('vt-hash')">  <div class="intelIcon">🧬</div><span>VT Hash Scan</span></div>
+      <div class="intelCard" onclick="openIntel('abuseipdb')"><div class="intelIcon">🌍</div><span>IP Reputation</span></div>
+      <div class="intelCard" onclick="openIntel('shodan')">   <div class="intelIcon">🔭</div><span>Shodan Host</span></div>
+      <div class="intelCard" onclick="openIntel('cve')">      <div class="intelIcon">⚠️</div><span>CVE Lookup</span></div>
+      <div class="intelCard" onclick="openIntel('hibp')">     <div class="intelIcon">📧</div><span>Breach Check</span></div>
     </div>
 
     <!-- Profile -->
@@ -545,14 +638,15 @@ input:checked+.slider:before{transform:translateX(18px);}
         <div id="pmLoggedIn" style="display:none;">
           <div class="pmItem" onclick="openSettings()"><span>⚙️</span><span>Settings</span></div>
           <div class="pmItem" onclick="openPersona()"><span>🎨</span><span>Personalization</span></div>
+          <div class="pmItem" onclick="openVision()"><span>👁</span><span>Image Analysis</span></div>
           <div class="pmDiv"></div>
           <div class="pmItem danger" onclick="doLogout()"><span>🚪</span><span>Logout</span></div>
         </div>
-        <!-- Also available to guests -->
         <div id="pmGuest2" style="display:none;">
           <div class="pmDiv"></div>
           <div class="pmItem" onclick="openSettings()"><span>⚙️</span><span>Settings</span></div>
           <div class="pmItem" onclick="openPersona()"><span>🎨</span><span>Personalization</span></div>
+          <div class="pmItem" onclick="openVision()"><span>👁</span><span>Image Analysis</span></div>
         </div>
       </div>
       <div class="profileCard" onclick="toggleProfileMenu()">
@@ -564,7 +658,6 @@ input:checked+.slider:before{transform:translateX(18px);}
         <div style="color:var(--txtm);font-size:14px;">›</div>
       </div>
     </div>
-
   </div><!-- /sidebar -->
 
   <!-- ═══ MAIN CHAT ═══ -->
@@ -572,10 +665,12 @@ input:checked+.slider:before{transform:translateX(18px);}
 
     <!-- Topbar -->
     <div class="glass scanBar" style="padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;border-radius:20px;">
-      <div style="display:flex;align-items:center;gap:12px;">
+      <div style="display:flex;align-items:center;gap:10px;">
         <span style="font-size:18px;">⚡</span>
         <span style="color:var(--v);letter-spacing:4px;font-size:12px;font-family:var(--mono);">AI SECURITY CORE</span>
         <span id="ragIndicator" style="display:none;" class="ragBadge">📚 RAG</span>
+        <span id="agentIndicator" style="display:none;" class="agentBadge">🤖 AGENT</span>
+        <span id="memIndicator" style="display:none;" class="memPill">🧠 MEM</span>
       </div>
       <div style="display:flex;align-items:center;gap:7px;">
         <div class="midPill">
@@ -586,16 +681,30 @@ input:checked+.slider:before{transform:translateX(18px);}
         <button id="thinkingBtn" onclick="setMode('thinking')" class="modeBtn">THINK</button>
         <button id="fastBtn"     onclick="setMode('fast')"     class="modeBtn modeActive fast-active">FAST</button>
         <button id="codeBtn"     onclick="setMode('code')"     class="modeBtn">CODE</button>
+        <button id="agentBtn"    onclick="setMode('agent')"    class="modeBtn">AGENT</button>
       </div>
     </div>
 
-    <!-- Chat -->
+    <!-- Chat messages -->
     <div id="chatBox" class="glass scr" style="flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-height:0;border-radius:20px;"></div>
 
-    <!-- Input -->
-    <div class="glass" style="padding:10px;display:flex;gap:8px;align-items:flex-end;flex-shrink:0;border-radius:20px;">
-      <textarea id="prompt" rows="2" placeholder="Ask anything... (Enter to send, Shift+Enter for newline)" class="ibox scr" style="flex:1;border-radius:13px;padding:12px 16px;font-size:14px;resize:none;line-height:1.65;" onkeydown="handleKey(event)"></textarea>
-      <button onclick="sendMsg()" class="sendBtn">➤</button>
+    <!-- Input area -->
+    <div class="glass" style="padding:10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0;border-radius:20px;">
+      <!-- Attach preview strip -->
+      <div id="attachPreview" style="display:none;"></div>
+      <!-- Input row -->
+      <div style="display:flex;gap:8px;align-items:flex-end;">
+        <!-- Attach buttons -->
+        <div style="display:flex;flex-direction:column;gap:4px;align-self:flex-end;">
+          <button class="attachBtn" onclick="document.getElementById('chatFileInput').click()" title="Attach file or document">📎</button>
+          <button class="attachBtn" onclick="document.getElementById('chatImageInput').click()" title="Attach image">🖼️</button>
+        </div>
+        <!-- Hidden file inputs -->
+        <input type="file" id="chatFileInput" hidden multiple accept=".txt,.pdf,.docx" onchange="handleChatFile(event)">
+        <input type="file" id="chatImageInput" hidden accept="image/*" multiple onchange="handleChatImage(event)">
+        <textarea id="prompt" rows="2" placeholder="Ask anything… (Enter to send · Shift+Enter for newline)" class="ibox scr" style="flex:1;border-radius:13px;padding:12px 16px;font-size:14px;resize:none;line-height:1.65;" onkeydown="handleKey(event)"></textarea>
+        <button onclick="sendMsg()" class="sendBtn">➤</button>
+      </div>
     </div>
 
   </div><!-- /main -->
@@ -631,40 +740,49 @@ input:checked+.slider:before{transform:translateX(18px);}
       <div class="fLabel">UPLOADED FILES</div>
       <button onclick="loadBooks()" style="font-size:11px;color:var(--v);background:none;border:none;cursor:pointer;letter-spacing:1px;font-family:var(--mono);">↻</button>
     </div>
-
     <div id="booksList" class="scr" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;min-height:0;"></div>
 
-    <div style="margin-top:11px;padding:10px 12px;background:rgba(124,58,237,.05);border:1px solid rgba(124,58,237,.12);border-radius:11px;">
-      <div style="font-size:11px;color:var(--txtm);line-height:1.65;">📌 Uploaded files are automatically injected as context for AI responses.</div>
+    <!-- Vision shortcut -->
+    <div style="margin-top:11px;">
+      <button onclick="openVision()" style="width:100%;padding:9px;border-radius:11px;border:1px dashed rgba(244,114,182,.3);background:rgba(244,114,182,.04);color:#f472b6;font-size:11px;cursor:pointer;transition:.15s;letter-spacing:2px;font-family:var(--mono);" onmouseover="this.style.background='rgba(244,114,182,.09)'" onmouseout="this.style.background='rgba(244,114,182,.04)'">👁 SCREENSHOT ANALYSIS</button>
     </div>
 
+    <div style="margin-top:8px;padding:10px 12px;background:rgba(124,58,237,.05);border:1px solid rgba(124,58,237,.12);border-radius:11px;">
+      <div style="font-size:11px;color:var(--txtm);line-height:1.65;">📌 Uploaded files are automatically injected as context for AI responses.</div>
+    </div>
   </div><!-- /rag -->
 
 </div><!-- /layout -->
 
 <script>
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    STATE
-══════════════════════════════════════════════════════════ */
-let mode      = "fast";
-let chats     = [];
-let curChat   = null;
-let authMode  = "login";
-let loggedUser= null;
-let settings  = {};
-let persona   = {};
+══════════════════════════════════════════════════════ */
+let mode       = "fast";
+let chats      = [];
+let curChat    = null;
+let authMode   = "login";
+let loggedUser = null;
+let settings   = {};
+let persona    = {};
+
+// Pending attachments for the current message
+let pendingImages = [];  // [{file, b64, dataUrl}]
+let pendingDocs   = [];  // [{file, name}]
 
 const chatBox = document.getElementById("chatBox");
 
 const MODE_INFO = {
-  fast:     { label:"FAST · GPT-4o mini",     tag:"tag-fast",  icon:"⚡", dotColor:"#4ade80", btnClass:"fast-active" },
-  code:     { label:"CODE · Claude Sonnet 4",  tag:"tag-code",  icon:"💻", dotColor:"#60a5fa", btnClass:"code-active" },
-  thinking: { label:"THINK · Qwen3-32B",       tag:"tag-think", icon:"🧠", dotColor:"#fb923c", btnClass:"think-active" },
+  fast:     { label:"FAST · GPT-4o mini",     tag:"tag-fast",   icon:"⚡", dotColor:"#4ade80",  btnClass:"fast-active",  apiMode:"fast"  },
+  code:     { label:"CODE · Claude Sonnet 4",  tag:"tag-code",   icon:"💻", dotColor:"#60a5fa",  btnClass:"code-active",  apiMode:"code"  },
+  thinking: { label:"THINK · Qwen3-32B",       tag:"tag-think",  icon:"🧠", dotColor:"#fb923c",  btnClass:"think-active", apiMode:"thinking" },
+  agent:    { label:"AGENT · Auto",            tag:"tag-agent",  icon:"🤖", dotColor:"#c4b5fd",  btnClass:"agent-active", apiMode:"auto"  },
+  vision:   { label:"VISION · Claude Sonnet 4",tag:"tag-vision", icon:"👁", dotColor:"#f472b6",  btnClass:"fast-active",  apiMode:"vision"},
 };
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    INIT
-══════════════════════════════════════════════════════════ */
+══════════════════════════════════════════════════════ */
 document.addEventListener("DOMContentLoaded", async () => {
   loadSettings();
   loadPersona();
@@ -678,8 +796,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (menu.classList.contains("open") && !menu.contains(e.target) && card && !card.contains(e.target))
       menu.classList.remove("open");
   });
-
-  // Close overlays on backdrop click
   document.querySelectorAll(".overlay").forEach(ov => {
     ov.addEventListener("click", e => { if (e.target === ov) ov.classList.remove("open"); });
   });
@@ -691,14 +807,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   } catch {}
 });
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    SETTINGS
-══════════════════════════════════════════════════════════ */
+══════════════════════════════════════════════════════ */
 function loadSettings() {
   try { settings = JSON.parse(localStorage.getItem("cipher_settings") || "{}"); } catch { settings = {}; }
   if (settings.topK)        { document.getElementById("topKRange").value = settings.topK; document.getElementById("topKVal").textContent = settings.topK; }
   if (settings.saveHistory === false) document.getElementById("togHist").checked = false;
   if (settings.ragAuto === false)     document.getElementById("togRag").checked  = false;
+  if (settings.agentMode === false)   document.getElementById("togAgent").checked= false;
 }
 function saveSetting(k, v) {
   settings[k] = v;
@@ -711,127 +828,117 @@ function clearHistory() {
   renderHistory(); newChat(); toast("Chat history cleared.");
 }
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    PERSONA
-══════════════════════════════════════════════════════════ */
+══════════════════════════════════════════════════════ */
 function loadPersona() {
   try { persona = JSON.parse(localStorage.getItem("cipher_persona") || "{}"); } catch { persona = {}; }
   if (persona.accent) applyAccent(persona.accent, null);
-  if (persona.personality) {
-    document.querySelectorAll("input[name='personality']").forEach(r => { r.checked = r.value === persona.personality; });
-  }
+  if (persona.personality) document.querySelectorAll("input[name='personality']").forEach(r => { r.checked = r.value === persona.personality; });
 }
-function savePersonality(v) {
-  persona.personality = v; persistPersona();
+function savePersonality(v)   { persona.personality = v; persistPersona(); }
+function saveDisplayName()    { const n = document.getElementById("displayName").value.trim(); if(!n)return; persona.displayName=n; persistPersona(); if(!loggedUser)document.getElementById("profileName").textContent=n; toast("Display name saved!"); }
+function saveCustomPrompt()   { persona.customPrompt = document.getElementById("customPrompt").value.trim(); persistPersona(); toast("Custom prompt saved!"); }
+function setAccent(color,swId){ applyAccent(color,swId); persona.accent=color; persistPersona(); }
+function applyAccent(color,swId){
+  document.documentElement.style.setProperty("--p",color);
+  document.documentElement.style.setProperty("--pglow",color+"50");
+  document.documentElement.style.setProperty("--pdim",color+"18");
+  document.documentElement.style.setProperty("--bactive",color+"88");
+  if(swId){ document.querySelectorAll(".swatch").forEach(s=>s.classList.remove("sel")); document.getElementById(swId)?.classList.add("sel"); }
+  else if(persona.accent){ const map={"#7c3aed":"sw-p","#2563eb":"sw-b","#0d9488":"sw-t","#e11d48":"sw-r","#ea580c":"sw-o","#16a34a":"sw-g","#0891b2":"sw-i"}; const sid=map[persona.accent]; if(sid){document.querySelectorAll(".swatch").forEach(s=>s.classList.remove("sel"));document.getElementById(sid)?.classList.add("sel");} }
 }
-function saveDisplayName() {
-  const n = document.getElementById("displayName").value.trim();
-  if (!n) return;
-  persona.displayName = n; persistPersona();
-  if (!loggedUser) document.getElementById("profileName").textContent = n;
-  toast("Display name saved!");
-}
-function saveCustomPrompt() {
-  persona.customPrompt = document.getElementById("customPrompt").value.trim();
-  persistPersona(); toast("Custom prompt saved!");
-}
-function setAccent(color, swId) {
-  applyAccent(color, swId);
-  persona.accent = color; persistPersona();
-}
-function applyAccent(color, swId) {
-  document.documentElement.style.setProperty("--p", color);
-  document.documentElement.style.setProperty("--pglow", color + "50");
-  document.documentElement.style.setProperty("--pdim", color + "18");
-  document.documentElement.style.setProperty("--bactive", color + "88");
-  if (swId) {
-    document.querySelectorAll(".swatch").forEach(s => s.classList.remove("sel"));
-    document.getElementById(swId)?.classList.add("sel");
-  } else if (persona.accent) {
-    // On load: find matching swatch
-    const map = {"#7c3aed":"sw-p","#2563eb":"sw-b","#0d9488":"sw-t","#e11d48":"sw-r","#ea580c":"sw-o","#16a34a":"sw-g","#0891b2":"sw-i"};
-    const sid = map[persona.accent];
-    if (sid) { document.querySelectorAll(".swatch").forEach(s=>s.classList.remove("sel")); document.getElementById(sid)?.classList.add("sel"); }
-  }
-}
-function persistPersona() {
-  try { localStorage.setItem("cipher_persona", JSON.stringify(persona)); } catch {}
-}
+function persistPersona() { try { localStorage.setItem("cipher_persona", JSON.stringify(persona)); } catch {} }
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    TOAST
-══════════════════════════════════════════════════════════ */
+══════════════════════════════════════════════════════ */
 function toast(msg) {
   const t = document.createElement("div");
-  t.className = "toast"; t.textContent = msg;
+  t.className="toast"; t.textContent=msg;
   document.body.appendChild(t);
-  setTimeout(() => { t.style.opacity="0"; t.style.transition=".3s"; setTimeout(()=>t.remove(),350); }, 2200);
+  setTimeout(()=>{ t.style.opacity="0"; t.style.transition=".3s"; setTimeout(()=>t.remove(),350); },2200);
 }
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    MODE
-══════════════════════════════════════════════════════════ */
+══════════════════════════════════════════════════════ */
 function setMode(m) {
   mode = m;
-  document.querySelectorAll(".modeBtn").forEach(b => {
-    b.classList.remove("modeActive","fast-active","code-active","think-active");
-  });
-  const btn = document.getElementById(m + (m==="thinking"?"":"") + "Btn") || document.getElementById({thinking:"thinkingBtn",fast:"fastBtn",code:"codeBtn"}[m]);
+  document.querySelectorAll(".modeBtn").forEach(b => b.classList.remove("modeActive","fast-active","code-active","think-active","agent-active"));
+  const btnMap = { thinking:"thinkingBtn", fast:"fastBtn", code:"codeBtn", agent:"agentBtn" };
+  const btn  = document.getElementById(btnMap[m]);
   const info = MODE_INFO[m];
-  btn.classList.add("modeActive", info.btnClass);
-  document.getElementById("midLabel").textContent = info.label;
-  document.getElementById("mdot").style.background = info.dotColor;
+  if(btn && info){ btn.classList.add("modeActive", info.btnClass); }
+  if(info){ document.getElementById("midLabel").textContent=info.label; document.getElementById("mdot").style.background=info.dotColor; }
 }
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    WELCOME
-══════════════════════════════════════════════════════════ */
+══════════════════════════════════════════════════════ */
 function showWelcome() {
   chatBox.innerHTML = `
     <div class="welcomeScreen">
       <div class="wGlyph">⚡</div>
       <div style="font-size:14px;letter-spacing:4px;color:var(--v);font-family:var(--mono);">CIPHER AI READY</div>
-      <div style="font-size:13px;color:var(--txtd);text-align:center;max-width:340px;line-height:1.8;font-weight:400;">
-        Multi-engine security intelligence. Three AI providers,<br>one interface. Ask anything.
+      <div style="font-size:13px;color:var(--txtd);text-align:center;max-width:360px;line-height:1.8;font-weight:400;">
+        Multi-engine security intelligence with live threat feeds,<br>agentic tool execution and RAG document analysis.
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;">
         <div class="qpBtn" onclick="usePrompt('Explain SQL injection with examples')">SQL Injection</div>
         <div class="qpBtn" onclick="usePrompt('How does XSS work and how do I prevent it?')">XSS Prevention</div>
         <div class="qpBtn" onclick="usePrompt('Write a Python port scanner script')">Port Scanner</div>
         <div class="qpBtn" onclick="usePrompt('What is zero-trust architecture?')">Zero Trust</div>
+        <div class="qpBtn" onclick="usePrompt('Analyze this JWT for security issues')">JWT Analysis</div>
         <div class="qpBtn" onclick="usePrompt('Explain the OWASP Top 10 for 2025')">OWASP Top 10</div>
       </div>
     </div>`;
 }
 function usePrompt(t) { document.getElementById("prompt").value = t; sendMsg(); }
 
-/* ══════════════════════════════════════════════════════════
-   CHAT UI
-══════════════════════════════════════════════════════════ */
-function clearWelcome() { const w = chatBox.querySelector(".welcomeScreen"); if (w) w.remove(); }
+/* ══════════════════════════════════════════════════════
+   CHAT UI HELPERS
+══════════════════════════════════════════════════════ */
+function clearWelcome() { const w = chatBox.querySelector(".welcomeScreen"); if(w) w.remove(); }
 function scrollBottom()  { chatBox.scrollTop = chatBox.scrollHeight; }
-function handleKey(e)    { if (e.key==="Enter" && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+function handleKey(e)    { if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendMsg(); } }
 function esc(t)          { return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
-function addUserMsg(text) {
+function addUserMsg(text, imgDataUrl) {
   clearWelcome();
   const d = document.createElement("div");
   d.style.cssText = "display:flex;justify-content:flex-end;";
-  d.innerHTML = `<div class="userBubble">${esc(text)}</div>`;
+  const imgHtml = imgDataUrl ? `<img src="${imgDataUrl}" class="imgPreview" alt="attachment">` : "";
+  d.innerHTML = `<div class="userBubble">${esc(text)}${imgHtml}</div>`;
   chatBox.appendChild(d); scrollBottom();
 }
 
-function addBotMsg(modeKey, text, ragUsed) {
+function addBotMsg(modeKey, text, ragUsed, agentTools, sources) {
   clearWelcome();
   const info  = MODE_INFO[modeKey] || MODE_INFO.fast;
-  const badge = ragUsed ? `<span class="ragBadge">📚 RAG</span>` : "";
-  const d     = document.createElement("div");
+  const badge = ragUsed   ? `<span class="ragBadge">📚 RAG</span>` : "";
+  const abadge= agentTools && agentTools.length ? `<span class="agentBadge">🤖 ${agentTools.length} tool${agentTools.length>1?"s":""}</span>` : "";
+
+  let agentPills = "";
+  if(agentTools && agentTools.length){
+    agentPills = `<div style="margin-top:8px;display:flex;flex-wrap:wrap;">${agentTools.map(t=>`<span class="agentToolPill">⚙ ${t}</span>`).join("")}</div>`;
+  }
+
+  let sourceHtml = "";
+  if(sources && sources.length){
+    const refs = sources.map(s=>`• ${esc(s.filename)} chunk ${s.chunk_idx}: ${esc(s.snippet)}`).join("\n");
+    sourceHtml = `<div class="srcBox"><div class="srcTitle">📎 SOURCES</div>${esc(refs)}</div>`;
+  }
+
+  const d = document.createElement("div");
   d.className = "botBox";
   d.innerHTML = `
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
-      <span class="modelTag ${info.tag}">${info.icon} ${info.label}</span>${badge}
+      <span class="modelTag ${info.tag}">${info.icon} ${info.label}</span>${badge}${abadge}
     </div>
-    <div style="white-space:pre-wrap;word-break:break-word;color:var(--txt);font-weight:400;">${esc(text)}</div>`;
+    ${agentPills}
+    <div style="white-space:pre-wrap;word-break:break-word;color:var(--txt);font-weight:400;${agentPills?"margin-top:10px":""}">${esc(text)}</div>
+    ${sourceHtml}`;
   chatBox.appendChild(d); scrollBottom();
 }
 
@@ -839,70 +946,207 @@ function addSysMsg(text) {
   clearWelcome();
   const d = document.createElement("div");
   d.className = "botBox";
-  d.innerHTML = `
-    <div style="margin-bottom:8px;"><span class="modelTag tag-sys">📚 SYSTEM</span></div>
-    <div style="white-space:pre-wrap;color:var(--txtd);font-size:13px;">${esc(text)}</div>`;
+  d.innerHTML = `<div style="margin-bottom:8px;"><span class="modelTag tag-sys">📚 SYSTEM</span></div><div style="white-space:pre-wrap;color:var(--txtd);font-size:13px;">${esc(text)}</div>`;
   chatBox.appendChild(d); scrollBottom();
 }
 
 function addTyping() {
   clearWelcome();
-  const info = MODE_INFO[mode];
+  const info = MODE_INFO[mode] || MODE_INFO.fast;
   const d    = document.createElement("div");
   d.className = "botBox"; d.id = "typingDot";
-  d.innerHTML = `
-    <div style="margin-bottom:8px;"><span class="modelTag ${info.tag}">${info.icon} ${info.label}</span></div>
-    <div style="display:flex;align-items:center;gap:6px;padding:4px 0;">
-      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-    </div>`;
+  d.innerHTML = `<div style="margin-bottom:8px;"><span class="modelTag ${info.tag}">${info.icon} ${info.label}</span></div><div style="display:flex;align-items:center;gap:6px;padding:4px 0;"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
   chatBox.appendChild(d); scrollBottom();
   return d;
 }
 
-/* ══════════════════════════════════════════════════════════
-   SEND
-══════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════
+   CHAT ATTACHMENTS
+══════════════════════════════════════════════════════ */
+function handleChatImage(e) {
+  const files = Array.from(e.target.files);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      pendingImages.push({ file, b64: ev.target.result.split(",")[1], dataUrl: ev.target.result, mime: file.type || "image/png" });
+      renderAttachPreview();
+    };
+    reader.readAsDataURL(file);
+  });
+  e.target.value = "";
+}
+
+function handleChatFile(e) {
+  const files = Array.from(e.target.files);
+  files.forEach(file => {
+    pendingDocs.push({ file, name: file.name });
+  });
+  renderAttachPreview();
+  e.target.value = "";
+}
+
+function renderAttachPreview() {
+  const strip = document.getElementById("attachPreview");
+  if (!pendingImages.length && !pendingDocs.length) { strip.style.display="none"; strip.innerHTML=""; return; }
+  strip.style.display = "flex";
+  strip.innerHTML = "";
+  pendingImages.forEach((img, idx) => {
+    const d = document.createElement("div");
+    d.className = "attachThumb";
+    d.innerHTML = `<img src="${img.dataUrl}" alt="img"><button class="rmAtt" onclick="removeImg(${idx})">✕</button>`;
+    strip.appendChild(d);
+  });
+  pendingDocs.forEach((doc, idx) => {
+    const d = document.createElement("div");
+    d.className = "attachFile";
+    d.innerHTML = `<span>📄</span><span>${esc(doc.name)}</span><button class="rmAtt" onclick="removeDoc(${idx})">✕</button>`;
+    strip.appendChild(d);
+  });
+}
+function removeImg(i){ pendingImages.splice(i,1); renderAttachPreview(); }
+function removeDoc(i){ pendingDocs.splice(i,1); renderAttachPreview(); }
+
+/* ══════════════════════════════════════════════════════
+   SEND MESSAGE
+══════════════════════════════════════════════════════ */
 async function sendMsg() {
   const el   = document.getElementById("prompt");
   const text = el.value.trim();
-  if (!text) return;
-  addUserMsg(text);
+  const hasImages = pendingImages.length > 0;
+  const hasDocs   = pendingDocs.length > 0;
+  if (!text && !hasImages) return;
+
+  const displayImgUrl = hasImages ? pendingImages[0].dataUrl : null;
+  addUserMsg(text || "[image]", displayImgUrl);
   el.value = "";
+
+  // If docs attached, upload them first to RAG
+  if (hasDocs) {
+    for (const doc of pendingDocs) {
+      const fd = new FormData(); fd.append("file", doc.file);
+      try {
+        const res  = await fetch("/upload", { method:"POST", body:fd });
+        const data = await res.json();
+        addSysMsg(data.ok ? `📚 Indexed: ${doc.name}` : `❌ Upload failed: ${doc.name}`);
+      } catch { addSysMsg(`❌ Upload error: ${doc.name}`); }
+    }
+    pendingDocs = []; loadBooks();
+  }
+
+  // Capture and clear pending images
+  const imgs = [...pendingImages];
+  pendingImages = []; renderAttachPreview();
+
   const ind = addTyping();
 
   try {
+    const actualMode = mode === "agent" ? "auto" : (hasImages ? "vision" : mode);
     const body = {
-      message:      text,
-      mode:         mode,
+      message:      text || "Analyze the provided image.",
+      mode:         actualMode,
       personality:  persona.personality || "expert",
       customPrompt: persona.customPrompt || "",
       topK:         parseInt(settings.topK || "4"),
+      agentMode:    settings.agentMode !== false,
     };
+
+    // Attach first image if present
+    if (hasImages) {
+      body.image_b64  = imgs[0].b64;
+      body.image_mime = imgs[0].mime;
+    }
+
     const res  = await fetch("/chat", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
     const data = await res.json();
     ind.remove();
-    addBotMsg(data.mode_used || mode, data.response || "No response.", data.rag_used);
-    document.getElementById("ragIndicator").style.display = data.rag_used ? "inline-flex" : "none";
-    saveChat(text, data.response || "", data.mode_used || mode, !!data.rag_used);
+
+    const usedMode = data.mode_used || (hasImages ? "vision" : mode);
+    addBotMsg(usedMode, data.response || "No response.", data.rag_used, data.agent_tools, data.sources);
+
+    document.getElementById("ragIndicator").style.display   = data.rag_used ? "inline-flex" : "none";
+    document.getElementById("agentIndicator").style.display = (data.agent_tools && data.agent_tools.length) ? "inline-flex" : "none";
+
+    // Poll memory indicator
+    updateMemIndicator();
+
+    saveChat(text || "[image]", data.response || "", usedMode, !!data.rag_used);
   } catch (err) {
     ind.remove();
     addBotMsg(mode, "❌ Server Error: " + err.message, false);
   }
 }
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
+   SESSION MEMORY
+══════════════════════════════════════════════════════ */
+async function updateMemIndicator() {
+  try {
+    const res  = await fetch("/memory/context");
+    const data = await res.json();
+    if (data.ok) {
+      const hasContext = data.message_count > 0 || data.summary;
+      document.getElementById("memIndicator").style.display = hasContext ? "inline-flex" : "none";
+    }
+  } catch {}
+}
+
+async function loadMemoryPanel() {
+  try {
+    const res  = await fetch("/memory/context");
+    const data = await res.json();
+    if (!data.ok) return;
+    document.getElementById("memMsgCount").textContent  = data.message_count || 0;
+    document.getElementById("memNotesCount").textContent= (data.notes||[]).length;
+    document.getElementById("memSummary").textContent   = data.summary || "No summary yet — start a conversation.";
+    const nl = document.getElementById("notesList");
+    nl.innerHTML = "";
+    (data.notes||[]).forEach((n,i) => {
+      const d = document.createElement("div");
+      d.className = "noteItem";
+      d.innerHTML = `<span style="flex:1;">${esc(n.text)}</span><button onclick="deleteNote(${i})" title="Remove">✕</button>`;
+      nl.appendChild(d);
+    });
+  } catch {}
+}
+
+async function saveNote() {
+  const note = document.getElementById("noteInput").value.trim();
+  if (!note) return;
+  try {
+    await fetch("/memory/note", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({note}) });
+    document.getElementById("noteInput").value = "";
+    loadMemoryPanel(); toast("Note saved!");
+  } catch { toast("Failed to save note."); }
+}
+
+async function deleteNote(idx) {
+  // notes are stored server-side; to delete we clear and re-add remaining ones
+  // Simple approach: just inform user we can't delete individually without extra endpoint
+  toast("Use 'Clear Session Memory' to remove all notes.");
+}
+
+async function clearMemory() {
+  if (!confirm("Clear all session memory? This cannot be undone.")) return;
+  try {
+    await fetch("/memory/clear", { method:"DELETE" });
+    loadMemoryPanel(); updateMemIndicator(); toast("Session memory cleared.");
+  } catch { toast("Failed to clear memory."); }
+}
+
+/* ══════════════════════════════════════════════════════
    HISTORY
-══════════════════════════════════════════════════════════ */
+══════════════════════════════════════════════════════ */
 function saveChat(user, bot, modeKey, ragUsed) {
   if (settings.saveHistory === false) return;
   if (!curChat) {
-    curChat = { id:Date.now(), title:user.slice(0,36), messages:[] };
+    curChat = { id:Date.now(), title:user.slice(0,36)||"Chat", messages:[], pinned:false };
     chats.unshift(curChat);
   }
   curChat.messages.push({ user, bot, modeKey, ragUsed });
   try { localStorage.setItem("cipher_history", JSON.stringify(chats)); } catch {}
   renderHistory();
 }
+
 function renderHistory() {
   const box = document.getElementById("historyBox");
   box.innerHTML = "";
@@ -910,85 +1154,98 @@ function renderHistory() {
     box.innerHTML = `<div style="font-size:11px;color:var(--txtm);text-align:center;padding:12px;font-family:var(--mono);">No chats yet</div>`;
     return;
   }
-  chats.forEach(chat => {
+  // Pinned first
+  const sorted = [...chats].sort((a,b) => (b.pinned?1:0) - (a.pinned?1:0));
+  sorted.forEach(chat => {
     const d = document.createElement("div");
-    d.className = "hCard" + (curChat && chat.id===curChat.id?" active":"");
-    d.textContent = chat.title;
-    d.title       = chat.title;
-    d.onclick     = () => loadChat(chat.id);
+    d.className = "hCard" + (curChat && chat.id===curChat.id?" active":"") + (chat.pinned?" pinned":"");
+    d.innerHTML = `
+      ${chat.pinned ? `<div class="hPin">📌 PINNED</div>` : ""}
+      <div class="hTitle">${esc(chat.title)}</div>
+      <div class="hActions">
+        <button class="hAct pin" title="${chat.pinned?'Unpin':'Pin'}" onclick="pinChat(${chat.id},event)">${chat.pinned?"📌":"📍"}</button>
+        <button class="hAct share" title="Share" onclick="shareChat(${chat.id},event)">🔗</button>
+        <button class="hAct del" title="Delete" onclick="deleteChat(${chat.id},event)">🗑</button>
+      </div>`;
+    d.onclick = () => loadChat(chat.id);
     box.appendChild(d);
   });
 }
+
+function pinChat(id, e) {
+  e.stopPropagation();
+  const chat = chats.find(x=>x.id===id);
+  if (!chat) return;
+  chat.pinned = !chat.pinned;
+  try { localStorage.setItem("cipher_history", JSON.stringify(chats)); } catch {}
+  renderHistory();
+  toast(chat.pinned ? "Chat pinned." : "Chat unpinned.");
+}
+
+function shareChat(id, e) {
+  e.stopPropagation();
+  const chat = chats.find(x=>x.id===id);
+  if (!chat) return;
+  const text = chat.messages.map(m=>`User: ${m.user}\n\nCIPHER: ${m.bot}`).join("\n\n---\n\n");
+  navigator.clipboard.writeText(text).then(()=>toast("Chat copied to clipboard!")).catch(()=>toast("Copy failed."));
+}
+
+function deleteChat(id, e) {
+  e.stopPropagation();
+  if (!confirm("Delete this chat?")) return;
+  const idx = chats.findIndex(x=>x.id===id);
+  if (idx === -1) return;
+  chats.splice(idx, 1);
+  if (curChat && curChat.id === id) { curChat=null; showWelcome(); }
+  try { localStorage.setItem("cipher_history", JSON.stringify(chats)); } catch {}
+  renderHistory();
+  toast("Chat deleted.");
+}
+
 function loadChat(id) {
-  const found = chats.find(x => x.id===id);
+  const found = chats.find(x=>x.id===id);
   if (!found) return;
   curChat = found;
   chatBox.innerHTML = "";
-  found.messages.forEach(m => { addUserMsg(m.user); addBotMsg(m.modeKey||"fast", m.bot, m.ragUsed); });
+  found.messages.forEach(m => { addUserMsg(m.user); addBotMsg(m.modeKey||"fast", m.bot, m.ragUsed, [], []); });
   renderHistory();
 }
-function loadChats() {
-  try { chats = JSON.parse(localStorage.getItem("cipher_history")||"[]"); } catch { chats=[]; }
-  renderHistory();
-}
-function newChat() {
-  curChat = null; showWelcome(); renderHistory();
-}
+function loadChats() { try { chats = JSON.parse(localStorage.getItem("cipher_history")||"[]"); } catch { chats=[]; } renderHistory(); }
+function newChat()   { curChat=null; showWelcome(); renderHistory(); }
 
-/* ══════════════════════════════════════════════════════════
-   TOOLS PANEL
-══════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════
+   TOOLS PANEL TOGGLE
+══════════════════════════════════════════════════════ */
 function toggleToolsPanel() {
-  const p = document.getElementById("toolsPanel");
-  const b = document.getElementById("toolToggleBtn");
-  const h = p.style.display === "none";
-  p.style.display = h ? "flex" : "none";
-  b.textContent   = h ? "HIDE" : "SHOW";
+  const p=document.getElementById("toolsPanel"); const b=document.getElementById("toolToggleBtn");
+  const h=p.style.display==="none"; p.style.display=h?"flex":"none"; b.textContent=h?"HIDE":"SHOW";
 }
 
-/* ══════════════════════════════════════════════════════════
-   TOOL DEFINITIONS
-══════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════
+   TOOL MODAL
+══════════════════════════════════════════════════════ */
 const TOOLS = {
-  hash:{icon:"🔐",title:"Hash Generator",desc:"Generate cryptographic hashes from text.",input:"text",iLabel:"Text to hash",iPlaceholder:"Enter any text...",modes:[{v:"sha256",l:"SHA-256"},{v:"md5",l:"MD5"},{v:"sha1",l:"SHA-1"}],mLabel:"Algorithm",
+  hash:{icon:"🔐",title:"Hash Generator",desc:"Generate cryptographic hashes from text.",input:"text",iLabel:"Text to hash",iPlaceholder:"Enter any text…",modes:[{v:"sha256",l:"SHA-256"},{v:"md5",l:"MD5"},{v:"sha1",l:"SHA-1"}],mLabel:"Algorithm",
     run:async(text,mode)=>{const r=await api("/tool/hash",{text,mode});return r.ok?{ok:true,out:`Algorithm: ${mode.toUpperCase()}\nHash: ${r.result}`}:{ok:false,out:r.error};}},
-
-  base64:{icon:"📦",title:"Base64 Encoder",desc:"Encode or decode Base64 strings.",input:"text",iLabel:"Input text",iPlaceholder:"Text to encode or decode...",modes:[{v:"encode",l:"Encode"},{v:"decode",l:"Decode"}],mLabel:"Operation",
+  base64:{icon:"📦",title:"Base64 Encoder",desc:"Encode or decode Base64 strings.",input:"text",iLabel:"Input text",iPlaceholder:"Text to encode or decode…",modes:[{v:"encode",l:"Encode"},{v:"decode",l:"Decode"}],mLabel:"Operation",
     run:async(text,mode)=>{const r=await api("/tool/base64",{text,mode});return r.ok?{ok:true,out:`Operation: ${mode}\nResult: ${r.result}`}:{ok:false,out:r.error};}},
-
-  password:{icon:"🔑",title:"Password Strength",desc:"Analyze password strength with detailed feedback.",input:"password",iLabel:"Password to test",iPlaceholder:"Type your password...",modes:[],mLabel:null,
+  password:{icon:"🔑",title:"Password Strength",desc:"Analyze password strength with detailed feedback.",input:"password",iLabel:"Password to test",iPlaceholder:"Type your password…",modes:[],mLabel:null,
     run:async(text)=>{
       const r=await api("/tool/password",{text});
       if(!r.ok)return{ok:false,out:r.error};
       const bars={"Very Weak":"🔴","Weak":"🟠","Medium":"🟡","Strong":"🟢","Very Strong":"✅"};
-      const pct={0:0,1:16,2:32,3:48,4:64,5:80,6:100};
       const colors={"Very Weak":"#f87171","Weak":"#fb923c","Medium":"#fbbf24","Strong":"#4ade80","Very Strong":"#10b981"};
-      let out=`${bars[r.strength]||"?"} ${r.strength} (Score: ${r.score}/6)\n`;
-      if(r.feedback&&r.feedback.length)out+=`\nSuggestions:\n${r.feedback.map(f=>"  • "+f).join("\n")}`;
-      return{ok:true,out,strength:r.strength,score:r.score,color:colors[r.strength]};
-    }},
-
-  jwt:{icon:"🪪",title:"JWT Decoder",desc:"Decode JWT tokens without verifying signature.",input:"textarea",iLabel:"Paste JWT token",iPlaceholder:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",modes:[],mLabel:null,
+      let out=`${bars[r.strength]||"?"} ${r.strength} (Score: ${r.score}/6)`;
+      if(r.feedback&&r.feedback.length)out+=`\n\nSuggestions:\n${r.feedback.map(f=>"  • "+f).join("\n")}`;
+      return{ok:true,out,strength:r.strength,score:r.score,color:colors[r.strength]};}},
+  jwt:{icon:"🪪",title:"JWT Decoder",desc:"Decode JWT tokens without verifying signature.",input:"textarea",iLabel:"Paste JWT token",iPlaceholder:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…",modes:[],mLabel:null,
     run:async(text)=>{const r=await api("/tool/jwt",{text});return r.ok?{ok:true,out:JSON.stringify(r.decoded,null,2)}:{ok:false,out:r.error};}},
-
   headers:{icon:"🛡",title:"HTTP Header Scanner",desc:"Fetch and analyze HTTP security headers.",input:"text",iLabel:"Target URL",iPlaceholder:"https://example.com",modes:[],mLabel:null,
-    run:async(text)=>{
-      const r=await api("/tool/headers",{text});
-      if(!r.ok)return{ok:false,out:r.error};
-      const lines=Object.entries(r.headers).map(([k,v])=>`${k}: ${v}`).join("\n");
-      const missing=r.missing_security_headers||[];
-      let out=`HTTP ${r.status} · ${Object.keys(r.headers).length} headers\n${"─".repeat(50)}\n${lines}`;
-      if(missing.length)out+=`\n\n⚠ Missing security headers:\n${missing.map(h=>"  • "+h).join("\n")}`;
-      else out+="\n\n✅ All common security headers present";
-      return{ok:true,out};
-    }},
-
-  logs:{icon:"📜",title:"Log Analyzer",desc:"Detect suspicious patterns in server logs.",input:"textarea",iLabel:"Paste log content",iPlaceholder:"Paste your server/application logs here...",modes:[],mLabel:null,
+    run:async(text)=>{const r=await api("/tool/headers",{text});if(!r.ok)return{ok:false,out:r.error};const lines=Object.entries(r.headers).map(([k,v])=>`${k}: ${v}`).join("\n");const missing=r.missing_security_headers||[];let out=`HTTP ${r.status} · ${Object.keys(r.headers).length} headers\n${"─".repeat(50)}\n${lines}`;if(missing.length)out+=`\n\n⚠ Missing:\n${missing.map(h=>"  • "+h).join("\n")}`;else out+="\n\n✅ All common security headers present";return{ok:true,out};}},
+  logs:{icon:"📜",title:"Log Analyzer",desc:"Detect suspicious patterns in server logs.",input:"textarea",iLabel:"Paste log content",iPlaceholder:"Paste your server/application logs here…",modes:[],mLabel:null,
     run:async(text)=>{const r=await api("/tool/logs",{text});return r.ok?{ok:true,out:r.analysis.join("\n")}:{ok:false,out:r.error};}},
-
   whois:{icon:"🌐",title:"Whois Lookup",desc:"Domain registration and ownership details.",input:"text",iLabel:"Domain name",iPlaceholder:"example.com",modes:[],mLabel:null,
     run:async(text)=>{const r=await api("/tool/whois",{text});return r.ok?{ok:true,out:r.result}:{ok:false,out:r.error};}},
-
   dns:{icon:"📡",title:"DNS Resolver",desc:"Resolve A, AAAA, MX, NS and TXT records.",input:"text",iLabel:"Domain name",iPlaceholder:"example.com",modes:[],mLabel:null,
     run:async(text)=>{const r=await api("/tool/dns",{text});return r.ok?{ok:true,out:r.records.join("\n")}:{ok:false,out:r.error};}}
 };
@@ -996,33 +1253,18 @@ const TOOLS = {
 function openTool(type) {
   const def = TOOLS[type];
   if (!def) return;
-
   const hasModes = def.modes && def.modes.length > 0;
   const isTA     = def.input === "textarea";
-
-  const modesHTML = hasModes ? `
-    <div style="margin-bottom:16px;">
-      <div class="fLabel" style="margin-bottom:8px;">${def.mLabel?.toUpperCase()}</div>
-      <div style="display:flex;gap:7px;" id="toolModes">
-        ${def.modes.map((m,i)=>`<button onclick="selMode('${m.v}')" id="tm_${m.v}" class="btnS" data-mode="${m.v}" style="${i===0?'background:var(--pdim);border-color:var(--p);color:#fff;':''}">${m.l}</button>`).join("")}
-      </div>
-    </div>` : "";
-
+  const modesHTML = hasModes ? `<div style="margin-bottom:16px;"><div class="fLabel" style="margin-bottom:8px;">${def.mLabel?.toUpperCase()}</div><div style="display:flex;gap:7px;" id="toolModes">${def.modes.map((m,i)=>`<button onclick="selMode('${m.v}')" id="tm_${m.v}" class="btnS" data-mode="${m.v}" style="${i===0?'background:var(--pdim);border-color:var(--p);color:#fff;':''}">${m.l}</button>`).join("")}</div></div>` : "";
   const inputHTML = isTA
     ? `<textarea id="toolInput" class="ibox scr" placeholder="${def.iPlaceholder}" style="width:100%;height:110px;padding:12px 14px;border-radius:12px;margin-bottom:14px;font-size:13px;resize:vertical;"></textarea>`
     : `<input id="toolInput" type="${def.input==='password'?'password':'text'}" class="ibox" placeholder="${def.iPlaceholder}" style="width:100%;padding:12px 14px;border-radius:12px;margin-bottom:14px;font-size:13px;">`;
-
-  // Password tool gets a strength bar
   const extraHTML = type === "password" ? `<div id="strBarWrap" style="display:none;margin-bottom:14px;"><div style="font-size:11px;color:var(--txtm);margin-bottom:4px;font-family:var(--mono);">STRENGTH</div><div style="height:5px;background:rgba(255,255,255,.08);border-radius:4px;"><div id="strBar" class="strBar" style="width:0%;height:100%;border-radius:4px;"></div></div></div>` : "";
-
   document.getElementById("toolContent").innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
       <div style="display:flex;align-items:center;gap:12px;">
         <div style="font-size:24px;width:44px;height:44px;background:var(--pdim);border:1px solid rgba(124,58,237,.22);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${def.icon}</div>
-        <div>
-          <div style="font-size:18px;color:var(--v);font-weight:700;">${def.title}</div>
-          <div style="font-size:12px;color:var(--txtm);margin-top:2px;">${def.desc}</div>
-        </div>
+        <div><div style="font-size:18px;color:var(--v);font-weight:700;">${def.title}</div><div style="font-size:12px;color:var(--txtm);margin-top:2px;">${def.desc}</div></div>
       </div>
       <button onclick="closeTool()" class="closeBtn">✕</button>
     </div>
@@ -1033,7 +1275,6 @@ function openTool(type) {
     ${extraHTML}
     <button onclick="runTool('${type}')" id="toolRunBtn" class="btnP">RUN ${def.icon}</button>
     <div id="toolResult" style="display:none;"></div>`;
-
   if (hasModes) selMode(def.modes[0].v);
   document.getElementById("toolOverlay").classList.add("open");
   setTimeout(() => document.getElementById("toolInput")?.focus(), 80);
@@ -1041,252 +1282,258 @@ function openTool(type) {
 
 function selMode(val) {
   document.querySelectorAll("#toolModes button").forEach(b => {
-    const a = b.dataset.mode === val;
-    b.style.background   = a ? "var(--pdim)"  : "";
-    b.style.borderColor  = a ? "var(--p)"      : "";
-    b.style.color        = a ? "#fff"          : "";
+    const a = b.dataset.mode===val;
+    b.style.background=a?"var(--pdim)":""; b.style.borderColor=a?"var(--p)":""; b.style.color=a?"#fff":"";
   });
   document.getElementById("toolModes")._sel = val;
 }
 
 async function runTool(type) {
-  const def     = TOOLS[type];
-  const inputEl = document.getElementById("toolInput");
-  const resultEl= document.getElementById("toolResult");
-  const runBtn  = document.getElementById("toolRunBtn");
-  const text    = inputEl.value.trim();
-
-  if (!text) { inputEl.style.borderColor="var(--red)"; setTimeout(()=>inputEl.style.borderColor="",1200); return; }
-
-  const modesEl = document.getElementById("toolModes");
-  const selModeVal = modesEl ? modesEl._sel : null;
-
-  runBtn.textContent = "Running…"; runBtn.disabled = true;
-  resultEl.style.display = "none";
-
+  const def=TOOLS[type]; const inputEl=document.getElementById("toolInput"); const resultEl=document.getElementById("toolResult"); const runBtn=document.getElementById("toolRunBtn");
+  const text=inputEl.value.trim();
+  if(!text){inputEl.style.borderColor="var(--red)";setTimeout(()=>inputEl.style.borderColor="",1200);return;}
+  const modesEl=document.getElementById("toolModes"); const selModeVal=modesEl?modesEl._sel:null;
+  runBtn.textContent="Running…";runBtn.disabled=true;resultEl.style.display="none";
   try {
-    const res = await def.run(text, selModeVal);
-    resultEl.style.display = "block";
-    resultEl.className = "resultBox " + (res.ok ? "success" : "error");
-    resultEl.textContent = res.out;
-
-    // Password strength bar
-    if (type === "password" && res.ok && res.color) {
-      const wrap = document.getElementById("strBarWrap");
-      const bar  = document.getElementById("strBar");
-      if (wrap && bar) {
-        wrap.style.display = "block";
-        bar.style.width    = ((res.score/6)*100) + "%";
-        bar.style.background = res.color;
-      }
-    }
-  } catch(e) {
-    resultEl.style.display = "block";
-    resultEl.className = "resultBox error";
-    resultEl.textContent = "❌ Error: " + e.message;
-  }
-  runBtn.textContent = `RUN ${def.icon}`; runBtn.disabled = false;
+    const res=await def.run(text,selModeVal);
+    resultEl.style.display="block"; resultEl.className="resultBox "+(res.ok?"success":"error"); resultEl.textContent=res.out;
+    if(type==="password"&&res.ok&&res.color){const wrap=document.getElementById("strBarWrap");const bar=document.getElementById("strBar");if(wrap&&bar){wrap.style.display="block";bar.style.width=((res.score/6)*100)+"%";bar.style.background=res.color;}}
+  } catch(e){resultEl.style.display="block";resultEl.className="resultBox error";resultEl.textContent="❌ Error: "+e.message;}
+  runBtn.textContent=`RUN ${def.icon}`;runBtn.disabled=false;
 }
-
 function closeTool() { document.getElementById("toolOverlay").classList.remove("open"); }
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
+   LIVE INTEL MODAL
+══════════════════════════════════════════════════════ */
+const INTEL_DEFS = {
+  "vt-url":   { icon:"🔗", title:"VirusTotal URL Scan",  desc:"Check URL reputation against 70+ AV engines.", label:"Target URL",          placeholder:"https://suspicious-site.com",  field:"url",     endpoint:"/intel/virustotal-url"  },
+  "vt-hash":  { icon:"🧬", title:"VirusTotal Hash Scan", desc:"Analyze file hash against VirusTotal database.", label:"File Hash (MD5/SHA1/SHA256)", placeholder:"e.g. d41d8cd98f00b204e9800998ecf8427e", field:"hash",    endpoint:"/intel/virustotal-hash" },
+  "abuseipdb":{ icon:"🌍", title:"IP Reputation Check",  desc:"Check IP abuse confidence score via AbuseIPDB.", label:"IP Address",         placeholder:"e.g. 185.220.101.45",         field:"ip",      endpoint:"/intel/abuseipdb"       },
+  "shodan":   { icon:"🔭", title:"Shodan Host Intel",    desc:"Open ports, org, vulnerabilities and hostnames.", label:"IP Address",         placeholder:"e.g. 8.8.8.8",                field:"ip",      endpoint:"/intel/shodan"           },
+  "cve":      { icon:"⚠️", title:"CVE Lookup",           desc:"Search CVE database for known vulnerabilities.", label:"Keyword or CVE ID",  placeholder:"e.g. Log4j or CVE-2021-44228", field:"keyword", endpoint:"/intel/cve"              },
+  "hibp":     { icon:"📧", title:"Have I Been Pwned",    desc:"Check email address against known data breaches.", label:"Email Address",     placeholder:"user@example.com",            field:"email",   endpoint:"/intel/hibp"            },
+};
+
+function openIntel(type) {
+  const def = INTEL_DEFS[type];
+  if (!def) return;
+  document.getElementById("intelContent").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="font-size:24px;width:44px;height:44px;background:rgba(251,146,60,.06);border:1px solid rgba(251,146,60,.2);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${def.icon}</div>
+        <div><div style="font-size:18px;color:#fb923c;font-weight:700;">${def.title}</div><div style="font-size:12px;color:var(--txtm);margin-top:2px;">${def.desc}</div></div>
+      </div>
+      <button onclick="closeIntel()" class="closeBtn">✕</button>
+    </div>
+    <div class="sep"></div>
+    <div class="fLabel" style="margin-bottom:8px;">${def.label.toUpperCase()}</div>
+    <input id="intelInput" class="ibox" placeholder="${def.placeholder}" style="width:100%;padding:12px 14px;border-radius:12px;margin-bottom:14px;font-size:13px;">
+    <button onclick="runIntel('${type}')" id="intelRunBtn" class="btnOrange" style="width:100%;">🔍 SCAN ${def.icon}</button>
+    <div id="intelResult" style="display:none;"></div>`;
+  document.getElementById("intelOverlay").classList.add("open");
+  setTimeout(() => document.getElementById("intelInput")?.focus(), 80);
+}
+
+async function runIntel(type) {
+  const def     = INTEL_DEFS[type];
+  const inputEl = document.getElementById("intelInput");
+  const resultEl= document.getElementById("intelResult");
+  const runBtn  = document.getElementById("intelRunBtn");
+  const value   = inputEl.value.trim();
+  if (!value) { inputEl.style.borderColor="var(--red)"; setTimeout(()=>inputEl.style.borderColor="",1200); return; }
+  runBtn.textContent="Scanning…"; runBtn.disabled=true; resultEl.style.display="none";
+  try {
+    const payload = { [def.field]: value };
+    const res  = await fetch(def.endpoint, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload) });
+    const data = await res.json();
+    resultEl.style.display = "block";
+    resultEl.className = "intelResult";
+    resultEl.textContent = data.ok ? (data.result || JSON.stringify(data, null, 2)) : ("❌ " + (data.error || "Query failed"));
+    if (!data.ok) resultEl.style.borderColor = "rgba(248,113,113,.3)";
+  } catch(e) {
+    resultEl.style.display="block"; resultEl.className="intelResult"; resultEl.style.borderColor="rgba(248,113,113,.3)"; resultEl.textContent="❌ Error: "+e.message;
+  }
+  runBtn.textContent=`🔍 SCAN ${def.icon}`; runBtn.disabled=false;
+}
+function closeIntel() { document.getElementById("intelOverlay").classList.remove("open"); }
+
+/* ══════════════════════════════════════════════════════
+   VISION / SCREENSHOT ANALYSIS
+══════════════════════════════════════════════════════ */
+function openVision() {
+  document.getElementById("profileMenu").classList.remove("open");
+  document.getElementById("visionResult").style.display="none";
+  document.getElementById("visionFile").value="";
+  document.getElementById("visionPreviewWrap").style.display="none";
+  document.getElementById("visionOverlay").classList.add("open");
+}
+function closeVision() { document.getElementById("visionOverlay").classList.remove("open"); }
+
+function previewVision() {
+  const file = document.getElementById("visionFile").files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById("visionPreviewImg").src = e.target.result;
+    document.getElementById("visionPreviewWrap").style.display = "block";
+    document.getElementById("visionZone").innerHTML = `<div style="font-size:13px;color:var(--green);font-weight:600;">✅ ${esc(file.name)}</div><div style="font-size:10px;color:var(--txtm);margin-top:4px;">Click to change</div>`;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function runVision() {
+  const fileInput = document.getElementById("visionFile");
+  const file      = fileInput.files[0];
+  if (!file) { toast("Please select an image first."); return; }
+  const prompt  = document.getElementById("visionPrompt").value.trim() || undefined;
+  const runBtn  = document.getElementById("visionRunBtn");
+  const resultEl= document.getElementById("visionResult");
+  runBtn.textContent="Analyzing…"; runBtn.disabled=true;
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+    if (prompt) fd.append("prompt", prompt);
+    const res  = await fetch("/analyze-image", { method:"POST", body:fd });
+    const data = await res.json();
+    resultEl.style.display="block";
+    if (data.ok) {
+      resultEl.innerHTML = `<div style="background:rgba(244,114,182,.04);border:1px solid rgba(244,114,182,.2);border-radius:12px;padding:14px;font-size:13px;line-height:1.8;white-space:pre-wrap;color:var(--txt);">${esc(data.analysis)}</div>`;
+    } else {
+      resultEl.innerHTML = `<div class="resultBox error">❌ ${esc(data.error||"Analysis failed.")}</div>`;
+    }
+  } catch(e) {
+    resultEl.style.display="block";
+    resultEl.innerHTML=`<div class="resultBox error">❌ Error: ${esc(e.message)}</div>`;
+  }
+  runBtn.textContent="🔍 Analyze Image"; runBtn.disabled=false;
+}
+
+/* ══════════════════════════════════════════════════════
    PROFILE
-══════════════════════════════════════════════════════════ */
+══════════════════════════════════════════════════════ */
 function toggleProfileMenu() { document.getElementById("profileMenu").classList.toggle("open"); }
-
 function updateUserUI() {
-  const av  = document.getElementById("profileAvatar");
-  const nm  = document.getElementById("profileName");
-  const rl  = document.getElementById("profileRole");
-  const pmG = document.getElementById("pmGuest");
-  const pmL = document.getElementById("pmLoggedIn");
-  const pmG2= document.getElementById("pmGuest2");
-
+  const av=document.getElementById("profileAvatar"); const nm=document.getElementById("profileName"); const rl=document.getElementById("profileRole");
+  const pmG=document.getElementById("pmGuest"); const pmL=document.getElementById("pmLoggedIn"); const pmG2=document.getElementById("pmGuest2");
   if (loggedUser) {
-    const init = (loggedUser.name||loggedUser.email||"U").split(" ").map(x=>x[0]).join("").toUpperCase().slice(0,2);
-    av.textContent = init; av.className = "avatar";
-    nm.textContent = persona.displayName || loggedUser.name || loggedUser.email;
-    rl.textContent = "MEMBER";
+    const init=(loggedUser.name||loggedUser.email||"U").split(" ").map(x=>x[0]).join("").toUpperCase().slice(0,2);
+    av.textContent=init; av.className="avatar"; nm.textContent=persona.displayName||loggedUser.name||loggedUser.email; rl.textContent="MEMBER";
     pmG.style.display="none"; pmL.style.display="block"; pmG2.style.display="none";
   } else {
-    av.textContent = "GU"; av.className = "avatar avatarGuest";
-    nm.textContent = persona.displayName || "Guest User";
-    rl.textContent = "GUEST";
+    av.textContent="GU"; av.className="avatar avatarGuest"; nm.textContent=persona.displayName||"Guest User"; rl.textContent="GUEST";
     pmG.style.display="block"; pmL.style.display="none"; pmG2.style.display="block";
   }
 }
-
 async function doLogout() {
-  try { await fetch("/logout", { method:"POST" }); } catch {}
-  loggedUser = null; updateUserUI();
-  document.getElementById("profileMenu").classList.remove("open");
-  toast("Logged out successfully.");
+  try { await fetch("/logout",{method:"POST"}); } catch {}
+  loggedUser=null; updateUserUI(); document.getElementById("profileMenu").classList.remove("open"); toast("Logged out successfully.");
 }
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    AUTH
-══════════════════════════════════════════════════════════ */
-function openAuth(initial) {
-  document.getElementById("profileMenu").classList.remove("open");
-  authMode = initial || "login";
-  syncAuthUI();
-  document.getElementById("authOverlay").classList.add("open");
-  setTimeout(() => document.getElementById("authEmail").focus(), 100);
-}
-function closeAuth() { document.getElementById("authOverlay").classList.remove("open"); clearAuthForm(); }
-function clearAuthForm() {
-  ["authEmail","authPass","authName"].forEach(id => { const e=document.getElementById(id); if(e) e.value=""; });
-  document.getElementById("authPass").type = "password";
-  document.getElementById("authMsg").textContent = "";
-}
-function syncAuthUI() {
-  const isL = authMode === "login";
-  document.getElementById("authTitle").textContent       = isL ? "🔑 Login" : "✨ Sign Up";
-  document.getElementById("authSubmitBtn").textContent   = isL ? "Login" : "Create Account";
-  document.getElementById("switchText").textContent      = isL ? "Don't have an account?" : "Already have an account?";
-  document.getElementById("switchBtn").textContent       = isL ? "Sign Up" : "Login";
-  document.getElementById("authNameWrap").style.display  = isL ? "none" : "block";
-  document.getElementById("authMsg").textContent         = "";
-}
-function switchAuth() { authMode = authMode==="login"?"signup":"login"; syncAuthUI(); clearAuthForm(); }
-function togglePw() { const p=document.getElementById("authPass"); p.type=p.type==="password"?"text":"password"; }
-
-async function submitAuth() {
-  const email    = document.getElementById("authEmail").value.trim();
-  const password = document.getElementById("authPass").value;
-  const name     = document.getElementById("authName").value.trim();
-  const msgEl    = document.getElementById("authMsg");
-  if (!email||!password) { msgEl.textContent="Please fill in all fields."; return; }
-  if (authMode==="signup"&&!name) { msgEl.textContent="Please enter your name."; return; }
-  const endpoint = authMode==="login"?"/login":"/signup";
-  const payload  = authMode==="login"?{email,password}:{name,email,password};
-  const btn      = document.getElementById("authSubmitBtn");
-  btn.textContent="Please wait…"; btn.disabled=true;
+══════════════════════════════════════════════════════ */
+function openAuth(initial){ document.getElementById("profileMenu").classList.remove("open"); authMode=initial||"login"; syncAuthUI(); document.getElementById("authOverlay").classList.add("open"); setTimeout(()=>document.getElementById("authEmail").focus(),100); }
+function closeAuth(){ document.getElementById("authOverlay").classList.remove("open"); clearAuthForm(); }
+function clearAuthForm(){ ["authEmail","authPass","authName"].forEach(id=>{const e=document.getElementById(id);if(e)e.value="";}); document.getElementById("authPass").type="password"; document.getElementById("authMsg").textContent=""; }
+function syncAuthUI(){ const isL=authMode==="login"; document.getElementById("authTitle").textContent=isL?"🔑 Login":"✨ Sign Up"; document.getElementById("authSubmitBtn").textContent=isL?"Login":"Create Account"; document.getElementById("switchText").textContent=isL?"Don't have an account?":"Already have an account?"; document.getElementById("switchBtn").textContent=isL?"Sign Up":"Login"; document.getElementById("authNameWrap").style.display=isL?"none":"block"; document.getElementById("authMsg").textContent=""; }
+function switchAuth(){ authMode=authMode==="login"?"signup":"login"; syncAuthUI(); clearAuthForm(); }
+function togglePw(){ const p=document.getElementById("authPass"); p.type=p.type==="password"?"text":"password"; }
+async function submitAuth(){
+  const email=document.getElementById("authEmail").value.trim(); const password=document.getElementById("authPass").value; const name=document.getElementById("authName").value.trim(); const msgEl=document.getElementById("authMsg");
+  if(!email||!password){msgEl.textContent="Please fill in all fields.";return;}
+  if(authMode==="signup"&&!name){msgEl.textContent="Please enter your name.";return;}
+  const endpoint=authMode==="login"?"/login":"/signup"; const payload=authMode==="login"?{email,password}:{name,email,password};
+  const btn=document.getElementById("authSubmitBtn"); btn.textContent="Please wait…"; btn.disabled=true;
   try {
-    const res  = await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    const data = await res.json();
-    if (data.ok) {
-      loggedUser = data.user; updateUserUI(); closeAuth();
-      toast("Welcome, " + (data.user.name||data.user.email) + "! 👋");
-    } else {
-      msgEl.textContent = data.message || "Authentication failed.";
-    }
-  } catch { msgEl.textContent="Server error. Please try again."; }
-  btn.textContent = authMode==="login"?"Login":"Create Account"; btn.disabled=false;
+    const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const data=await res.json();
+    if(data.ok){loggedUser=data.user;updateUserUI();closeAuth();toast("Welcome, "+(data.user.name||data.user.email)+"! 👋");}
+    else{msgEl.textContent=data.message||"Authentication failed.";}
+  } catch{msgEl.textContent="Server error. Please try again.";}
+  btn.textContent=authMode==="login"?"Login":"Create Account"; btn.disabled=false;
 }
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    SETTINGS OVERLAY
-══════════════════════════════════════════════════════════ */
-function openSettings() {
+══════════════════════════════════════════════════════ */
+function openSettings(){
   document.getElementById("profileMenu").classList.remove("open");
-  const ac = document.getElementById("saContent");
-  if (loggedUser) {
-    ac.innerHTML = `
-      <div style="padding:16px;background:var(--pdim);border:1px solid rgba(124,58,237,.2);border-radius:12px;margin-bottom:14px;">
-        <div style="font-size:15px;font-weight:700;margin-bottom:3px;">${loggedUser.name||"User"}</div>
-        <div style="font-size:12px;color:var(--txtm);">${loggedUser.email}</div>
-        <div style="font-size:10px;color:var(--green);margin-top:7px;letter-spacing:1.5px;font-family:var(--mono);">● ACTIVE SESSION</div>
-      </div>
-      <button onclick="doLogout();closeSettings();" class="btnP" style="background:linear-gradient(135deg,#7f1d1d,#dc2626);">🚪 Logout</button>`;
-  } else {
-    ac.innerHTML = `
-      <div style="font-size:13px;color:var(--txtd);margin-bottom:14px;line-height:1.7;">You're browsing as a guest. Login to save preferences across sessions.</div>
-      <button onclick="closeSettings();openAuth('login');" class="btnP">🔑 Login to Account</button>`;
-  }
-  document.getElementById("ab-chats").textContent = chats.length;
-  document.getElementById("ab-docs").textContent  = document.getElementById("ragCount").textContent;
-  // reset to first tab
-  document.querySelectorAll(".sTab").forEach((t,i)=>{ t.classList.toggle("active",i===0); });
-  ["sg","sm","sa","sb"].forEach((id,i)=>{ document.getElementById(id).style.display=i===0?"block":"none"; });
+  const ac=document.getElementById("saContent");
+  if(loggedUser){ac.innerHTML=`<div style="padding:16px;background:var(--pdim);border:1px solid rgba(124,58,237,.2);border-radius:12px;margin-bottom:14px;"><div style="font-size:15px;font-weight:700;margin-bottom:3px;">${loggedUser.name||"User"}</div><div style="font-size:12px;color:var(--txtm);">${loggedUser.email}</div><div style="font-size:10px;color:var(--green);margin-top:7px;letter-spacing:1.5px;font-family:var(--mono);">● ACTIVE SESSION</div></div><button onclick="doLogout();closeSettings();" class="btnP" style="background:linear-gradient(135deg,#7f1d1d,#dc2626);">🚪 Logout</button>`;}
+  else{ac.innerHTML=`<div style="font-size:13px;color:var(--txtd);margin-bottom:14px;line-height:1.7;">You're browsing as a guest. Login to save preferences across sessions.</div><button onclick="closeSettings();openAuth('login');" class="btnP">🔑 Login to Account</button>`;}
+  document.getElementById("ab-chats").textContent=chats.length;
+  document.getElementById("ab-docs").textContent=document.getElementById("ragCount").textContent;
+  document.querySelectorAll(".sTab").forEach((t,i)=>{t.classList.toggle("active",i===0);});
+  ["sg","sm","smem","sa","sb"].forEach((id,i)=>{document.getElementById(id).style.display=i===0?"block":"none";});
   document.getElementById("settingsOverlay").classList.add("open");
 }
-function closeSettings() { document.getElementById("settingsOverlay").classList.remove("open"); }
-function settingsTab(btn, targetId) {
-  document.querySelectorAll(".sTab").forEach(t=>t.classList.remove("active"));
-  btn.classList.add("active");
-  ["sg","sm","sa","sb"].forEach(id=>{ document.getElementById(id).style.display=id===targetId?"block":"none"; });
+function closeSettings(){ document.getElementById("settingsOverlay").classList.remove("open"); }
+function settingsTab(btn,targetId){
+  document.querySelectorAll(".sTab").forEach(t=>t.classList.remove("active")); btn.classList.add("active");
+  ["sg","sm","smem","sa","sb"].forEach(id=>{document.getElementById(id).style.display=id===targetId?"block":"none";});
+  if(targetId==="smem") loadMemoryPanel();
 }
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    PERSONALIZATION OVERLAY
-══════════════════════════════════════════════════════════ */
-function openPersona() {
+══════════════════════════════════════════════════════ */
+function openPersona(){
   document.getElementById("profileMenu").classList.remove("open");
-  if (persona.displayName) document.getElementById("displayName").value = persona.displayName;
-  if (persona.customPrompt) document.getElementById("customPrompt").value = persona.customPrompt;
-  if (persona.personality) {
-    document.querySelectorAll("input[name='personality']").forEach(r=>{ r.checked=r.value===persona.personality; });
-  }
-  if (persona.accent) applyAccent(persona.accent, null);
+  if(persona.displayName) document.getElementById("displayName").value=persona.displayName;
+  if(persona.customPrompt) document.getElementById("customPrompt").value=persona.customPrompt;
+  if(persona.personality) document.querySelectorAll("input[name='personality']").forEach(r=>{r.checked=r.value===persona.personality;});
+  if(persona.accent) applyAccent(persona.accent,null);
   document.getElementById("personaOverlay").classList.add("open");
 }
-function closePersona() { document.getElementById("personaOverlay").classList.remove("open"); }
+function closePersona(){ document.getElementById("personaOverlay").classList.remove("open"); }
 
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    RAG
-══════════════════════════════════════════════════════════ */
-async function uploadFiles() {
-  const input = document.getElementById("fileUpload");
-  const files = input.files;
-  if (!files.length) return;
+══════════════════════════════════════════════════════ */
+async function uploadFiles(){
+  const input=document.getElementById("fileUpload"); const files=input.files;
+  if(!files.length) return;
   setRagStatus("UPLOAD","#fbbf24");
-  for (const file of files) {
-    const fd = new FormData(); fd.append("file", file);
+  for(const file of files){
+    const fd=new FormData(); fd.append("file",file);
     addSysMsg(`📚 Uploading: ${file.name}…`);
-    try {
-      const res  = await fetch("/upload",{method:"POST",body:fd});
-      const data = await res.json();
-      addSysMsg(data.ok ? `✅ ${file.name} uploaded & indexed.` : `❌ Failed: ${data.message}`);
-    } catch { addSysMsg(`❌ Upload failed: ${file.name}`); }
+    try{const res=await fetch("/upload",{method:"POST",body:fd});const data=await res.json();addSysMsg(data.ok?`✅ ${file.name} indexed (${data.chunks} chunks).`:`❌ Failed: ${data.message}`);}
+    catch{addSysMsg(`❌ Upload failed: ${file.name}`);}
   }
-  setRagStatus("READY","#10b981");
-  input.value = "";
-  loadBooks();
+  setRagStatus("READY","#10b981"); input.value=""; loadBooks();
 }
 
-async function loadBooks() {
-  const list = document.getElementById("booksList");
-  list.innerHTML = `<div style="font-size:11px;color:var(--txtm);text-align:center;padding:12px;font-family:var(--mono);">Loading…</div>`;
-  try {
-    const res  = await fetch("/books");
-    const data = await res.json();
-    if (!data.ok) { list.innerHTML=`<div style="font-size:11px;color:var(--red);text-align:center;padding:12px;">Failed to load</div>`; return; }
-    document.getElementById("ragCount").textContent = data.books.length;
-    if (!data.books.length) { list.innerHTML=`<div style="font-size:11px;color:var(--txtm);text-align:center;padding:12px;font-family:var(--mono);">No files uploaded yet</div>`; return; }
+async function loadBooks(){
+  const list=document.getElementById("booksList");
+  list.innerHTML=`<div style="font-size:11px;color:var(--txtm);text-align:center;padding:12px;font-family:var(--mono);">Loading…</div>`;
+  try{
+    const res=await fetch("/books"); const data=await res.json();
+    if(!data.ok){list.innerHTML=`<div style="font-size:11px;color:var(--red);text-align:center;padding:12px;">Failed to load</div>`;return;}
+    document.getElementById("ragCount").textContent=data.books.length;
+    if(!data.books.length){list.innerHTML=`<div style="font-size:11px;color:var(--txtm);text-align:center;padding:12px;font-family:var(--mono);">No files uploaded yet</div>`;return;}
     const EC={PDF:"#f87171",TXT:"#60a5fa",MD:"#34d399",DOCX:"#a78bfa"};
-    list.innerHTML = "";
-    data.books.forEach(book => {
-      const ext=book.split(".").pop().toUpperCase();
-      const col=EC[ext]||"#94a3b8";
-      const d=document.createElement("div");
-      d.className="bookCard";
+    list.innerHTML="";
+    data.books.forEach(book=>{
+      const ext=book.split(".").pop().toUpperCase(); const col=EC[ext]||"#94a3b8";
+      const d=document.createElement("div"); d.className="bookCard";
       d.innerHTML=`<div style="width:28px;height:28px;border-radius:7px;background:${col}18;border:1px solid ${col}28;display:flex;align-items:center;justify-content:center;font-size:9px;color:${col};flex-shrink:0;font-family:var(--mono);">${ext}</div><div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txtd);" title="${esc(book)}">${esc(book)}</div><button class="delBtn" onclick="deleteBook('${esc(book)}')">✕</button>`;
       list.appendChild(d);
     });
-  } catch { list.innerHTML=`<div style="font-size:11px;color:var(--red);text-align:center;padding:12px;">Server error</div>`; }
+  } catch{list.innerHTML=`<div style="font-size:11px;color:var(--red);text-align:center;padding:12px;">Server error</div>`;}
 }
 
-async function deleteBook(name) {
-  try {
-    const res  = await fetch(`/delete-book/${encodeURIComponent(name)}`,{method:"DELETE"});
-    const data = await res.json();
-    addSysMsg(data.ok ? `🗑️ Deleted: ${name}` : `❌ Delete failed: ${data.message}`);
-    loadBooks();
-  } catch { addSysMsg("❌ Delete failed — server error."); }
+async function deleteBook(name){
+  try{const res=await fetch(`/delete-book/${encodeURIComponent(name)}`,{method:"DELETE"});const data=await res.json();addSysMsg(data.ok?`🗑️ Deleted: ${name}`:`❌ Delete failed: ${data.message}`);loadBooks();}
+  catch{addSysMsg("❌ Delete failed — server error.");}
 }
+function setRagStatus(txt,color){const el=document.getElementById("ragStatusTxt");el.textContent=txt;el.style.color=color;}
 
-function setRagStatus(txt, color) {
-  const el = document.getElementById("ragStatusTxt");
-  el.textContent=txt; el.style.color=color;
-}
-
-/* ══════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════
    API HELPER
-══════════════════════════════════════════════════════════ */
-async function api(endpoint, payload) {
-  const res = await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+══════════════════════════════════════════════════════ */
+async function api(endpoint, payload){
+  const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   return await res.json();
 }
 </script>
