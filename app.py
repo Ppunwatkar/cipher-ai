@@ -214,7 +214,9 @@ async def me(request: Request):
 
 @app.post("/chat")
 async def chat(data: dict):
+
     try:
+
         message       = data.get("message", "").strip()
         mode          = data.get("mode", "fast")
         personality   = data.get("personality", "expert")
@@ -222,76 +224,130 @@ async def chat(data: dict):
         top_k         = int(data.get("topK", 4))
 
         if not message:
-            return {"ok": False, "response": "Empty message.", "rag_used": False}
 
-        # RAG context
-        context  = retrieve_context(message, top_k=top_k)
+            return {
+                "ok": False,
+                "response": "Empty message.",
+                "rag_used": False
+            }
+
+        # ====================================================
+        # RAG CONTEXT
+        # ====================================================
+
+        context = retrieve_context(
+            message,
+            top_k=top_k
+        )
+
         rag_used = bool(context.strip())
 
-        # Build system prompt
-        base_system = PERSONALITY_PROMPTS.get(personality, PERSONALITY_PROMPTS["expert"])
-        if custom_prompt:
-            base_system += f"\n\nAdditional instructions: {custom_prompt}"
+        # ====================================================
+        # SYSTEM PROMPT
+        # ====================================================
 
-        context_block = f"\n\n[DOCUMENT CONTEXT]\n{context}" if rag_used else ""
+        base_system = PERSONALITY_PROMPTS.get(
+            personality,
+            PERSONALITY_PROMPTS["expert"]
+        )
+
+        if custom_prompt:
+
+            base_system += (
+                f"\n\nAdditional instructions:\n{custom_prompt}"
+            )
+
+        context_block = (
+            f"\n\n[DOCUMENT CONTEXT]\n{context}"
+            if rag_used else ""
+        )
 
         system_prompt = base_system + context_block
 
-        # Route to correct provider
-        provider, model_id = MODEL_MAP.get(mode, MODEL_MAP["fast"])
-        answer = ""
+        # ====================================================
+        # MODEL ROUTING
+        # ====================================================
 
-        # ── OpenAI (FAST) ──────────────────────────────────
-        if provider == "openai":
-            completion = openai_client.chat.completions.create(
-                model=model_id,
-                max_tokens=4096,
-                temperature=0.7,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user",   "content": message},
-                ]
-            )
-            answer = completion.choices[0].message.content
+        if mode == "fast":
 
-        # ── Anthropic (CODE) ───────────────────────────────
-        elif provider == "anthropic":
-            msg = anthropic_client.messages.create(
-                model=model_id,
-                max_tokens=4096,
-                system=system_prompt,
-                messages=[
-                    {"role": "user", "content": message}
-                ]
-            )
-            answer = msg.content[0].text
+            model_id = "llama-3.3-70b-versatile"
 
-        # ── Groq (THINK) ───────────────────────────────────
-        elif provider == "groq":
-            completion = groq_client.chat.completions.create(
-                model=model_id,
-                max_tokens=4096,
-                temperature=0.7,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user",   "content": message},
-                ]
-            )
-            answer = completion.choices[0].message.content
+            model_label = "⚡ FAST · Llama 3.3 70B"
+
+        elif mode == "thinking":
+
+            model_id = "qwen/qwen3-32b"
+
+            model_label = "🧠 THINK · Qwen3-32B"
+
+        elif mode == "code":
+
+            model_id = "deepseek-r1-distill-llama-70b"
+
+            model_label = "💻 CODE · DeepSeek R1"
+
+        else:
+
+            model_id = "llama-3.3-70b-versatile"
+
+            model_label = "⚡ FAST · Llama 3.3 70B"
+
+        # ====================================================
+        # GROQ COMPLETION
+        # ====================================================
+
+        completion = groq_client.chat.completions.create(
+
+            model=model_id,
+
+            temperature=0.7,
+
+            max_tokens=4096,
+
+            messages=[
+                {
+                    "role": "system",
+                    "content": system_prompt
+                },
+                {
+                    "role": "user",
+                    "content": message
+                }
+            ]
+        )
+
+        answer = completion.choices[0].message.content
+
+        # ====================================================
+        # RESPONSE
+        # ====================================================
 
         return {
-            "ok":       True,
+
+            "ok": True,
+
             "mode_used": mode,
-            "model":    model_id,
+
+            "model": model_label,
+
             "response": answer or "No response received.",
+
             "rag_used": rag_used,
         }
 
     except Exception as e:
+
         return {
-            "ok":       False,
-            "mode_used": data.get("mode", "fast"),
+
+            "ok": False,
+
+            "mode_used": data.get(
+                "mode",
+                "fast"
+            ),
+
             "response": f"❌ Error: {str(e)}",
+
             "rag_used": False,
         }
 
