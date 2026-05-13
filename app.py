@@ -4,8 +4,6 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from sentence_transformers import SentenceTransformer
 from groq import Groq
-from openai import OpenAI
-import anthropic
 
 from pypdf import PdfReader
 from docx import Document
@@ -41,31 +39,48 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 # API Keys from environment
 GROQ_API_KEY      = os.getenv("GROQ_API_KEY", "")
-OPENAI_API_KEY    = os.getenv("OPENAI_API_KEY", "")
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 
 # Clients
 groq_client      = Groq(api_key=GROQ_API_KEY)
-openai_client    = OpenAI(api_key=OPENAI_API_KEY)
-anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
 
 # ============================================================
-# MODEL ROUTING
-# fast     → OpenAI   GPT-4o-mini      (ChatGPT-style)
-# code     → Anthropic Claude Sonnet 4 (Claude-style)
-# thinking → Groq     Qwen3-32B        (fast reasoning)
+# MODEL ROUTING — GROQ ONLY
 # ============================================================
 
 MODEL_MAP = {
-    "fast":     ("openai",     "gpt-4o-mini"),
-    "code":     ("anthropic",  "claude-sonnet-4-5"),
-    "thinking": ("groq",       "qwen/qwen3-32b"),
+
+    # FAST CHAT
+    "fast": (
+        "groq",
+        "llama-3.3-70b-versatile"
+    ),
+
+    # ADVANCED REASONING
+    "thinking": (
+        "groq",
+        "deepseek-r1-distill-llama-70b"
+    ),
+
+    # CODE GENERATION
+    "code": (
+        "groq",
+        "qwen/qwen3-32b"
+    ),
 }
 
 MODE_DISPLAY = {
-    "fast":     "FAST · GPT-4o mini",
-    "code":     "CODE · Claude Sonnet 4",
-    "thinking": "THINK · Qwen3-32B",
+
+    "fast": (
+        "⚡ FAST · Llama 3.3 70B"
+    ),
+
+    "thinking": (
+        "🧠 THINK · DeepSeek R1"
+    ),
+
+    "code": (
+        "💻 CODE · Qwen3-32B"
+    ),
 }
 
 # ============================================================
@@ -237,55 +252,54 @@ async def chat(data: dict):
 
         system_prompt = base_system + context_block
 
-        # Route to correct provider
-        provider, model_id = MODEL_MAP.get(mode, MODEL_MAP["fast"])
-        answer = ""
+# ====================================================
+# MODEL ROUTING
+# ====================================================
 
-        # ── OpenAI (FAST) ──────────────────────────────────
-        if provider == "openai":
-            completion = openai_client.chat.completions.create(
-                model=model_id,
-                max_tokens=4096,
-                temperature=0.7,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user",   "content": message},
-                ]
-            )
-            answer = completion.choices[0].message.content
+_, model_id = MODEL_MAP.get(
+    mode,
+    MODEL_MAP["fast"]
+)
 
-        # ── Anthropic (CODE) ───────────────────────────────
-        elif provider == "anthropic":
-            msg = anthropic_client.messages.create(
-                model=model_id,
-                max_tokens=4096,
-                system=system_prompt,
-                messages=[
-                    {"role": "user", "content": message}
-                ]
-            )
-            answer = msg.content[0].text
+# ====================================================
+# GROQ COMPLETION
+# ====================================================
 
-        # ── Groq (THINK) ───────────────────────────────────
-        elif provider == "groq":
-            completion = groq_client.chat.completions.create(
-                model=model_id,
-                max_tokens=4096,
-                temperature=0.7,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user",   "content": message},
-                ]
-            )
-            answer = completion.choices[0].message.content
+completion = groq_client.chat.completions.create(
 
-        return {
-            "ok":       True,
-            "mode_used": mode,
-            "model":    model_id,
-            "response": answer or "No response received.",
-            "rag_used": rag_used,
+    model=model_id,
+
+    temperature=0.7,
+
+    max_tokens=4096,
+
+    messages=[
+
+        {
+            "role": "system",
+            "content": system_prompt
+        },
+
+        {
+            "role": "user",
+            "content": message
         }
+    ]
+)
+
+answer = completion.choices[0].message.content or ""
+
+# Remove DeepSeek reasoning traces
+if "<think>" in answer:
+    answer = answer.split("</think>")[-1].strip()
+
+return {
+    "ok": True,
+    "mode_used": mode,
+    "model": model_id,
+    "response": answer or "No response received.",
+    "rag_used": rag_used,
+}
 
     except Exception as e:
         return {
