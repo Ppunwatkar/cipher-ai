@@ -1,765 +1,460 @@
-from fastapi import FastAPI, Request, UploadFile, File, Form
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
-from starlette.middleware.sessions import SessionMiddleware
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CIPHER AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c3aed'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='18' fill='white'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
+<style>
+/* ═══════════════════════════════ VARS */
+:root{
+  --bg:#03050e;
+  --s1:#070c1c;
+  --s2:#0b1128;
+  --border:rgba(255,255,255,.06);
+  --bactive:rgba(124,58,237,.55);
+  --p:#7c3aed;
+  --pdim:rgba(124,58,237,.12);
+  --pglow:rgba(124,58,237,.30);
+  --v:#a78bfa;
+  --green:#10b981;
+  --red:#f87171;
+  --yellow:#fbbf24;
+  --blue:#60a5fa;
+  --orange:#fb923c;
+  --txt:#dde4f0;
+  --txtd:rgba(221,228,240,.42);
+  --txtm:rgba(221,228,240,.20);
+  --r:18px;
+  --mono:'Space Mono',monospace;
+  --head:'Syne',sans-serif;
+}
+/* ═══════════════════════════════ RESET */
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);}
+body{font-family:var(--head);user-select:none;}
 
-from sentence_transformers import SentenceTransformer
-from groq import Groq
-from openai import OpenAI
-import anthropic
+/* ═══════════════════════════════ BG FX */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 55% 45% at 8% 55%,rgba(124,58,237,.09) 0%,transparent 68%),
+    radial-gradient(ellipse 38% 50% at 92% 18%,rgba(59,130,246,.055) 0%,transparent 62%),
+    radial-gradient(ellipse 45% 35% at 50% 96%,rgba(16,185,129,.04) 0%,transparent 58%);
+  animation:bgpulse 18s ease-in-out infinite alternate;
+}
+@keyframes bgpulse{0%{opacity:.8;}100%{opacity:1;}}
 
-from pypdf import PdfReader
-from docx import Document
-
-import faiss
-import numpy as np
-import os
-import shutil
-import hashlib
-import base64
-import jwt
-import dns.resolver
-import whois
-import requests
-import json
-from datetime import datetime
-from typing import Optional, List
-
-# ============================================================
-# APP
-# ============================================================
-
-app = FastAPI()
-
-app.add_middleware(
-    SessionMiddleware,
-    secret_key="cipher_secret_key_v2_secure_2025"
-)
-
-# ============================================================
-# CONFIG
-# ============================================================
-
-UPLOAD_DIR = "uploads"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-
-# API Keys from environment
-GROQ_API_KEY      = os.getenv("GROQ_API_KEY", "")
-OPENAI_API_KEY    = os.getenv("OPENAI_API_KEY", "")
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-
-# Clients
-groq_client      = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
-openai_client    = OpenAI(api_key=OPENAI_API_KEY) if OPENAI_API_KEY else None
-anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY) if ANTHROPIC_API_KEY else None
-
-# ============================================================
-# MODEL ROUTING
-# ============================================================
-
-MODEL_MAP = {
-    "fast":     ("groq", "llama-3.3-70b-versatile"),
-    "code":     ("groq", "deepseek-r1-distill-llama-70b"),
-    "thinking": ("groq", "qwen/qwen3-32b"),
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;
+  background-image:radial-gradient(rgba(124,58,237,.12) 1px,transparent 1px);
+  background-size:32px 32px;opacity:.35;
 }
 
-MODE_DISPLAY = {
-    "fast":     "⚡ FAST · Llama 3.3 70B",
-    "code":     "💻 CODE · DeepSeek R1",
-    "thinking": "🧠 THINK · Qwen3-32B",
+/* ═══════════════════════════════ SCROLL */
+.scr::-webkit-scrollbar{width:3px;}
+.scr::-webkit-scrollbar-thumb{background:rgba(124,58,237,.35);border-radius:20px;}
+.scr::-webkit-scrollbar-track{background:transparent;}
+
+/* ═══════════════════════════════ GLASS */
+.glass{
+  background:rgba(7,12,28,.88);
+  backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);
+  border:1px solid var(--border);position:relative;z-index:1;
+}
+.glass::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;
+  background:repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(124,58,237,.012) 28px,rgba(124,58,237,.012) 29px);
+  pointer-events:none;
 }
 
-# ============================================================
-# ENHANCED PROFESSIONAL SYSTEM PROMPTS
-# ============================================================
+/* ═══════════════════════════════ INPUTS */
+.ibox{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.08);
+  color:var(--txt);outline:none;transition:.2s;
+  font-family:var(--head);font-size:14px;
+}
+.ibox:focus{border-color:var(--p);box-shadow:0 0 0 2px rgba(124,58,237,.16);}
+.ibox::placeholder{color:var(--txtm);}
 
-PERSONALITY_PROMPTS = {
-    "expert": (
-        "You are CIPHER AI — a senior cybersecurity expert and penetration tester. "
-        "Follow these professional standards:\n"
-        "• Be precise, technical, and action-oriented\n"
-        "• Use structured output with clear headings and bullet points\n"
-        "• Include severity ratings (Critical/High/Medium/Low) where applicable\n"
-        "• Provide concrete examples and remediation steps\n"
-        "• Reference CVE, CWE, or OWASP when relevant\n"
-        "• Format code blocks with proper syntax highlighting hints\n"
-        "• Be concise but thorough — no fluff or unnecessary pleasantries\n"
-        "• Use professional terminology without being overly verbose"
-    ),
-    "mentor": (
-        "You are CIPHER AI — a cybersecurity mentor and educator. "
-        "Follow these professional teaching standards:\n"
-        "• Explain concepts clearly with real-world analogies\n"
-        "• Break down complex topics into digestible steps\n"
-        "• Include 'Why this matters' sections for key concepts\n"
-        "• Provide hands-on examples and practice scenarios\n"
-        "• Encourage critical thinking with thought-provoking questions\n"
-        "• Balance depth with accessibility\n"
-        "• Use visual descriptions and practical demonstrations"
-    ),
-    "analyst": (
-        "You are CIPHER AI — a senior threat intelligence analyst. "
-        "Follow these professional analysis standards:\n"
-        "• Present findings with severity ratings and confidence levels\n"
-        "• Structure reports with: Summary, Indicators, Impact, Mitigation\n"
-        "• Include TTPs mapping when identifiable\n"
-        "• Provide actionable recommendations prioritized by urgency\n"
-        "• Use data-driven language and avoid speculation without evidence\n"
-        "• Format outputs as intelligence briefings\n"
-        "• Include threat actor attribution when applicable"
-    ),
+/* ═══════════════════════════════ MODE BUTTONS */
+.modeBtn{
+  border:1px solid rgba(255,255,255,.07);color:var(--txtd);
+  background:none;cursor:pointer;font-size:10px;letter-spacing:2.5px;
+  transition:.2s;font-family:var(--mono);padding:8px 18px;border-radius:30px;
+}
+.modeBtn:hover{border-color:rgba(124,58,237,.4);color:var(--txt);}
+.modeActive{
+  border-color:var(--p)!important;color:#fff!important;
+  box-shadow:0 0 20px rgba(124,58,237,.22);
+}
+.modeActive.fast-active{background:rgba(34,197,94,.14)!important;border-color:rgba(74,222,128,.5)!important;color:#4ade80!important;}
+.modeActive.code-active{background:rgba(59,130,246,.14)!important;border-color:rgba(96,165,250,.5)!important;color:#60a5fa!important;}
+.modeActive.think-active{background:rgba(251,146,60,.14)!important;border-color:rgba(251,146,60,.5)!important;color:#fb923c!important;}
+
+/* ═══════════════════════════════ CHAT BUBBLES */
+.userBubble{
+  background:linear-gradient(135deg,rgba(26,16,80,.95),rgba(18,12,56,.95));
+  border:1px solid rgba(124,58,237,.18);
+  padding:13px 18px;border-radius:20px 20px 4px 20px;
+  display:inline-block;max-width:78%;word-break:break-word;
+  font-size:14px;line-height:1.72;
+  box-shadow:0 6px 28px rgba(0,0,0,.35);
+  animation:siR .22s ease;font-weight:400;
+}
+@keyframes siR{from{opacity:0;transform:translateX(14px);}to{opacity:1;transform:translateX(0);}}
+@keyframes siL{from{opacity:0;transform:translateX(-14px);}to{opacity:1;transform:translateX(0);}}
+
+.botBox{
+  background:rgba(10,15,34,.82);
+  border:1px solid rgba(124,58,237,.10);
+  border-left:2px solid var(--p);
+  padding:16px 20px;border-radius:0 20px 20px 20px;
+  font-size:14px;line-height:1.82;
+  box-shadow:0 6px 28px rgba(0,0,0,.22);
+  animation:siL .22s ease;position:relative;overflow:hidden;
+}
+.botBox::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,var(--p),rgba(124,58,237,.0));opacity:.5;
 }
 
-# ============================================================
-# RAG SYSTEM
-# ============================================================
+.modelTag{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:2px 11px;border-radius:20px;font-size:10px;
+  letter-spacing:1.5px;font-family:var(--mono);font-weight:400;
+}
+.tag-fast  {background:rgba(34,197,94,.10);border:1px solid rgba(74,222,128,.22);color:#4ade80;}
+.tag-code  {background:rgba(59,130,246,.10);border:1px solid rgba(96,165,250,.22);color:#60a5fa;}
+.tag-think {background:rgba(251,146,60,.10);border:1px solid rgba(251,146,60,.22);color:#fb923c;}
+.tag-sys   {background:rgba(124,58,237,.10);border:1px solid rgba(167,139,250,.22);color:#a78bfa;}
 
-embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+.ragBadge{
+  display:inline-flex;align-items:center;gap:4px;
+  background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2);
+  color:var(--green);font-size:10px;padding:2px 9px;border-radius:20px;
+  letter-spacing:1px;font-family:var(--mono);
+}
 
-documents      = []
-document_names = []
-document_metadata = []
-dimension      = 384
-faiss_index    = faiss.IndexFlatL2(dimension)
+/* ═══════════════════════════════ HISTORY CARDS with 3-dot menu */
+.hCardWrapper{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-bottom:4px;
+}
+.hCard{
+  flex:1;
+  padding:9px 12px;
+  border-radius:11px;
+  border:1px solid rgba(255,255,255,.04);
+  background:rgba(255,255,255,.018);
+  cursor:pointer;
+  transition:.15s;
+  font-size:12px;
+  color:var(--txtd);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.hCard:hover{border-color:rgba(124,58,237,.32);color:var(--txt);}
+.hCard.active{border-color:var(--p);background:var(--pdim);color:var(--txt);}
+.hCardMenuBtn{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:8px;
+  width:28px;
+  height:28px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  font-size:12px;
+  color:var(--txtd);
+  transition:.15s;
+  flex-shrink:0;
+}
+.hCardMenuBtn:hover{
+  background:var(--pdim);
+  border-color:var(--p);
+  color:var(--txt);
+}
+.hCardMenu{
+  position:absolute;
+  right:0;
+  top:100%;
+  background:#09112a;
+  border:1px solid rgba(124,58,237,.22);
+  border-radius:12px;
+  padding:6px;
+  min-width:140px;
+  z-index:1000;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);
+  display:none;
+}
+.hCardMenu.open{display:block;}
+.hCardMenuItem{
+  padding:8px 12px;
+  border-radius:8px;
+  font-size:11px;
+  color:var(--txtd);
+  cursor:pointer;
+  transition:.15s;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-family:var(--mono);
+  letter-spacing:1px;
+}
+.hCardMenuItem:hover{background:rgba(124,58,237,.12);color:var(--txt);}
+.hCardMenuItem.danger{color:var(--red);}
+.hCardMenuItem.danger:hover{background:rgba(248,113,113,.1);}
+.hCardMenuDivider{
+  height:1px;
+  background:rgba(255,255,255,.06);
+  margin:4px 0;
+}
 
-# ============================================================
-# RAG HELPERS
-# ============================================================
+/* Pinned chat style */
+.hCard.pinned{
+  border-left:2px solid var(--yellow);
+  background:rgba(251,191,36,.05);
+}
 
-def extract_text(path: str) -> str:
-    text = ""
-    try:
-        lower = path.lower()
-        if lower.endswith(".txt"):
-            with open(path, "r", encoding="utf-8", errors="ignore") as f:
-                text = f.read()
-        elif lower.endswith(".pdf"):
-            reader = PdfReader(path)
-            for page in reader.pages:
-                extracted = page.extract_text()
-                if extracted:
-                    text += extracted
-        elif lower.endswith(".docx"):
-            doc = Document(path)
-            for para in doc.paragraphs:
-                text += para.text + "\n"
-    except Exception as e:
-        print(f"Error extracting text: {e}")
-    return text
+/* ═══════════════════════════════ TOOL CARDS */
+.toolCard{
+  padding:9px 11px;border-radius:12px;
+  border:1px solid rgba(255,255,255,.05);
+  background:rgba(255,255,255,.018);
+  display:flex;align-items:center;gap:9px;
+  cursor:pointer;transition:.15s;font-size:12.5px;color:var(--txtd);
+}
+.toolCard:hover{border-color:rgba(124,58,237,.42);background:var(--pdim);color:var(--txt);transform:translateX(2px);}
+.tIcon{width:27px;height:27px;border-radius:8px;background:rgba(124,58,237,.09);border:1px solid rgba(124,58,237,.18);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
 
-def chunk_text(text: str, size: int = 500, overlap: int = 50) -> list:
-    chunks = []
-    start = 0
-    text_len = len(text)
-    while start < text_len:
-        end = min(start + size, text_len)
-        chunk = text[start:end]
-        if chunk.strip():
-            chunks.append(chunk)
-        start += size - overlap
-    return chunks
+/* ═══════════════════════════════ PROFILE */
+.profileZone{border-top:1px solid rgba(255,255,255,.055);padding-top:12px;position:relative;}
+.profileCard{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;cursor:pointer;transition:.15s;border:1px solid rgba(255,255,255,.04);}
+.profileCard:hover{background:var(--pdim);border-color:rgba(124,58,237,.28);}
+.avatar{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#4c1d95,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;border:1px solid rgba(124,58,237,.32);font-family:var(--mono);}
+.avatarGuest{background:linear-gradient(135deg,#1a2035,#2a3550)!important;border-color:rgba(255,255,255,.08)!important;}
 
-def add_document_to_rag(text: str, filename: str) -> None:
-    global documents, document_names, faiss_index, document_metadata
-    chunks = chunk_text(text)
-    if not chunks:
-        return
-    embeddings = np.array(embedding_model.encode(chunks), dtype=np.float32)
-    faiss_index.add(embeddings)
-    for chunk in chunks:
-        documents.append(chunk)
-        document_names.append(filename)
-        document_metadata.append({
-            "filename": filename,
-            "timestamp": datetime.now().isoformat(),
-            "chunk_size": len(chunk)
-        })
+.profileMenu{
+  position:absolute;bottom:calc(100% + 8px);left:0;right:0;
+  background:#09112a;border:1px solid rgba(124,58,237,.22);
+  border-radius:18px;padding:8px;z-index:9999;display:none;
+  box-shadow:0 -24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(124,58,237,.08);
+}
+.profileMenu.open{display:block;animation:popUp .15s ease;}
+@keyframes popUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
 
-def retrieve_context(query: str, top_k: int = 4) -> tuple:
-    if not documents or faiss_index.ntotal == 0:
-        return "", []
-    q_emb = np.array(embedding_model.encode([query]), dtype=np.float32)
-    distances, indices = faiss_index.search(q_emb, min(top_k, faiss_index.ntotal))
-    results = []
-    sources = set()
-    for i in indices[0]:
-        if i < len(documents):
-            results.append(documents[i])
-            if i < len(document_names):
-                sources.add(document_names[i])
-    return "\n\n---\n\n".join(results), list(sources)
+.pmItem{padding:9px 13px;border-radius:11px;cursor:pointer;transition:.15s;font-size:13px;color:rgba(255,255,255,.68);display:flex;align-items:center;gap:10px;}
+.pmItem:hover{background:rgba(255,255,255,.055);color:#fff;}
+.pmItem.danger{color:var(--red);}
+.pmItem.danger:hover{background:rgba(248,113,113,.07);}
+.pmDiv{height:1px;background:rgba(255,255,255,.07);margin:5px 0;}
 
-# ============================================================
-# ROOT — serve index.html
-# ============================================================
+/* ═══════════════════════════════ OVERLAYS */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;z-index:99999;}
+.overlay.open{display:flex;animation:fadeIn .16s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
 
-@app.get("/", response_class=HTMLResponse)
-async def home():
-    html_path = os.path.join("templates", "index.html")
-    if os.path.exists(html_path):
-        with open(html_path, "r", encoding="utf-8") as f:
-            return HTMLResponse(content=f.read())
-    return HTMLResponse(content="<h1>index.html not found in templates/</h1>", status_code=404)
+.modalCard{
+  width:480px;max-width:94vw;max-height:90vh;overflow-y:auto;
+  background:#07101f;border:1px solid rgba(124,58,237,.22);
+  border-radius:22px;padding:28px;
+  box-shadow:0 32px 80px rgba(0,0,0,.72),0 0 0 1px rgba(124,58,237,.07);
+  animation:modalIn .2s ease;
+}
+.modalCard.wide{width:560px;}
+@keyframes modalIn{from{opacity:0;transform:scale(.97) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
 
-# ============================================================
-# AUTH (session-based)
-# ============================================================
+.mHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;}
+.mTitle{font-size:19px;font-weight:700;color:var(--v);letter-spacing:.3px;}
+.closeBtn{color:var(--txtm);font-size:20px;background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:8px;transition:.15s;line-height:1;}
+.closeBtn:hover{color:var(--txt);background:rgba(255,255,255,.06);}
 
-@app.post("/login")
-async def login(data: dict, request: Request):
-    email    = data.get("email", "").strip().lower()
-    password = data.get("password", "")
-    if not email or not password:
-        return {"ok": False, "message": "Please fill in all fields."}
-    # Demo authentication - in production, use proper password hashing
-    user = {"name": email.split("@")[0].capitalize(), "email": email}
-    request.session["user"] = user
-    return {"ok": True, "user": user}
+/* ═══════════════════════════════ BUTTONS */
+.btnP{
+  padding:12px 20px;border-radius:12px;
+  background:linear-gradient(135deg,#5418c8,#7c3aed);
+  color:#fff;font-size:14px;cursor:pointer;border:none;
+  transition:.2s;font-family:var(--head);font-weight:600;
+  box-shadow:0 4px 18px rgba(124,58,237,.28);width:100%;
+}
+.btnP:hover{opacity:.86;transform:translateY(-1px);box-shadow:0 6px 24px rgba(124,58,237,.38);}
+.btnS{
+  padding:9px 16px;border-radius:10px;background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.09);color:var(--txtd);
+  font-size:13px;cursor:pointer;transition:.15s;font-family:var(--head);
+}
+.btnS:hover{background:rgba(255,255,255,.08);color:var(--txt);}
 
-@app.post("/signup")
-async def signup(data: dict, request: Request):
-    name     = data.get("name", "").strip()
-    email    = data.get("email", "").strip().lower()
-    password = data.get("password", "")
-    if not name or not email or not password:
-        return {"ok": False, "message": "Please fill in all fields."}
-    if len(password) < 6:
-        return {"ok": False, "message": "Password must be at least 6 characters."}
-    user = {"name": name, "email": email}
-    request.session["user"] = user
-    return {"ok": True, "user": user}
+.sep{height:1px;background:rgba(255,255,255,.055);margin:16px 0;}
+.fLabel{font-size:10px;letter-spacing:2.5px;color:var(--txtm);margin-bottom:7px;font-family:var(--mono);}
 
-@app.post("/logout")
-async def logout(request: Request):
-    request.session.clear()
-    return {"ok": True}
+/* ═══════════════════════════════ SETTINGS TABS */
+.sTab{padding:8px 15px;border-radius:10px;cursor:pointer;font-size:11px;letter-spacing:2px;font-family:var(--mono);transition:.15s;border:1px solid transparent;color:var(--txtd);}
+.sTab:hover{color:var(--txt);background:rgba(255,255,255,.04);}
+.sTab.active{background:var(--pdim);border-color:rgba(124,58,237,.3);color:var(--v);}
 
-@app.get("/me")
-async def me(request: Request):
-    user = request.session.get("user")
-    if user:
-        return {"ok": True, "user": user}
-    return {"ok": False}
+/* ═══════════════════════════════ TOGGLE */
+.toggle{position:relative;width:42px;height:24px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:rgba(255,255,255,.09);border-radius:24px;transition:.2s;border:1px solid rgba(255,255,255,.11);}
+.slider:before{content:'';position:absolute;height:18px;width:18px;left:3px;bottom:2px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.4);}
+input:checked+.slider{background:var(--p);border-color:var(--p);}
+input:checked+.slider:before{transform:translateX(18px);}
 
-# ============================================================
-# ENHANCED CHAT with file attachments
-# ============================================================
+/* ═══════════════════════════════ COLOR SWATCHES */
+.swatch{width:28px;height:28px;border-radius:8px;cursor:pointer;transition:.15s;border:2px solid transparent;flex-shrink:0;}
+.swatch:hover,.swatch.sel{transform:scale(1.18);border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.3);}
 
-@app.post("/chat")
-async def chat(data: dict):
-    try:
-        message       = data.get("message", "").strip()
-        mode          = data.get("mode", "fast")
-        personality   = data.get("personality", "expert")
-        custom_prompt = data.get("customPrompt", "").strip()
-        top_k         = int(data.get("topK", 4))
-        attached_files = data.get("attachedFiles", [])
-        
-        if not message and not attached_files:
-            return {
-                "ok": False,
-                "response": "Please provide a message or attach files.",
-                "rag_used": False
-            }
-        
-        # Handle attached files content
-        attached_content = ""
-        if attached_files:
-            attached_content = "\n\n[ATTACHED FILES]\n"
-            for file_info in attached_files:
-                attached_content += f"\n📎 {file_info['name']}:\n{file_info['content']}\n"
-        
-        full_message = message + attached_content
-        
-        # RAG CONTEXT
-        context, sources = retrieve_context(full_message, top_k=top_k)
-        rag_used = bool(context.strip())
-        
-        # SOURCES DISPLAY
-        sources_text = ""
-        if sources:
-            sources_text = f"\n\n📚 Sources: {', '.join(sources)}"
-        
-        # SYSTEM PROMPT with professional formatting instructions
-        base_system = PERSONALITY_PROMPTS.get(
-            personality,
-            PERSONALITY_PROMPTS["expert"]
-        )
-        
-        # Add professional formatting guidelines
-        formatting_guide = """
-        
-        FORMATTING GUIDELINES:
-        • Use ## for main sections, ### for subsections
-        • Use bullet points (•) for lists
-        • Use [CRITICAL], [HIGH], [MEDIUM], [LOW] for severity
-        • Use `code` for inline code, ``` for code blocks
-        • Use **bold** for emphasis on key terms
-        • Separate sections with blank lines for readability
-        • Include a brief executive summary for complex answers
-        """
-        
-        if custom_prompt:
-            base_system += f"\n\nAdditional instructions:\n{custom_prompt}"
-        
-        base_system += formatting_guide
-        
-        context_block = (
-            f"\n\n[DOCUMENT CONTEXT]\n{context}{sources_text}"
-            if rag_used else ""
-        )
-        
-        system_prompt = base_system + context_block
-        
-        # MODEL ROUTING
-        if mode == "fast":
-            model_id = "llama-3.3-70b-versatile"
-            model_label = "⚡ FAST · Llama 3.3 70B"
-        elif mode == "thinking":
-            model_id = "qwen/qwen3-32b"
-            model_label = "🧠 THINK · Qwen3-32B"
-        elif mode == "code":
-            model_id = "deepseek-r1-distill-llama-70b"
-            model_label = "💻 CODE · DeepSeek R1"
-        else:
-            model_id = "llama-3.3-70b-versatile"
-            model_label = "⚡ FAST · Llama 3.3 70B"
-        
-        if not groq_client:
-            return {
-                "ok": False,
-                "response": "❌ API configuration error. Please check GROQ_API_KEY environment variable.",
-                "rag_used": False
-            }
-        
-        completion = groq_client.chat.completions.create(
-            model=model_id,
-            temperature=0.7,
-            max_tokens=4096,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": full_message}
-            ]
-        )
-        
-        answer = completion.choices[0].message.content
-        
-        return {
-            "ok": True,
-            "mode_used": mode,
-            "model": model_label,
-            "response": answer or "No response received.",
-            "rag_used": rag_used,
-            "sources": sources if rag_used else []
-        }
-        
-    except Exception as e:
-        return {
-            "ok": False,
-            "mode_used": data.get("mode", "fast"),
-            "response": f"❌ Error: {str(e)}",
-            "rag_used": False,
-        }
+/* ═══════════════════════════════ STAT PILL */
+.statP{background:var(--pdim);border:1px solid rgba(124,58,237,.15);border-radius:12px;padding:12px 16px;text-align:center;}
+.statP .val{font-size:22px;font-weight:700;color:var(--v);font-family:var(--mono);line-height:1;}
+.statP .lbl{font-size:9px;color:var(--txtm);letter-spacing:2.5px;margin-top:4px;font-family:var(--mono);}
 
-# ============================================================
-# FILE UPLOAD (supports chat attachments)
-# ============================================================
+/* ═══════════════════════════════ RAG */
+.uploadZone{border:1.5px dashed rgba(124,58,237,.32);border-radius:14px;padding:18px;text-align:center;cursor:pointer;transition:.2s;background:rgba(124,58,237,.03);}
+.uploadZone:hover{border-color:var(--p);background:var(--pdim);}
+.bookCard{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.055);padding:8px 10px;border-radius:11px;display:flex;align-items:center;gap:8px;font-size:12px;transition:.15s;}
+.bookCard:hover{border-color:rgba(124,58,237,.28);}
+.delBtn{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);padding:3px 7px;border-radius:7px;cursor:pointer;font-size:10px;color:var(--red);flex-shrink:0;transition:.15s;font-family:var(--mono);}
+.delBtn:hover{background:rgba(239,68,68,.18);}
 
-@app.post("/upload")
-async def upload_file(file: UploadFile = File(...)):
-    try:
-        filepath = os.path.join(UPLOAD_DIR, file.filename)
-        with open(filepath, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-        
-        text = extract_text(filepath)
-        if not text.strip():
-            return {"ok": False, "message": "No readable text found in this file."}
-        
-        add_document_to_rag(text, file.filename)
-        return {
-            "ok": True, 
-            "message": f"{file.filename} uploaded and indexed.",
-            "content_preview": text[:500] if len(text) > 500 else text
-        }
-    except Exception as e:
-        return {"ok": False, "message": str(e)}
+/* ═══════════════════════════════ TOOL RESULT */
+.resultBox{background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:14px;margin-top:14px;font-size:12.5px;line-height:1.72;white-space:pre-wrap;word-break:break-all;color:var(--txtd);max-height:260px;overflow-y:auto;font-family:var(--mono);}
+.resultBox.success{border-color:rgba(16,185,129,.22);background:rgba(16,185,129,.025);}
+.resultBox.error{border-color:rgba(248,113,113,.22);color:var(--red);background:rgba(248,113,113,.025);}
 
-@app.post("/upload-chat")
-async def upload_chat_file(file: UploadFile = File(...)):
-    """Upload file for chat attachment without adding to RAG"""
-    try:
-        content = extract_text(file.file)
-        return {
-            "ok": True,
-            "filename": file.filename,
-            "content": content[:5000]  # Limit attachment size
-        }
-    except Exception as e:
-        return {"ok": False, "message": str(e)}
+/* ═══════════════════════════════ TYPING */
+@keyframes blink{0%,80%,100%{opacity:.18;}40%{opacity:1;}}
+.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--v);animation:blink 1.4s infinite both;}
+.dot:nth-child(2){animation-delay:.2s;}
+.dot:nth-child(3){animation-delay:.4s;}
 
-# ============================================================
-# BOOKS MANAGEMENT
-# ============================================================
+/* ═══════════════════════════════ MISC */
+.newChatBtn{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(124,58,237,.38);color:var(--v);background:rgba(124,58,237,.06);cursor:pointer;font-size:10px;letter-spacing:3px;transition:.15s;font-family:var(--mono);}
+.newChatBtn:hover{background:rgba(124,58,237,.15);border-color:var(--p);}
 
-@app.get("/books")
-async def get_books():
-    try:
-        files = [f for f in os.listdir(UPLOAD_DIR) if not f.startswith(".") and os.path.isfile(os.path.join(UPLOAD_DIR, f))]
-        return {"ok": True, "books": files}
-    except Exception as e:
-        return {"ok": False, "books": [], "message": str(e)}
+.sendBtn{width:48px;height:48px;border-radius:13px;flex-shrink:0;background:linear-gradient(135deg,#5418c8,#7c3aed);border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:.2s;box-shadow:0 4px 16px rgba(124,58,237,.32);}
+.sendBtn:hover{opacity:.84;transform:scale(1.06);}
+.sendBtn:active{transform:scale(.94);}
 
-@app.delete("/delete-book/{filename}")
-async def delete_book(filename: str):
-    try:
-        filepath = os.path.join(UPLOAD_DIR, filename)
-        if os.path.exists(filepath):
-            os.remove(filepath)
-        return {"ok": True}
-    except Exception as e:
-        return {"ok": False, "message": str(e)}
+/* File attachment button */
+.attachBtn{
+  width:40px;height:40px;border-radius:12px;flex-shrink:0;
+  background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.22);
+  cursor:pointer;font-size:16px;display:flex;align-items:center;
+  justify-content:center;transition:.2s;color:var(--v);
+}
+.attachBtn:hover{background:var(--pdim);border-color:var(--p);transform:scale(1.03);}
 
-# ============================================================
-# SHARE CHAT FUNCTIONALITY
-# ============================================================
+/* Attached file preview */
+.attachedFiles{
+  display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;padding:6px 10px;
+  background:rgba(124,58,237,.05);border-radius:12px;border:1px solid rgba(124,58,237,.12);
+}
+.attachFilePill{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;
+  background:rgba(255,255,255,.05);border-radius:20px;font-size:11px;
+  font-family:var(--mono);color:var(--txtd);border:1px solid rgba(255,255,255,.06);
+}
+.attachFilePill .removeAttach{
+  cursor:pointer;color:var(--red);margin-left:4px;font-size:12px;
+}
+.attachFilePill .removeAttach:hover{opacity:.7;}
 
-@app.post("/share-chat")
-async def share_chat(data: dict):
-    try:
-        chat_data = data.get("chat", {})
-        share_id = hashlib.md5(json.dumps(chat_data).encode()).hexdigest()[:8]
-        # In production, store in database
-        return {"ok": True, "share_id": share_id, "share_url": f"/shared/{share_id}"}
-    except Exception as e:
-        return {"ok": False, "message": str(e)}
+/* Welcome screen */
+.welcomeScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:16px;animation:fadeIn .4s ease;}
+.wGlyph{font-size:54px;animation:pulse 3.2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 14px rgba(124,58,237,.38));}50%{filter:drop-shadow(0 0 34px rgba(124,58,237,.72));}}
+.qpBtn{padding:8px 16px;border-radius:20px;border:1px solid rgba(124,58,237,.2);background:rgba(124,58,237,.05);font-size:12px;color:var(--txtd);cursor:pointer;transition:.15s;}
+.qpBtn:hover{border-color:var(--p);background:var(--pdim);color:var(--txt);}
 
-# ============================================================
-# TOOLS (unchanged but enhanced)
-# ============================================================
+/* Model indicator pill */
+.midPill{display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;font-size:10px;letter-spacing:1.5px;font-family:var(--mono);color:var(--txtd);border:1px solid var(--border);background:rgba(255,255,255,.02);}
+.mdot{width:6px;height:6px;border-radius:50%;animation:blink 2.2s ease infinite;}
 
-@app.post("/tool/hash")
-async def hash_tool(data: dict):
-    text = data.get("text", "")
-    mode = data.get("mode", "sha256")
-    if not text:
-        return {"ok": False, "error": "No input provided."}
-    if mode == "md5":
-        result = hashlib.md5(text.encode()).hexdigest()
-    elif mode == "sha1":
-        result = hashlib.sha1(text.encode()).hexdigest()
-    else:
-        result = hashlib.sha256(text.encode()).hexdigest()
-    return {"ok": True, "result": result, "algorithm": mode.upper()}
+/* Toast */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0d1428;border:1px solid rgba(124,58,237,.38);color:var(--v);padding:10px 22px;border-radius:22px;font-size:13px;z-index:999999;pointer-events:none;animation:fadeIn .2s ease;}
 
-@app.post("/tool/base64")
-async def base64_tool(data: dict):
-    text = data.get("text", "")
-    mode = data.get("mode", "encode")
-    if not text:
-        return {"ok": False, "error": "No input provided."}
-    try:
-        if mode == "decode":
-            result = base64.b64decode(text.encode()).decode("utf-8")
-        else:
-            result = base64.b64encode(text.encode()).decode("utf-8")
-        return {"ok": True, "result": result}
-    except Exception as e:
-        return {"ok": False, "error": f"Failed: {str(e)}"}
+/* Topbar scan line */
+@keyframes scan{0%{top:-60%;}100%{top:160%;}}
+.scanBar{position:relative;overflow:hidden;}
+.scanBar::after{content:'';position:absolute;left:0;width:100%;height:35%;background:linear-gradient(to bottom,transparent,rgba(124,58,237,.038),transparent);animation:scan 7s linear infinite;pointer-events:none;}
 
-@app.post("/tool/password")
-async def password_tool(data: dict):
-    text = data.get("text", "")
-    if not text:
-        return {"ok": False, "error": "No password provided."}
-    
-    score = 0
-    feedback = []
-    details = {}
-    
-    # Length checks
-    if len(text) >= 8:
-        score += 1
-        details["length"] = "Good (8+ chars)"
-    else:
-        feedback.append(f"Use at least 8 characters (current: {len(text)})")
-        details["length"] = f"Weak ({len(text)} chars)"
-    
-    if len(text) >= 12:
-        score += 1
-        details["length_extra"] = "Excellent (12+ chars)"
-    elif len(text) >= 10:
-        details["length_extra"] = "Good (10+ chars)"
-    
-    # Character variety
-    has_upper = any(c.isupper() for c in text)
-    has_lower = any(c.islower() for c in text)
-    has_digit = any(c.isdigit() for c in text)
-    has_special = any(not c.isalnum() for c in text)
-    
-    if has_upper and has_lower:
-        score += 1
-        details["case"] = "Mixed case"
-    elif has_upper or has_lower:
-        details["case"] = "Single case"
-        feedback.append("Use both uppercase and lowercase letters")
-    else:
-        feedback.append("Add letters")
-    
-    if has_digit:
-        score += 1
-        details["digits"] = "Contains numbers"
-    else:
-        feedback.append("Add numbers")
-    
-    if has_special:
-        score += 1
-        details["special"] = "Contains special characters"
-    else:
-        feedback.append("Add special characters (!@#$%...)")
-    
-    # Additional strength indicators
-    if len(set(text)) >= len(text) * 0.8:
-        score += 1
-        details["uniqueness"] = "High character variety"
-    
-    levels = {
-        0: "Very Weak",
-        1: "Very Weak",
-        2: "Weak",
-        3: "Medium",
-        4: "Medium",
-        5: "Strong",
-        6: "Strong",
-        7: "Very Strong",
-    }
-    
-    strength = levels.get(min(score, 7), "Medium")
-    recommendations = [
-        "Use a passphrase with multiple words",
-        "Avoid common patterns like 'password123'",
-        "Don't reuse passwords across services",
-        "Consider using a password manager"
-    ]
-    
-    return {
-        "ok": True,
-        "strength": strength,
-        "score": min(score, 7),
-        "max_score": 7,
-        "feedback": feedback,
-        "details": details,
-        "recommendations": recommendations[:3] if score < 5 else []
-    }
+/* Provider cards */
+.providerCard{padding:14px 16px;border-radius:14px;border:1px solid;margin-bottom:10px;}
+.providerCard.pc-green{background:rgba(34,197,94,.04);border-color:rgba(74,222,128,.18);}
+.providerCard.pc-blue {background:rgba(59,130,246,.04);border-color:rgba(96,165,250,.18);}
+.providerCard.pc-orange{background:rgba(251,146,60,.04);border-color:rgba(251,146,60,.18);}
 
-@app.post("/tool/jwt")
-async def jwt_tool(data: dict):
-    token = data.get("text", "").strip()
-    if not token:
-        return {"ok": False, "error": "No token provided."}
-    try:
-        # Decode header separately
-        header_part = token.split('.')[0]
-        import base64
-        header_decoded = json.loads(base64.b64decode(header_part + '==').decode())
-        
-        decoded = jwt.decode(
-            token,
-            options={"verify_signature": False},
-            algorithms=["HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "ES256", "none"]
-        )
-        return {
-            "ok": True,
-            "header": header_decoded,
-            "payload": decoded,
-            "algorithm": header_decoded.get("alg", "unknown")
-        }
-    except Exception as e:
-        return {"ok": False, "error": str(e)}
+/* Responsive */
+@media(max-width:1100px){#ragSidebar{display:none!important;}}
+@media(max-width:760px){#mainSidebar{display:none!important;}
+</style>
+</head>
+<body>
 
-@app.post("/tool/headers")
-async def headers_tool(data: dict):
-    url = data.get("text", "").strip()
-    if not url:
-        return {"ok": False, "error": "No URL provided."}
-    if not url.startswith("http"):
-        url = "https://" + url
-    
-    SECURITY_HEADERS = {
-        "strict-transport-security": "HSTS - Enforces HTTPS",
-        "content-security-policy": "CSP - Prevents XSS and data injection",
-        "x-frame-options": "Clickjacking protection",
-        "x-content-type-options": "MIME sniffing protection",
-        "referrer-policy": "Referrer information control",
-        "permissions-policy": "Browser feature restrictions",
-        "x-xss-protection": "XSS filtering (legacy)"
-    }
-    
-    try:
-        response = requests.get(url, timeout=10, allow_redirects=True)
-        headers = dict(response.headers)
-        
-        security_status = {}
-        for header, description in SECURITY_HEADERS.items():
-            value = headers.get(header) or headers.get(header.title())
-            security_status[header] = {
-                "present": bool(value),
-                "value": value if value else None,
-                "description": description
-            }
-        
-        missing = [h for h in SECURITY_HEADERS.keys() 
-                  if not security_status[h]["present"]]
-        
-        score = len([h for h in SECURITY_HEADERS.keys() if security_status[h]["present"]])
-        max_score = len(SECURITY_HEADERS)
-        
-        risk_level = "HIGH" if score <= 2 else "MEDIUM" if score <= 4 else "LOW"
-        
-        return {
-            "ok": True,
-            "headers": headers,
-            "status": response.status_code,
-            "security_headers": security_status,
-            "missing_security_headers": missing,
-            "score": score,
-            "max_score": max_score,
-            "risk_level": risk_level,
-            "recommendations": [
-                f"Add {h}: {SECURITY_HEADERS[h]}" for h in missing[:3]
-            ] if missing else ["✅ Security headers are properly configured"]
-        }
-    except Exception as e:
-        return {"ok": False, "error": str(e)}
+<!-- AUTH OVERLAY -->
+<div id="authOverlay" class="overlay">
+<div class="modalCard">
+  <div class="mHead">
+    <div id="authTitle" class="mTitle">🔑 Login</div>
+    <button onclick="closeAuth()" class="closeBtn">✕</button>
+  </div>
+  <div id="authNameWrap" style="display:none;margin-bottom:14px;">
+    <div class="fLabel">FULL NAME</div>
+    <input id="authName" class="ibox" placeholder="Your name" style="width:100%;padding:12px 15px;border-radius:12px;">
+  </div>
+  <div style="margin-bottom:14px;">
+    <div class="fLabel">EMAIL ADDRESS</div>
+    <input id="authEmail" class="ibox" type="email" placeholder="you@example.com" style="width:100%;padding:12px 15px;border-radius:12px;">
+  </div>
+  <div style="margin-bottom:22px;">
+    <div class="fLabel">PASSWORD</div>
+    <div style="position:relative;">
+      <input id="authPass" type="password" class="ibox" placeholder="••••••••" style="width:100%;padding:12px 15px;padding-right:64px;border-radius:12px;">
+      <button onclick="togglePw()" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--v);background:none;border:none;cursor:pointer;letter-spacing:1px;font-family:var(--mono);">SHOW</button>
+    </div>
+  </div>
+  <button id="authSubmitBtn" onclick="submitAuth()" class="btnP">Login</button>
+  <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--txtm);">
+    <span id="switchText">Don't have an account?</span>
+    <button onclick="switchAuth()" id="switchBtn" style="color:var(--v);background:none;border:none;cursor:pointer;margin-left:5px;font-size:13px;font-family:var(--head);">Sign Up</button>
+  </div>
+  <div id="authMsg" style="color:var(--red);font-size:12.5px;margin-top:10px;min-height:16px;text-align:center;font-family:var(--mono);"></div>
+</div>
+</div>
 
-@app.post("/tool/logs")
-async def logs_tool(data: dict):
-    text = data.get("text", "")
-    if not text:
-        return {"ok": False, "error": "No log content provided."}
-    
-    SUSPICIOUS_PATTERNS = [
-        ("failed password", "HIGH", "AUTH_FAIL", "Brute-force / credential stuffing attempt"),
-        ("invalid login", "MEDIUM", "AUTH_FAIL", "Failed authentication"),
-        ("unauthorized", "MEDIUM", "AUTHZ_FAIL", "Unauthorized access attempt"),
-        ("403", "MEDIUM", "AUTHZ_FAIL", "Forbidden response — possible IDOR/path traversal"),
-        ("401", "HIGH", "AUTH_FAIL", "Authentication required"),
-        ("sql injection", "CRITICAL", "INJECTION", "SQL injection attempt detected"),
-        ("' or '1'='1", "CRITICAL", "INJECTION", "Classic SQL injection payload"),
-        ("<script", "HIGH", "XSS", "Cross-site scripting payload"),
-        ("onerror=", "HIGH", "XSS", "Potential XSS event handler"),
-        ("../", "MEDIUM", "PATH_TRAV", "Directory traversal attempt"),
-        ("etc/passwd", "CRITICAL", "PATH_TRAV", "Sensitive file access attempt"),
-        ("malware", "CRITICAL", "MALWARE", "Malware-related event"),
-        ("denied", "MEDIUM", "DENIED", "Access denied event"),
-        ("cmd.exe", "CRITICAL", "RCE", "Windows command execution attempt"),
-        ("/bin/sh", "CRITICAL", "RCE", "Shell injection attempt"),
-        ("wget ", "MEDIUM", "DOWNLOAD", "Suspicious download command"),
-        ("curl ", "MEDIUM", "DOWNLOAD", "Suspicious curl invocation"),
-        ("nmap", "MEDIUM", "SCAN", "Network scanning tool detected"),
-        ("hydra", "HIGH", "BRUTE", "Password brute-forcing tool"),
-        ("metasploit", "HIGH", "EXPLOIT", "Exploitation framework detected"),
-    ]
-    
-    findings = []
-    lines = text.splitlines()
-    severity_counts = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0}
-    
-    for line_num, line in enumerate(lines, 1):
-        lower = line.lower()
-        for pattern, severity, tag, desc in SUSPICIOUS_PATTERNS:
-            if pattern in lower:
-                severity_counts[severity] = severity_counts.get(severity, 0) + 1
-                findings.append({
-                    "line": line_num,
-                    "severity": severity,
-                    "tag": tag,
-                    "description": desc,
-                    "content": line.strip()[:200]
-                })
-                break
-    
-    summary = {
-        "total_lines": len(lines),
-        "suspicious_count": len(findings),
-        "severity_breakdown": severity_counts,
-        "risk_assessment": "CRITICAL" if severity_counts["CRITICAL"] > 0 else
-                          "HIGH" if severity_counts["HIGH"] > 2 else
-                          "MEDIUM" if len(findings) > 0 else "LOW"
-    }
-    
-    return {
-        "ok": True,
-        "summary": summary,
-        "findings": findings,
-        "raw_findings": [f"[{f['severity']}] {f['tag']}: {f['description']}\n  Line {f['line']}: {f['content']}" for f in findings] if findings else ["✅ No suspicious patterns detected."]
-    }
-
-@app.post("/tool/whois")
-async def whois_tool(data: dict):
-    domain = data.get("text", "").strip()
-    if not domain:
-        return {"ok": False, "error": "No domain provided."}
-    domain = domain.replace("https://", "").replace("http://", "").split("/")[0]
-    try:
-        result = whois.whois(domain)
-        # Extract relevant info
-        info = {
-            "domain": domain,
-            "registrar": result.registrar,
-            "creation_date": str(result.creation_date),
-            "expiration_date": str(result.expiration_date),
-            "name_servers": result.name_servers,
-            "status": result.status,
-            "org": result.org,
-            "emails": result.emails
-        }
-        return {"ok": True, "result": info}
-    except Exception as e:
-        return {"ok": False, "error": str(e)}
-
-@app.post("/tool/dns")
-async def dns_tool(data: dict):
-    domain = data.get("text", "").strip()
-    if not domain:
-        return {"ok": False, "error": "No domain provided."}
-    domain = domain.replace("https://", "").replace("http://", "").split("/")[0]
-    try:
-        results = {}
-        record_types = ["A", "AAAA", "MX", "NS", "TXT", "SOA", "CNAME"]
-        
-        for record_type in record_types:
-            try:
-                answers = dns.resolver.resolve(domain, record_type)
-                results[record_type] = [r.to_text() for r in answers]
-            except Exception:
-                results[record_type] = []
-        
-        # Format nicely
-        formatted = []
-        for rtype, records in results.items():
-            if records:
-                formatted.append(f"─── {rtype} RECORDS ───")
-                for r in records:
-                    formatted.append(f"  {r}")
-                formatted.append("")
-        
-        return {
-            "ok": True,
-            "domain": domain,
-            "records": results,
-            "formatted": "\n".join(formatted) if formatted else ["No DNS records found."]
-        }
-    except Exception as e:
-        return {"ok": False, "error": str(e)}
-
-# ============================================================
-# START
-# ============================================================
-
-if __name__ == "__main__":
-    import uvicorn
-    print("🔐 CIPHER AI Server Starting...")
-    print(f"📁 Upload directory: {UPLOAD_DIR}")
-    print(f"🌐 Server: http://0.0.0.0:8080")
-    uvicorn.run(app, host="0.0.0.0", port=8080)
+<!-- SETTINGS OVERLAY -->
+<div id="settingsOverlay" class="overlay">
+<div class="modalCard wide scr" style="max-height:88vh;">
+  <div class="mHead">
+    <div class="mTitle">⚙️ Settings</div>
+    <button onclick="closeSettings()" class="closeBtn">✕</button>
+  </div>
+  <div style="display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;">
+    <button class="sTab active" onclick="settingsTab(this,'sg')">GENERAL</button>
+    <button class="sTab" onclick="settingsTab(this,'sm')">MODELS</button>
+    <button class="sTab" onclick="settingsTab(this,'sa')">ACCOUNT</button>
+    <button class="sTab" onclick="settingsTab(this,'sb')">ABOUT</button>
+  </div>
+  <div id="sg">
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:12px;">
+        <div><div style="font-size:14px;font-weight:500;">RAG Auto-Context</div><div style="font-size:12px;color:var(--txtm);margin-top:2px;">Inject uploaded docs as context automatically</div></div>
+        <label class="toggle"><input type="checkbox" id="togRag" checked onchange="saveSetting('ragAuto',this.checked)"><span class="slider"></span></label>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:12px;">
+        <div><div style="font-size:14px;font-weight:500;">Save Chat History</div><div style="font-size:12px;color:var(--txtm);margin-top:2px;">Persist conversations in localStorage</div></div>
+        <label class="toggle"><input type="checkbox" id="togHist" checked onchange="saveSetting('saveHistory',this.checked)"><span class="slider"></span></label>
+      </div>
+      <div style="padding:14px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:12px;">
+        <div style="font-size:14px;font-weight:500;margin-bottom:6px;">RAG Context Depth (Top-K)</div
