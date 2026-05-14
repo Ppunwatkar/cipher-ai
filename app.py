@@ -62,7 +62,7 @@ os.makedirs(MEMORY_DIR,  exist_ok=True)
 GROQ_API_KEY        = os.getenv("GROQ_API_KEY",        "")
 OPENAI_API_KEY      = os.getenv("OPENAI_API_KEY",       "")
 ANTHROPIC_API_KEY   = os.getenv("ANTHROPIC_API_KEY",    "")
-VIRUSTOTAL_API_KEY  = os.getenv("VIRUSTOTAL_API_KEY",   "")
+VT_API_KEY  = os.getenv("VT_API_KEY",   "")
 ABUSEIPDB_API_KEY   = os.getenv("ABUSEIPDB_API_KEY",    "")
 SHODAN_API_KEY      = os.getenv("SHODAN_API_KEY",       "")
 HIBP_API_KEY        = os.getenv("HIBP_API_KEY",         "")
@@ -344,14 +344,14 @@ def llm_call(mode: str, messages: list[dict], system: str,
 # ═══════════════════════════════════════════════════════════
 
 def vt_url_check(url: str) -> dict:
-    if not VIRUSTOTAL_API_KEY:
+    if not VT_API_KEY:
         return {"ok": False, "error": "VirusTotal API key not configured."}
     try:
         import base64 as b64
         url_id = b64.urlsafe_b64encode(url.encode()).decode().rstrip("=")
         r = requests.get(
             f"https://www.virustotal.com/api/v3/urls/{url_id}",
-            headers={"x-apikey": VIRUSTOTAL_API_KEY}, timeout=12
+            headers={"x-apikey": Vt_API_KEY}, timeout=12
         )
         if r.status_code == 200:
             data  = r.json()["data"]["attributes"]
@@ -366,12 +366,12 @@ def vt_url_check(url: str) -> dict:
 
 
 def vt_hash_check(file_hash: str) -> dict:
-    if not VIRUSTOTAL_API_KEY:
+    if not VT_API_KEY:
         return {"ok": False, "error": "VirusTotal API key not configured."}
     try:
         r = requests.get(
             f"https://www.virustotal.com/api/v3/files/{file_hash}",
-            headers={"x-apikey": VIRUSTOTAL_API_KEY}, timeout=12
+            headers={"x-apikey": VT_API_KEY}, timeout=12
         )
         if r.status_code == 200:
             data  = r.json()["data"]["attributes"]
