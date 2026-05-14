@@ -444,6 +444,7 @@ def cve_lookup(keyword: str) -> dict:
         # Fallback: NVD
         r2 = requests.get(
             "https://services.nvd.nist.gov/rest/json/cves/2.0",
+            headers={"apiKey": NVD_API_KEY} if NVD_API_KEY else {},
             params={"keywordSearch": keyword, "resultsPerPage": 5},
             timeout=10
         )
