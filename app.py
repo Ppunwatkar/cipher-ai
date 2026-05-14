@@ -78,17 +78,17 @@ anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY) if ANTHROPIC_A
 # ═══════════════════════════════════════════════════════════
 
 MODEL_MAP = {
-    "fast":     ("openai",    "llama-3.3-70b-versatile"),
-    "code":     ("anthropic", "claude-sonnet-4-5"),
-    "thinking": ("groq",      "qwen/qwen3-32b"),
-    "vision":   ("anthropic", "claude-sonnet-4-5"),   # multimodal
+    "fast":     ("groq", "llama-3.3-70b-versatile"),
+    "thinking": ("groq", "qwen/qwen3-32b"),
+    "code":     ("groq", "deepseek-r1-distill-llama-70b"),
+    "vision":   ("anthropic", "claude-3-5-sonnet-latest"),
 }
 
 MODE_DISPLAY = {
-    "fast":     "FAST · GPT-4o mini",
-    "code":     "CODE · Claude Sonnet 4",
+    "fast":     "FAST · Llama 3.3 70B",
     "thinking": "THINK · Qwen3-32B",
-    "vision":   "VISION · Claude Sonnet 4",
+    "code":     "CODE · DeepSeek R1 70B",
+    "vision":   "VISION · Claude 3.5 Sonnet",
     "agent":    "AGENT · Auto-Orchestrated",
 }
 
