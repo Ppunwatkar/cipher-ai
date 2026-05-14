@@ -78,7 +78,7 @@ anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY) if ANTHROPIC_A
 # ═══════════════════════════════════════════════════════════
 
 MODEL_MAP = {
-    "fast":     ("openai",    "gpt-4o-mini"),
+    "fast":     ("openai",    "llama-3.3-70b-versatile"),
     "code":     ("anthropic", "claude-sonnet-4-5"),
     "thinking": ("groq",      "qwen/qwen3-32b"),
     "vision":   ("anthropic", "claude-sonnet-4-5"),   # multimodal
