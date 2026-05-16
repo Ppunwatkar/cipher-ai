@@ -1,18 +1,20 @@
 """
-CIPHER AI v3.2 — Presentation-Ready Backend
-========= ====================== ============
-Model routing:
-  FAST   → Groq      llama-3.3-70b-versatile   (fast, reliable, great general responses)
-  CODE   → Anthropic claude-sonnet-4-5          (best for code, security analysis)
-  THINK  → Groq      qwen/qwen3-32b             (reasoning — <think> tags stripped)
-  AGENT  → auto-orchestrated (picks best model)
-  VISION → Anthropic claude-sonnet-4-5          (multimodal)
+CIPHER AI v3.3 — 100% Free, All-Groq Backend
+==============================================
+Model routing (all on Groq free tier — only GROQ_API_KEY needed):
+  FAST   → Groq  llama-3.3-70b-versatile              (fast, general, reliable)
+  CODE   → Groq  meta-llama/llama-4-maverick-17b-128e-instruct
+                 (best free coding model — beats GPT-4o on code benchmarks)
+  THINK  → Groq  qwen/qwen3-32b                       (reasoning, <think> stripped)
+  VISION → Groq  meta-llama/llama-4-maverick-17b-128e-instruct (multimodal)
+  AGENT  → auto-orchestrated
 
-Key fixes:
-  • deepseek-r1-distill-llama-70b → replaced (decommissioned)
-  • <think>…</think> completely stripped from all Groq responses
-  • Professional, cybersecurity-focused system prompts
-  • Robust error handling
+Key fixes v3.3:
+  • Claude Sonnet removed — replaced with Llama 4 Maverick (free on Groq)
+  • Llama 4 Maverick: 400B total params, 128 experts, outperforms GPT-4o on coding
+  • All models on single Groq API key — zero paid credits needed
+  • <think> tags stripped from all Groq reasoning models
+  • Professional cybersecurity system prompts
 """
 
 from fastapi import FastAPI, Request, UploadFile, File, Form
@@ -20,8 +22,6 @@ from fastapi.responses import HTMLResponse
 from starlette.middleware.sessions import SessionMiddleware
 
 from groq import Groq
-from openai import OpenAI
-import anthropic
 
 from sentence_transformers import SentenceTransformer
 from pypdf import PdfReader
@@ -40,7 +40,7 @@ from collections import defaultdict
 # APP SETUP
 # ═══════════════════════════════════════════════════════
 
-app = FastAPI(title="CIPHER AI v3.2")
+app = FastAPI(title="CIPHER AI v3.3")
 app.add_middleware(SessionMiddleware, secret_key="cipher_v3_secret_9xK2mP7qR")
 
 # ═══════════════════════════════════════════════════════
@@ -51,33 +51,30 @@ UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 GROQ_API_KEY       = os.getenv("GROQ_API_KEY",       "")
-OPENAI_API_KEY     = os.getenv("OPENAI_API_KEY",      "")
-ANTHROPIC_API_KEY  = os.getenv("ANTHROPIC_API_KEY",   "")
 VIRUSTOTAL_API_KEY = os.getenv("VIRUSTOTAL_API_KEY",  "")
 ABUSEIPDB_API_KEY  = os.getenv("ABUSEIPDB_API_KEY",   "")
 SHODAN_API_KEY     = os.getenv("SHODAN_API_KEY",      "")
 HIBP_API_KEY       = os.getenv("HIBP_API_KEY",        "")
 
-groq_client      = Groq(api_key=GROQ_API_KEY)                     if GROQ_API_KEY      else None
-openai_client    = OpenAI(api_key=OPENAI_API_KEY)                  if OPENAI_API_KEY    else None
-anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)  if ANTHROPIC_API_KEY else None
+groq_client   = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
 
 # ═══════════════════════════════════════════════════════
-# MODEL MAP — VERIFIED CURRENT PRODUCTION MODELS (May 2026)
+# MODEL MAP — ALL FREE ON GROQ (only GROQ_API_KEY needed)
 # ═══════════════════════════════════════════════════════
 
 MODEL_MAP = {
-    # FAST:   Groq Llama 3.3 70B — production, fast, great quality
-    "fast":     ("groq",      "llama-3.3-70b-versatile"),
+    # FAST: Llama 3.3 70B — production, reliable, great general + security responses
+    "fast":     ("groq", "llama-3.3-70b-versatile"),
 
-    # CODE:   Anthropic Claude Sonnet 4.5 — best for code + security analysis
-    "code":     ("anthropic", "claude-sonnet-4-5"),
+    # CODE: Llama 4 Maverick — 400B total params, 128 experts, beats GPT-4o on coding
+    #       Best free coding model available anywhere. Multimodal too.
+    "code":     ("groq", "meta-llama/llama-4-maverick-17b-128e-instruct"),
 
-    # THINK:  Groq Qwen3-32B — production reasoning model (think tags stripped)
-    "thinking": ("groq",      "qwen/qwen3-32b"),
+    # THINK: Qwen3-32B — reasoning model, chain-of-thought stripped automatically
+    "thinking": ("groq", "qwen/qwen3-32b"),
 
-    # VISION: Anthropic Claude Sonnet 4.5 — multimodal
-    "vision":   ("anthropic", "claude-sonnet-4-5"),
+    # VISION: Llama 4 Maverick — supports image input natively on Groq
+    "vision":   ("groq", "meta-llama/llama-4-maverick-17b-128e-instruct"),
 }
 
 # ═══════════════════════════════════════════════════════
@@ -287,120 +284,98 @@ virustotal_url, virustotal_hash, abuseipdb, shodan, cve_lookup, hibp
 
 
 def orchestrate(message: str) -> dict:
-    """Use Groq fast model to route — faster and cheaper than OpenAI for routing."""
-    client = groq_client or openai_client
-    if not client:
-        return {"best_mode": "fast", "needs_tools": [], "reasoning": "No client available"}
+    """Use Groq Llama 3.3 70B to route — fast, free, reliable."""
+    if not groq_client:
+        return {"best_mode": "fast", "needs_tools": [], "reasoning": "No Groq client"}
     try:
-        if groq_client:
-            resp = groq_client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
-                max_tokens=200,
-                temperature=0,
-                messages=[
-                    {"role": "system", "content": ORCHESTRATOR_PROMPT},
-                    {"role": "user",   "content": message[:500]},
-                ]
-            )
-            raw = resp.choices[0].message.content.strip()
-        else:
-            resp = openai_client.chat.completions.create(
-                model="gpt-4o-mini", max_tokens=200, temperature=0,
-                messages=[
-                    {"role": "system", "content": ORCHESTRATOR_PROMPT},
-                    {"role": "user",   "content": message[:500]},
-                ]
-            )
-            raw = resp.choices[0].message.content.strip()
-        raw = re.sub(r"```json|```", "", raw).strip()
+        resp = groq_client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            max_tokens=200,
+            temperature=0,
+            messages=[
+                {"role": "system", "content": ORCHESTRATOR_PROMPT},
+                {"role": "user",   "content": message[:500]},
+            ]
+        )
+        raw = re.sub(r"```json|```", "", resp.choices[0].message.content.strip()).strip()
         return json.loads(raw)
     except Exception:
         return {"best_mode": "fast", "needs_tools": [], "reasoning": "Orchestration failed"}
 
 
 # ═══════════════════════════════════════════════════════
-# LLM CALL — CORE
+# LLM CALL — ALL GROQ
 # ═══════════════════════════════════════════════════════
 
 def llm_call(mode: str, messages: list, system: str,
              image_b64: str = None, image_mime: str = "image/png") -> str:
+    """Route to the correct Groq model. All models are free on Groq."""
 
-    provider, model_id = MODEL_MAP.get(mode, MODEL_MAP["fast"])
+    if not groq_client:
+        return "❌ Groq API key not configured. Add GROQ_API_KEY to your Railway environment variables."
 
-    # ── Groq (FAST + THINK) ──────────────────────────────
-    if provider == "groq":
-        if not groq_client:
-            return "❌ Groq API key not configured. Add GROQ_API_KEY to your environment variables."
-        try:
+    _, model_id = MODEL_MAP.get(mode, MODEL_MAP["fast"])
+
+    try:
+        # Build messages — Llama 4 Maverick supports vision natively
+        if image_b64 and mode == "vision":
+            # Multimodal message with inline image
+            all_msgs = [
+                {"role": "system", "content": system},
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "image_url",
+                            "image_url": {
+                                "url": f"data:{image_mime};base64,{image_b64}"
+                            }
+                        },
+                        {
+                            "type": "text",
+                            "text": messages[-1]["content"] if messages else
+                                    "Analyze this image from a cybersecurity perspective."
+                        }
+                    ]
+                }
+            ]
+        else:
             all_msgs = [{"role": "system", "content": system}] + messages
 
-            # For Qwen3 reasoning model, disable built-in thinking to get clean output
-            extra_kwargs = {}
-            if model_id == "qwen/qwen3-32b":
-                # Use thinking=False to suppress chain-of-thought in output
-                extra_kwargs["extra_body"] = {"thinking": False}
+        # Extra params for Qwen3 reasoning model — disable chain-of-thought output
+        extra_kwargs = {}
+        if model_id == "qwen/qwen3-32b":
+            extra_kwargs["reasoning_effort"] = "none"
 
-            resp = groq_client.chat.completions.create(
-                model=model_id,
-                max_tokens=4096,
-                temperature=0.6,
-                messages=all_msgs,
-                **extra_kwargs
-            )
-            raw = resp.choices[0].message.content or ""
-            # Always strip think tags as safety net
-            return clean_response(raw)
-        except Exception as e:
-            error_msg = str(e)
-            # Fallback: if qwen fails, try llama
-            if "qwen" in model_id.lower() and groq_client:
-                try:
-                    all_msgs = [{"role": "system", "content": system}] + messages
-                    resp = groq_client.chat.completions.create(
-                        model="llama-3.3-70b-versatile",
-                        max_tokens=4096,
-                        temperature=0.6,
-                        messages=all_msgs,
-                    )
-                    return clean_response(resp.choices[0].message.content or "")
-                except Exception:
-                    pass
-            return f"❌ Groq Error: {error_msg}"
+        resp = groq_client.chat.completions.create(
+            model=model_id,
+            max_tokens=4096,
+            temperature=0.6,
+            messages=all_msgs,
+            **extra_kwargs
+        )
 
-    # ── Anthropic (CODE + VISION) ────────────────────────
-    elif provider == "anthropic":
-        if not anthropic_client:
-            return "❌ Anthropic API key not configured. Add ANTHROPIC_API_KEY to your environment variables."
-        try:
-            if image_b64:
-                content = [
-                    {"type": "image", "source": {"type": "base64", "media_type": image_mime, "data": image_b64}},
-                    {"type": "text",  "text": messages[-1]["content"] if messages else "Analyze this image in detail from a cybersecurity perspective."},
-                ]
-                ant_msgs = [{"role": "user", "content": content}]
-            else:
-                ant_msgs = messages
-            resp = anthropic_client.messages.create(
-                model=model_id, max_tokens=4096, system=system, messages=ant_msgs
-            )
-            return resp.content[0].text
-        except Exception as e:
-            return f"❌ Anthropic Error: {str(e)}"
+        raw = resp.choices[0].message.content or ""
+        # Always strip any leaked reasoning tags
+        return clean_response(raw)
 
-    # ── OpenAI (fallback) ────────────────────────────────
-    elif provider == "openai":
-        if not openai_client:
-            return "❌ OpenAI API key not configured. Add OPENAI_API_KEY to your environment variables."
-        try:
-            all_msgs = [{"role": "system", "content": system}] + messages
-            resp = openai_client.chat.completions.create(
-                model=model_id, max_tokens=4096, temperature=0.7, messages=all_msgs
-            )
-            return resp.choices[0].message.content
-        except Exception as e:
-            return f"❌ OpenAI Error: {str(e)}"
-
-    return "❌ Unknown provider configuration."
+    except Exception as e:
+        err = str(e)
+        # Fallback: if any model fails, retry with the reliable fast model
+        if model_id != "llama-3.3-70b-versatile":
+            try:
+                fallback_msgs = [{"role": "system", "content": system}] + messages
+                resp = groq_client.chat.completions.create(
+                    model="llama-3.3-70b-versatile",
+                    max_tokens=4096,
+                    temperature=0.6,
+                    messages=fallback_msgs,
+                )
+                result = clean_response(resp.choices[0].message.content or "")
+                return f"[Fallback to llama-3.3-70b-versatile]\n\n{result}"
+            except Exception as e2:
+                return f"❌ Both models failed.\nPrimary: {err}\nFallback: {str(e2)}"
+        return f"❌ Groq Error: {err}"
 
 
 # ═══════════════════════════════════════════════════════
