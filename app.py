@@ -2,7 +2,7 @@
 CIPHER AI v3.3 — 100% Free, All-Groq Backend
 ==============================================
 Model routing (all on Groq free tier — only GROQ_API_KEY needed):
-  FAST   → Groq  llama-3.3-70b-versatile              (fast, general, reliable)
+  FAST   → Groq  openai/gpt-oss-120b              (fast, general, reliable)
   CODE   → Groq  meta-llama/llama-4-maverick-17b-128e-instruct
                  (best free coding model — beats GPT-4o on code benchmarks)
   THINK  → Groq  qwen/qwen3-32b                       (reasoning, <think> stripped)
@@ -23,7 +23,11 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from groq import Groq
 
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
+import bcrypt
+from sqlalchemy.exc import IntegrityError
+from database import Base, engine, SessionLocal
+from models import User
 from pypdf import PdfReader
 from docx import Document as DocxDocument
 
@@ -41,7 +45,8 @@ from collections import defaultdict
 # ═══════════════════════════════════════════════════════
 
 app = FastAPI(title="CIPHER AI v3.3")
-app.add_middleware(SessionMiddleware, secret_key="cipher_v3_secret_9xK2mP7qR")
+app.add_middleware(SessionMiddleware, secret_key=os.environ["SESSION_SECRET"])
+Base.metadata.create_all(bind=engine)
 
 # ═══════════════════════════════════════════════════════
 # CONFIGURATION — API KEYS
@@ -64,17 +69,17 @@ groq_client   = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
 
 MODEL_MAP = {
     # FAST: Llama 3.3 70B — production, reliable, great general + security responses
-    "fast":     ("groq", "llama-3.3-70b-versatile"),
+    "fast":     ("groq", "openai/gpt-oss-120b"),
 
     # CODE: Llama 4 Maverick — 400B total params, 128 experts, beats GPT-4o on coding
     #       Best free coding model available anywhere. Multimodal too.
-    "code":     ("groq", "meta-llama/llama-4-maverick-17b-128e-instruct"),
+    "code":     ("groq", "openai/gpt-oss-120b"),
 
     # THINK: Qwen3-32B — reasoning model, chain-of-thought stripped automatically
-    "thinking": ("groq", "qwen/qwen3-32b"),
+    "thinking": ("groq", "openai/gpt-oss-120b"),
 
     # VISION: Llama 4 Maverick — supports image input natively on Groq
-    "vision":   ("groq", "meta-llama/llama-4-maverick-17b-128e-instruct"),
+    "vision":   ("groq", "qwen/qwen3.8-27b"),
 }
 
 # ═══════════════════════════════════════════════════════
@@ -156,7 +161,16 @@ def clean_response(text: str) -> str:
 # RAG SYSTEM
 # ═══════════════════════════════════════════════════════
 
-embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+class Embedder:
+    """Same MiniLM model, run with ONNX instead of PyTorch to save memory."""
+    def __init__(self):
+        self.model = TextEmbedding("sentence-transformers/all-MiniLM-L6-v2", threads=1)
+
+    def encode(self, texts):
+        return np.array(list(self.model.embed(texts, batch_size=8)), dtype=np.float32)
+
+
+embedding_model = Embedder()
 EMBED_DIM = 384
 rag_chunks: list = []
 faiss_index = faiss.IndexFlatL2(EMBED_DIM)
@@ -289,8 +303,8 @@ def orchestrate(message: str) -> dict:
         return {"best_mode": "fast", "needs_tools": [], "reasoning": "No Groq client"}
     try:
         resp = groq_client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            max_tokens=200,
+            model="openai/gpt-oss-120b",
+            max_tokens=1000,
             temperature=0,
             messages=[
                 {"role": "system", "content": ORCHESTRATOR_PROMPT},
@@ -312,7 +326,7 @@ def llm_call(mode: str, messages: list, system: str,
     """Route to the correct Groq model. All models are free on Groq."""
 
     if not groq_client:
-        return "❌ Groq API key not configured. Add GROQ_API_KEY to your Railway environment variables."
+        return "❌ Groq API key not configured. Add GROQ_API_KEY to your Render environment variables."
 
     _, model_id = MODEL_MAP.get(mode, MODEL_MAP["fast"])
 
@@ -362,17 +376,17 @@ def llm_call(mode: str, messages: list, system: str,
     except Exception as e:
         err = str(e)
         # Fallback: if any model fails, retry with the reliable fast model
-        if model_id != "llama-3.3-70b-versatile":
+        if model_id != "openai/gpt-oss-120b":
             try:
                 fallback_msgs = [{"role": "system", "content": system}] + messages
                 resp = groq_client.chat.completions.create(
-                    model="llama-3.3-70b-versatile",
+                    model="openai/gpt-oss-120b",
                     max_tokens=4096,
                     temperature=0.6,
                     messages=fallback_msgs,
                 )
                 result = clean_response(resp.choices[0].message.content or "")
-                return f"[Fallback to llama-3.3-70b-versatile]\n\n{result}"
+                return f"[Fallback to openai/gpt-oss-120b]\n\n{result}"
             except Exception as e2:
                 return f"❌ Both models failed.\nPrimary: {err}\nFallback: {str(e2)}"
         return f"❌ Groq Error: {err}"
@@ -674,25 +688,36 @@ async def home():
 # ── AUTH ──────────────────────────────────────────────
 
 @app.post("/login")
-async def login(data: dict, request: Request):
-    email = data.get("email","").strip()
-    password = data.get("password","")
+def login(data: dict, request: Request):
+    email = data.get("email","").strip().lower()
+    password = data.get("password","").encode()
     if not email or not password:
         return {"ok": False, "message": "Please fill in all fields."}
+    with SessionLocal() as db:
+        row = db.query(User).filter(User.email == email).first()
+    if not row or len(password) > 72 or not bcrypt.checkpw(password, row.password.encode()):
+        return {"ok": False, "message": "Wrong email or password."}
     user = {"name": email.split("@")[0].capitalize(), "email": email}
     request.session["user"] = user
     return {"ok": True, "user": user}
 
 
 @app.post("/signup")
-async def signup(data: dict, request: Request):
+def signup(data: dict, request: Request):
     name = data.get("name","").strip()
-    email = data.get("email","").strip()
+    email = data.get("email","").strip().lower()
     password = data.get("password","")
     if not name or not email or not password:
         return {"ok": False, "message": "Please fill in all fields."}
-    if len(password) < 6:
-        return {"ok": False, "message": "Password must be at least 6 characters."}
+    if len(password) < 6 or len(password.encode()) > 72:
+        return {"ok": False, "message": "Password must be 6 to 72 characters."}
+    hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+    try:
+        with SessionLocal() as db:
+            db.add(User(email=email, password=hashed))
+            db.commit()
+    except IntegrityError:
+        return {"ok": False, "message": "That email is already registered."}
     user = {"name": name, "email": email}
     request.session["user"] = user
     return {"ok": True, "user": user}
@@ -820,7 +845,7 @@ async def chat(data: dict, request: Request):
                     for m in session_memory[sid]["messages"][-10:]
                 )
                 sum_resp = groq_client.chat.completions.create(
-                    model="llama-3.3-70b-versatile", max_tokens=300, temperature=0,
+                    model="openai/gpt-oss-120b", max_tokens=300, temperature=0,
                     messages=[
                         {"role":"system","content":"Summarize this cybersecurity conversation in 3-5 bullet points. Focus on: investigation targets, findings, tools used, conclusions reached."},
                         {"role":"user","content":recent_text},
@@ -874,7 +899,7 @@ async def analyze_image(
 @app.post("/upload")
 async def upload(file: UploadFile = File(...)):
     try:
-        filepath = os.path.join(UPLOAD_DIR, file.filename)
+        filepath = os.path.join(UPLOAD_DIR, os.path.basename(file.filename))
         with open(filepath, "wb") as buf:
             shutil.copyfileobj(file.file, buf)
         text = extract_text(filepath)
@@ -898,7 +923,7 @@ async def books():
 @app.delete("/delete-book/{filename}")
 async def delete_book(filename: str):
     try:
-        fp = os.path.join(UPLOAD_DIR, filename)
+        fp = os.path.join(UPLOAD_DIR, os.path.basename(filename))
         if os.path.exists(fp):
             os.remove(fp)
         return {"ok": True}
