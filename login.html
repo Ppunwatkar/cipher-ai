@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CIPHER AI · Log in</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'os-dark-bg': '#000000',
+            'os-dark-surface': '#1C1C1E',
+            'os-dark-surface-2': '#2C2C2E',
+            'os-dark-text': '#F5F5F7',
+            'os-dark-secondary': '#A1A1A6',
+            'os-dark-accent': '#0A84FF',
+            'os-light-bg': '#FAF8F6',
+            'os-light-surface': '#FFFFFF',
+            'os-light-surface-2': '#F3EFEA',
+            'os-light-text': '#1C1917',
+            'os-light-secondary': '#57534E',
+            'os-light-accent': '#6D28D9',
+            'risk-high': '#FF453A',
+            'risk-medium': '#FF9F0A',
+            'risk-safe': '#30D158',
+          },
+          borderRadius: {
+            'window': '24px',
+            'panel': '18px',
+            'full': '9999px',
+          },
+          spacing: {
+            'xs': '4px',
+            'sm': '8px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '20px',
+            '2xl': '24px',
+            '3xl': '32px',
+          },
+          fontFamily: {
+            'sans': ['-apple-system', 'BlinkMacSystemFont', '"Inter"', 'sans-serif'],
+            'mono': ['ui-monospace', 'SFMono-Regular', '"JetBrains Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+            'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'body-md': ['15px', { lineHeight: '1.55', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+            'label-sm': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+            'mono-md': ['13px', { lineHeight: '1.6', fontWeight: '400' }],
+          },
+          transitionTimingFunction: {
+            'spring': 'cubic-bezier(0.22, 1, 0.36, 1)',
+          },
+          transitionDuration: {
+            'spring-fast': '250ms',
+          },
+        },
+      },
+    };
+  </script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet"/>
+<style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(28, 25, 23, 0.10);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 16px 40px rgba(28, 25, 23, 0.08);
+    }
+    html.dark .glass-panel {
+      background: rgba(28, 28, 30, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 20px 48px rgba(0, 0, 0, 0.45);
+    }
+    @keyframes springRise {
+      0% { opacity: 0.85; transform: translateY(10px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .anim-spring-rise {
+      animation: springRise 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .glass-panel { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: #FFFFFF !important; }
+      html.dark .glass-panel { background: #1C1C1E !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+    .bg-pattern {
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(109, 40, 217, 0.07), transparent 42%),
+        radial-gradient(circle at 84% 82%, rgba(109, 40, 217, 0.05), transparent 40%),
+        radial-gradient(rgba(28, 25, 23, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+    }
+    html.dark .bg-pattern {
+      background-image:
+        linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)),
+        url('https://lh3.googleusercontent.com/aida/ALJJyrAgiCBqyozZc5AzgzTSQVhI7XL2fC8AV72sI1pkQjA-ggx6SxU5o3YOl26X57bEYfzFvM6jzz_xZaHWyBN2HpyVdi5Ywrh6XsUG22LcDBSgADQSOwv-DD61Jb-rBNzda7y29g8x9JlNy0EvqJ_hlreH-D20DVq9-sRhCi3xnxZiXRKTyxOpjedHvUS2F3FC5_OiW5FDH5yx9jkePcN2dyosL48U0D4qkpH0EB98WJ5fCFWc4On5Zsv6BICQ');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+  </style>
+<script>try{if(localStorage.cipher_theme==='light')document.documentElement.classList.remove('dark');else if(localStorage.cipher_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script><style>.chat-actions{opacity:0;transition:opacity .2s}.chat-item:hover .chat-actions,.chat-item:focus-within .chat-actions{opacity:.8}#cz-toast{box-shadow:0 8px 24px rgba(0,0,0,.35)}</style></head>
+<body class="bg-os-light-bg dark:bg-os-dark-bg bg-pattern text-os-light-text dark:text-os-dark-text font-sans antialiased selection:bg-os-light-accent/20 dark:selection:bg-os-dark-accent/30">
+<div class="min-h-[1024px] flex flex-col justify-between p-2xl gap-2xl max-w-6xl mx-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
+<!-- Top Bar -->
+<header class="flex items-center justify-between">
+<a class="flex items-center gap-sm" href="/landing">
+<span class="w-9 h-9 rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg flex items-center justify-center">
+<span aria-hidden="true" class="material-symbols-outlined text-[20px]">shield_lock</span>
+</span>
+<span class="text-headline-md" data-design-text-token="headline-md">CIPHER AI</span>
+</a>
+<button aria-label="Toggle light or dark appearance" class="px-md py-xs rounded-full bg-os-light-surface dark:bg-os-dark-surface border border-black/10 dark:border-white/10 flex items-center gap-xs text-label-sm" id="theme-toggle-btn" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">contrast</span>
+<span>Appearance</span>
+</button>
+</header>
+<!-- Balanced 2-Column Split -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-3xl items-center my-auto">
+<!-- Left Column: Product Highlights & Live Diagnostic Preview -->
+<section class="lg:col-span-6 flex flex-col gap-xl anim-spring-rise">
+<h1 class="text-display-lg text-balance" data-design-text-token="display-lg">
+          Calm, verifiable security diagnostics.
+        </h1>
+<p class="text-body-md text-os-light-secondary dark:text-os-dark-secondary max-w-prose" data-design-text-token="body-md">
+          Run local JWT, hash, and header checks alongside document-grounded AI reasoning—available in Dark or Alabaster &amp; Plum Light mode.
+        </p>
+<div class="p-xl rounded-window bg-os-light-surface dark:bg-os-dark-surface border border-black/10 dark:border-white/10 flex flex-col gap-md">
+<div class="flex items-center justify-between pb-sm border-b border-black/10 dark:border-white/10">
+<span class="font-mono text-mono-md text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="mono-md">auth-middleware.ts · Agent</span>
+<span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-os-light-bg dark:bg-os-dark-bg border border-risk-high/50 text-risk-high">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">warning</span>
+<span class="text-label-sm" data-design-text-token="label-sm">High risk</span>
+</span>
+</div>
+<p class="text-body-md" data-design-text-token="body-md">
+            Decoded header flags missing <code class="font-mono text-mono-md">algorithms</code> allowlist in token verification.
+          </p>
+<div class="grid grid-cols-3 gap-sm pt-xs">
+<div class="p-md rounded-panel bg-os-light-surface-2 dark:bg-os-dark-bg flex flex-col gap-xs">
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Modes</span>
+<span class="text-title-md" data-design-text-token="title-md">4 Engines</span>
+</div>
+<div class="p-md rounded-panel bg-os-light-surface-2 dark:bg-os-dark-bg flex flex-col gap-xs">
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Tools</span>
+<span class="text-title-md" data-design-text-token="title-md">14 Built-in</span>
+</div>
+<div class="p-md rounded-panel bg-os-light-surface-2 dark:bg-os-dark-bg flex flex-col gap-xs">
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Chats</span>
+<span class="text-title-md" data-design-text-token="title-md">Saved in browser</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Right Column: Concentric Auth Window (24px radius) -->
+<main class="lg:col-span-6 w-full max-w-md lg:ml-auto p-2xl rounded-window glass-panel flex flex-col gap-xl anim-spring-rise">
+<div aria-label="Authentication mode" class="grid grid-cols-2 p-xs rounded-full bg-os-light-surface-2 dark:bg-os-dark-bg border border-black/10 dark:border-white/10 gap-xs" role="tablist">
+<button aria-selected="true" class="py-sm rounded-full bg-os-light-surface dark:bg-os-dark-surface-2 text-os-light-text dark:text-os-dark-text transition-all duration-spring-fast ease-spring" id="tab-signup" role="tab" type="button">
+<span class="text-label-lg" data-design-text-token="label-lg">Sign up</span>
+</button>
+<button aria-selected="false" class="py-sm rounded-full text-os-light-secondary dark:text-os-dark-secondary hover:text-os-light-text dark:hover:text-os-dark-text transition-all duration-spring-fast ease-spring" id="tab-login" role="tab" type="button">
+<span class="text-label-lg" data-design-text-token="label-lg">Log in</span>
+</button>
+</div>
+<form class="flex flex-col gap-lg" id="panel-signup">
+<label class="flex flex-col gap-xs">
+<span class="text-label-lg" data-design-text-token="label-lg">Full name</span>
+<input class="w-full px-lg py-sm rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/15 dark:border-white/15 text-body-md focus:border-os-light-accent dark:focus:border-os-dark-accent" id="su-name" placeholder="Your name" type="text" value=""/>
+</label>
+<label class="flex flex-col gap-xs">
+<span class="text-label-lg" data-design-text-token="label-lg">Email</span>
+<input class="w-full px-lg py-sm rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/15 dark:border-white/15 text-body-md focus:border-os-light-accent dark:focus:border-os-dark-accent" id="su-email" placeholder="alex@company.internal" type="email" value=""/>
+</label>
+<div class="flex flex-col gap-xs">
+<label class="flex flex-col gap-xs">
+<span class="text-label-lg" data-design-text-token="label-lg">Password</span>
+<div class="relative flex items-center">
+<input class="w-full px-lg py-sm pr-3xl rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/15 dark:border-white/15 text-body-md focus:border-os-light-accent dark:focus:border-os-dark-accent" id="signup-password" type="password" value=""/>
+<button aria-label="Show password" class="absolute right-md text-os-light-secondary dark:text-os-dark-secondary" id="toggle-pw-btn" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+</div>
+</label>
+<div class="flex items-center justify-between gap-sm pt-xs">
+<div class="flex-1 h-1.5 rounded-full bg-os-light-surface-2 dark:bg-os-dark-bg overflow-hidden flex gap-xs" id="pw-bars">
+<span class="flex-1 bg-risk-safe rounded-full" style="opacity:.2"></span>
+<span class="flex-1 bg-risk-safe rounded-full" style="opacity:.2"></span>
+<span class="flex-1 bg-risk-safe rounded-full" style="opacity:.2"></span>
+<span class="flex-1 bg-risk-safe rounded-full" style="opacity:.2"></span>
+</div>
+<span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-os-light-bg dark:bg-os-dark-bg border border-risk-safe/50 text-risk-safe">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">verified</span>
+<span class="text-label-sm" data-design-text-token="label-sm" id="pw-label"></span>
+</span>
+</div>
+</div>
+<div class="px-md py-sm rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-risk-high/50 text-risk-high flex items-center gap-sm hidden" data-err="" role="alert">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">error</span>
+<span class="text-label-sm" data-design-text-token="label-sm" data-msg="">Wrong email or password</span>
+</div><button class="w-full py-md rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg transition-transform duration-spring-fast ease-spring active:scale-95 hover:opacity-90" type="submit">
+<span class="text-label-lg" data-design-text-token="label-lg">Create account</span>
+</button>
+</form>
+<form class="hidden flex flex-col gap-lg" id="panel-login">
+<label class="flex flex-col gap-xs">
+<span class="text-label-lg" data-design-text-token="label-lg">Email</span>
+<input class="w-full px-lg py-sm rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/15 dark:border-white/15 text-body-md" id="li-email" type="email" value=""/>
+</label>
+<label class="flex flex-col gap-xs">
+<span class="text-label-lg" data-design-text-token="label-lg">Password</span>
+<input class="w-full px-lg py-sm rounded-panel bg-os-light-bg dark:bg-os-dark-bg border text-body-md border-black/15 dark:border-white/15" id="li-pass" type="password" value=""/>
+</label>
+<div class="px-md py-sm rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-risk-high/50 text-risk-high flex items-center gap-sm hidden" data-err="" role="alert">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">error</span>
+<span class="text-label-sm" data-design-text-token="label-sm" data-msg="">Wrong email or password</span>
+</div>
+<button class="w-full py-md rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg transition-transform duration-spring-fast ease-spring active:scale-95 hover:opacity-90" type="submit">
+<span class="text-label-lg" data-design-text-token="label-lg">Log in</span>
+</button>
+</form>
+<div class="pt-md border-t border-black/10 dark:border-white/10 flex items-center justify-between">
+<a class="text-label-sm text-os-light-accent dark:text-os-dark-accent hover:underline" data-design-text-token="label-sm" href="/">Continue as guest</a>
+<a class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary hover:text-os-light-text dark:hover:text-os-dark-text" data-design-text-token="label-sm" href="/landing">Back to home</a>
+</div>
+</main>
+</div>
+<footer class="flex items-center justify-between pt-md border-t border-black/10 dark:border-white/10">
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">CIPHER AI · Educational &amp; Defensive Security Workspace</span>
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Passwords are stored hashed</span>
+</footer>
+</div>
+
+<script>
+(function(){
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const J=(u,b,m)=>fetch(u,{method:m||"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let ME=null;
+function toast(t){let e=$("#cz-toast");if(!e){e=document.createElement("div");e.id="cz-toast";e.setAttribute("role","status");e.className="fixed left-1/2 bottom-6 z-[100] px-5 py-2 rounded-full glass-panel text-label-lg pointer-events-none transition-all duration-300";e.style.cssText="transform:translate(-50%,30px);opacity:0";document.body.append(e)}
+ e.textContent=t;e.style.transform="translate(-50%,0)";e.style.opacity=1;clearTimeout(e.t);e.t=setTimeout(()=>{e.style.transform="translate(-50%,30px)";e.style.opacity=0},2600)}
+const MDC={p:"text-body-md",h:"text-title-md mt-2",code:"font-mono text-mono-md px-1.5 rounded bg-black/10 dark:bg-white/10",box:"rounded-panel overflow-hidden bg-black/5 dark:bg-white/5",head:"flex justify-between items-center px-3 py-1.5 text-label-sm opacity-70",pre:"p-3 overflow-auto font-mono text-mono-md"};
+function md(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>{bl.push(`<div class="${MDC.box}"><div class="${MDC.head}"><span>${l||"code"}</span><button type="button" data-copy>Copy</button></div><pre class="${MDC.pre}"><code>${c.replace(/\n$/,"")}</code></pre></div>`);return `\u0000${bl.length-1}\u0000`});
+ t=t.replace(/`([^`\n]+)`/g,`<code class="${MDC.code}">$1</code>`).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6} (.+)$/gm,`<h3 class="${MDC.h}">$1</h3>`);
+ t=t.replace(/(^|\n)((?:[-*] .+(?:\n|$))+)/g,(_,a,l)=>a+`<ul class="list-disc pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^[-*] /,"")+"</li>").join("")+"</ul>");
+ t=t.replace(/(^|\n)((?:\d+\. .+(?:\n|$))+)/g,(_,a,l)=>a+`<ol class="list-decimal pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^\d+\. /,"")+"</li>").join("")+"</ol>");
+ t=t.split(/\n{2,}/).map(p=>/^\s*(<(ul|ol|h3)|\u0000)/.test(p)?p:`<p class="${MDC.p}">`+p.replace(/\n/g,"<br>")+"</p>").join("");
+ return t.replace(/\u0000(\d+)\u0000/g,(_,i)=>bl[i])}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b){navigator.clipboard.writeText(b.closest("div[class]").parentElement.querySelector("pre").innerText);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1400)}});
+function setUserUI(){const n=ME?(ME.name||ME.email):"Guest";const a=$("#me-avatar"),m=$("#me-name");if(a)a.textContent=n.slice(0,2).toUpperCase();if(m)m.textContent=ME?n:"Guest · Log in"}
+(function chrome(){const root=document.documentElement;$("#theme-toggle-btn")?.addEventListener("click",()=>{root.classList.toggle("dark");try{localStorage.cipher_theme=root.classList.contains("dark")?"dark":"light"}catch{}});
+ $("#me-row")?.addEventListener("click",async()=>{if(!ME){location.href="/login";return}await fetch("/logout",{method:"POST"});ME=null;setUserUI();toast("Logged out")});
+ fetch("/me").then(r=>r.json()).then(d=>{if(d.ok){ME=d.user;setUserUI();window.onMe&&window.onMe()}else setUserUI()}).catch(setUserUI)})();
+
+const CLS={};
+if(CLS.mdc)Object.assign(MDC,CLS.mdc);
+const tabS=$("#tab-signup"),tabL=$("#tab-login"),pS=$("#panel-signup"),pL=$("#panel-login");
+const ON=["bg-os-light-surface","dark:bg-os-dark-surface-2","text-os-light-text","dark:text-os-dark-text"],OFF=["text-os-light-secondary","dark:text-os-dark-secondary"];
+function tab(s){pS.classList.toggle("hidden",!s);pL.classList.toggle("hidden",s);[[tabS,s],[tabL,!s]].forEach(([t,on])=>{t.setAttribute("aria-selected",on);t.classList.remove(...ON,...OFF);t.classList.add(...(on?ON:OFF))});history.replaceState(null,"",s?"#signup":"#login")}
+tabS.onclick=()=>tab(true);tabL.onclick=()=>tab(false);tab(location.hash!=="#login");
+$("#toggle-pw-btn").onclick=e=>{e.preventDefault();const i=$("#signup-password");i.type=i.type==="password"?"text":"password"};
+const bars=$$("#pw-bars > span"),lab=$("#pw-label");lab.parentElement.style.visibility="hidden";
+$("#signup-password").addEventListener("input",e=>{const v=e.target.value;let n=0;if(v.length>=6)n++;if(v.length>=10)n++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))n++;if(/\d/.test(v)&&/[^A-Za-z0-9]/.test(v))n++;if(!v)n=0;bars.forEach((b,i)=>b.style.opacity=i<n?1:.2);lab.parentElement.style.visibility=n?"visible":"hidden";lab.textContent=["","Weak","Fair","Good","Strong"][n]});
+function err(p,m){const e=p.querySelector("[data-err]");e.classList.remove("hidden");e.querySelector("[data-msg]").textContent=m;p.animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(0)"}],{duration:300})}
+async function go(p,url,body,btn){p.querySelector("[data-err]").classList.add("hidden");const t=btn.textContent;btn.disabled=true;btn.textContent="Please wait…";
+ try{const d=await J(url,body);if(d.ok){location.href="/"}else err(p,d.message||"Something went wrong")}catch{err(p,"Server error. Try again.")}btn.disabled=false;btn.textContent=t}
+pS.onsubmit=e=>{e.preventDefault();const n=$("#su-name").value.trim(),m=$("#su-email").value.trim(),pw=$("#signup-password").value;if(!n||!m||!pw)return err(pS,"Please fill in all fields.");go(pS,"/signup",{name:n,email:m,password:pw},pS.querySelector("button[type=submit]"))};
+pL.onsubmit=e=>{e.preventDefault();const m=$("#li-email").value.trim(),pw=$("#li-pass").value;if(!m||!pw)return err(pL,"Please fill in all fields.");go(pL,"/login",{email:m,password:pw},pL.querySelector("button[type=submit]"))};
+
+})();
+</script></body></html>

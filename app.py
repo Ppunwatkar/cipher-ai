@@ -375,6 +375,8 @@ def llm_call(mode: str, messages: list, system: str,
 
     except Exception as e:
         err = str(e)
+        if image_b64:
+            return f"❌ Image analysis failed: {err}"
         # Fallback: if any model fails, retry with the reliable fast model
         if model_id != "openai/gpt-oss-120b":
             try:
@@ -676,13 +678,42 @@ def run_agent_tools(message: str, tool_names: list) -> str:
 # ROUTES
 # ═══════════════════════════════════════════════════════
 
+def _page(name: str):
+    path = os.path.join("templates", f"{name}.html")
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return HTMLResponse(content=f.read())
+    return HTMLResponse(f"<h1>templates/{name}.html not found</h1>", status_code=404)
+
+
 @app.get("/", response_class=HTMLResponse)
 async def home():
-    html_path = os.path.join("templates", "index.html")
-    if os.path.exists(html_path):
-        with open(html_path, "r", encoding="utf-8") as f:
-            return HTMLResponse(content=f.read())
-    return HTMLResponse("<h1>index.html not found in templates/</h1>", status_code=404)
+    return _page("index")
+
+
+@app.get("/landing", response_class=HTMLResponse)
+async def landing_page():
+    return _page("landing")
+
+
+@app.get("/login", response_class=HTMLResponse)
+async def login_page():
+    return _page("login")
+
+
+@app.get("/tools", response_class=HTMLResponse)
+async def tools_page():
+    return _page("tools")
+
+
+@app.get("/knowledge", response_class=HTMLResponse)
+async def knowledge_page():
+    return _page("knowledge")
+
+
+@app.get("/settings", response_class=HTMLResponse)
+async def settings_page():
+    return _page("settings")
 
 
 # ── AUTH ──────────────────────────────────────────────
