@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CIPHER AI · Knowledge</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'os-dark-bg': '#000000',
+            'os-dark-surface': '#1C1C1E',
+            'os-dark-surface-2': '#2C2C2E',
+            'os-dark-text': '#F5F5F7',
+            'os-dark-secondary': '#A1A1A6',
+            'os-dark-accent': '#0A84FF',
+            'os-light-bg': '#FAF8F6',
+            'os-light-surface': '#FFFFFF',
+            'os-light-surface-2': '#F3EFEA',
+            'os-light-text': '#1C1917',
+            'os-light-secondary': '#57534E',
+            'os-light-accent': '#6D28D9',
+            'risk-high': '#FF453A',
+            'risk-medium': '#FF9F0A',
+            'risk-safe': '#30D158',
+          },
+          borderRadius: { 'window': '24px', 'panel': '18px', 'full': '9999px' },
+          spacing: { 'xs': '4px', 'sm': '8px', 'md': '12px', 'lg': '16px', 'xl': '20px', '2xl': '24px', '3xl': '32px' },
+          fontFamily: {
+            'sans': ['-apple-system', 'BlinkMacSystemFont', '"Inter"', 'sans-serif'],
+            'mono': ['ui-monospace', 'SFMono-Regular', '"JetBrains Mono"', 'monospace'],
+          },
+          fontSize: {
+            'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'body-md': ['15px', { lineHeight: '1.55', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+            'label-sm': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+            'mono-md': ['13px', { lineHeight: '1.6', fontWeight: '400' }],
+          },
+          transitionTimingFunction: { 'spring': 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          transitionDuration: { 'spring-fast': '250ms' },
+        },
+      },
+    };
+  </script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet"/>
+<style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(28, 25, 23, 0.10);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 12px 32px rgba(28, 25, 23, 0.08);
+    }
+    html.dark .glass-panel {
+      background: rgba(28, 28, 30, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .glass-panel { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: #FFFFFF !important; }
+      html.dark .glass-panel { background: #1C1C1E !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+    .bg-pattern {
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(109, 40, 217, 0.07), transparent 42%),
+        radial-gradient(circle at 84% 82%, rgba(109, 40, 217, 0.05), transparent 40%),
+        radial-gradient(rgba(28, 25, 23, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+    }
+    html.dark .bg-pattern {
+      background-image:
+        linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)),
+        url('https://lh3.googleusercontent.com/aida/ALJJyrAgiCBqyozZc5AzgzTSQVhI7XL2fC8AV72sI1pkQjA-ggx6SxU5o3YOl26X57bEYfzFvM6jzz_xZaHWyBN2HpyVdi5Ywrh6XsUG22LcDBSgADQSOwv-DD61Jb-rBNzda7y29g8x9JlNy0EvqJ_hlreH-D20DVq9-sRhCi3xnxZiXRKTyxOpjedHvUS2F3FC5_OiW5FDH5yx9jkePcN2dyosL48U0D4qkpH0EB98WJ5fCFWc4On5Zsv6BICQ');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+  </style>
+<script>try{if(localStorage.cipher_theme==='light')document.documentElement.classList.remove('dark');else if(localStorage.cipher_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script><style>.chat-actions{opacity:0;transition:opacity .2s}.chat-item:hover .chat-actions,.chat-item:focus-within .chat-actions{opacity:.8}#cz-toast{box-shadow:0 8px 24px rgba(0,0,0,.35)}</style></head>
+<body class="bg-os-light-bg dark:bg-os-dark-bg text-os-light-text dark:text-os-dark-text font-sans antialiased">
+<div class="min-h-[1024px] p-lg bg-os-light-bg dark:bg-os-dark-bg bg-pattern flex gap-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+<!-- Floating Frosted-Glass Sidebar -->
+<aside aria-label="Workspace navigation" class="w-[272px] shrink-0 rounded-panel glass-panel p-lg flex flex-col justify-between gap-lg">
+<div class="flex flex-col gap-lg">
+<a class="flex items-center gap-sm" href="/">
+<span class="w-8 h-8 rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg flex items-center justify-center">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">shield_lock</span>
+</span>
+<span class="text-title-md" data-design-text-token="title-md">CIPHER AI</span>
+</a>
+<nav aria-label="Primary sections" class="flex flex-col gap-xs">
+<a class="flex items-center gap-sm px-md py-sm rounded-full text-os-light-secondary dark:text-os-dark-secondary hover:text-os-light-text dark:hover:text-os-dark-text hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2/60 transition-colors" href="/">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">chat</span>
+<span class="text-label-lg" data-design-text-token="label-lg">Chat workspace</span>
+</a>
+<a class="flex items-center gap-sm px-md py-sm rounded-full text-os-light-secondary dark:text-os-dark-secondary hover:text-os-light-text dark:hover:text-os-dark-text hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2/60 transition-colors" href="/tools">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">handyman</span>
+<span class="text-label-lg" data-design-text-token="label-lg">Tools &amp; Threat Intel</span>
+</a>
+<a aria-current="page" class="flex items-center gap-sm px-md py-sm rounded-full bg-os-light-accent/15 dark:bg-os-dark-accent/25 border border-os-light-accent/30 dark:border-os-dark-accent/40" href="#">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] text-os-light-accent dark:text-os-dark-accent">folder_managed</span>
+<span class="text-label-lg" data-design-text-token="label-lg">Knowledge &amp; Images</span>
+</a>
+<a class="flex items-center gap-sm px-md py-sm rounded-full text-os-light-secondary dark:text-os-dark-secondary hover:text-os-light-text dark:hover:text-os-dark-text hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2/60 transition-colors" href="/settings">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">settings</span>
+<span class="text-label-lg" data-design-text-token="label-lg">Settings</span>
+</a>
+</nav>
+</div>
+<div class="pt-md border-t border-black/10 dark:border-white/10 flex items-center justify-between gap-sm" id="me-row" style="cursor:pointer" title="Account">
+<div class="flex items-center gap-sm">
+<div class="w-8 h-8 rounded-full bg-os-light-surface-2 dark:bg-os-dark-surface-2 flex items-center justify-center text-label-sm" id="me-avatar">G</div>
+<span class="text-label-lg" data-design-text-token="label-lg" id="me-name">Guest</span>
+</div>
+<button aria-label="Toggle light or dark appearance" class="w-8 h-8 rounded-full bg-os-light-surface-2 dark:bg-os-dark-surface-2 flex items-center justify-center" id="theme-toggle-btn" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">contrast</span>
+</button>
+</div>
+</aside>
+<!-- Main Knowledge & Image Analysis Workspace -->
+<main class="flex-1 p-lg flex flex-col gap-lg">
+<header class="flex flex-wrap items-center justify-between gap-md">
+<div class="flex flex-col gap-xs">
+<h1 class="text-headline-md" data-design-text-token="headline-md">Knowledge &amp; Image Analysis</h1>
+<p class="text-body-md text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="body-md">Ground answers in local project files and inspect configuration screenshots for exposed secrets.</p>
+</div>
+<span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-os-light-surface dark:bg-os-dark-surface border border-risk-safe/50 text-risk-safe">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">check_circle</span>
+<span class="text-label-sm" data-design-text-token="label-sm" id="kb-pill">Retrieval active · 3 files</span>
+</span>
+</header>
+<div class="flex-1 grid grid-cols-1 xl:grid-cols-2 gap-lg items-stretch">
+<!-- Knowledge Base Section -->
+<section class="p-xl rounded-window bg-os-light-surface dark:bg-os-dark-surface border border-black/10 dark:border-white/10 flex flex-col justify-between gap-lg">
+<div class="flex flex-col gap-lg">
+<div class="flex items-center justify-between">
+<h2 class="text-title-md" data-design-text-token="title-md">Knowledge Base</h2>
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm" id="kb-count">14 chunks indexed</span>
+</div>
+<div class="p-xl rounded-panel border border-dashed border-black/20 dark:border-white/20 bg-os-light-bg dark:bg-os-dark-bg flex flex-col items-center text-center gap-xs" id="drop-zone" style="cursor:pointer">
+<span class="w-10 h-10 rounded-full bg-os-light-surface-2 dark:bg-os-dark-surface-2 text-os-light-accent dark:text-os-dark-accent flex items-center justify-center">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px]">upload_file</span>
+</span>
+<span class="text-label-lg" data-design-text-token="label-lg">Drag and drop PDF, TXT, or DOCX</span>
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Files are stored on the server and clear when it restarts.</span>
+</div>
+<div class="flex flex-col gap-sm" id="file-list">
+
+
+
+</div><label class="flex flex-col gap-2 text-label-sm opacity-90">Results per question: <b id="topk-val">4</b><input id="topk" max="10" min="1" type="range" value="4"/></label>
+</div>
+<!-- Matched Chunk Preview -->
+
+</section>
+<!-- Image Analysis Section -->
+<section class="p-xl rounded-window bg-os-light-surface dark:bg-os-dark-surface border border-black/10 dark:border-white/10 flex flex-col justify-between gap-lg">
+<div class="flex flex-col gap-lg">
+<div class="flex items-center justify-between">
+<h2 class="text-title-md" data-design-text-token="title-md">Image Analysis</h2>
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Screenshot review</span>
+</div>
+<div class="p-md rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-risk-medium/50 flex items-center gap-sm text-risk-medium">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">visibility_off</span>
+<span class="text-label-sm" data-design-text-token="label-sm">Hide passwords and API keys before uploading a screenshot.</span>
+</div>
+<label class="flex items-center gap-2 p-3 rounded-panel border border-dashed border-black/20 dark:border-white/20 cursor-pointer text-label-lg"><span class="material-symbols-outlined">image</span><input accept="image/*" class="hidden" id="shot" type="file"/><span id="shot-name">Choose a screenshot</span></label><label class="flex flex-col gap-xs">
+<span class="text-label-lg" data-design-text-token="label-lg">Optional instructions</span>
+<input class="w-full px-lg py-sm rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/15 dark:border-white/15 text-body-md focus:border-os-light-accent dark:focus:border-os-dark-accent" id="shot-prompt" placeholder="Optional: what should I look for?" type="text"/>
+</label>
+<button class="w-full py-md rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg transition-transform duration-spring-fast ease-spring active:scale-95 hover:opacity-90" id="analyze-btn" type="button">
+<span class="text-label-lg" data-design-text-token="label-lg" id="analyze-label">Analyze screenshot</span>
+</button>
+</div>
+<!-- Sample Screenshot Findings -->
+<div class="p-lg rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/10 dark:border-white/10 flex flex-col gap-md hidden" id="shot-result">
+<div class="flex items-center justify-between">
+<span class="text-label-sm text-os-light-accent dark:text-os-dark-accent" data-design-text-token="label-sm">Last screenshot findings</span>
+<span class="font-mono text-mono-md text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="mono-md" id="shot-file">nginx-headers.png</span>
+</div>
+<div class="flex flex-col gap-sm" id="shot-body"></div>
+</div>
+</section>
+</div>
+<!-- Bottom Session Indexing & Privacy Strip -->
+<section class="p-lg rounded-panel bg-os-light-surface dark:bg-os-dark-surface border border-black/10 dark:border-white/10 grid grid-cols-1 md:grid-cols-3 gap-md">
+<div class="flex items-center gap-sm">
+<span class="w-9 h-9 rounded-full bg-os-light-surface-2 dark:bg-os-dark-surface-2 text-os-light-accent dark:text-os-dark-accent flex items-center justify-center">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">memory</span>
+</span>
+<div class="flex flex-col">
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Vector Index</span>
+<span class="text-label-lg" data-design-text-token="label-lg">In-memory · resets on restart</span>
+</div>
+</div>
+
+<div class="flex items-center justify-between gap-sm">
+<div class="flex flex-col">
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Session Workspace</span>
+<span class="text-label-lg" data-design-text-token="label-lg">Continue in chat</span>
+</div>
+<a class="px-md py-xs rounded-full bg-os-light-bg dark:bg-os-dark-bg border border-black/15 dark:border-white/15 text-os-light-accent dark:text-os-dark-accent" href="/">
+<span class="text-label-sm" data-design-text-token="label-sm">Open chat</span>
+</a>
+</div>
+</section>
+</main>
+</div>
+
+<input accept=".pdf,.txt,.docx" hidden="" id="f-docs" multiple="" type="file"/><template id="tpl-file"><div class="p-md rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/10 dark:border-white/10 flex items-center justify-between">
+<span class="font-mono text-mono-md" data-design-text-token="mono-md" data-name="">auth-middleware.ts</span>
+<span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-os-light-surface dark:bg-os-dark-surface border border-risk-safe/50 text-risk-safe">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">verified</span>
+<span class="text-label-sm" data-design-text-token="label-sm">Ready</span>
+</span>
+<button aria-label="Delete file" class="ml-2 opacity-70 hover:opacity-100" data-del="" type="button"><span class="material-symbols-outlined text-[16px]">delete</span></button></div></template><script>
+(function(){
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const J=(u,b,m)=>fetch(u,{method:m||"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let ME=null;
+function toast(t){let e=$("#cz-toast");if(!e){e=document.createElement("div");e.id="cz-toast";e.setAttribute("role","status");e.className="fixed left-1/2 bottom-6 z-[100] px-5 py-2 rounded-full glass-panel text-label-lg pointer-events-none transition-all duration-300";e.style.cssText="transform:translate(-50%,30px);opacity:0";document.body.append(e)}
+ e.textContent=t;e.style.transform="translate(-50%,0)";e.style.opacity=1;clearTimeout(e.t);e.t=setTimeout(()=>{e.style.transform="translate(-50%,30px)";e.style.opacity=0},2600)}
+const MDC={p:"text-body-md",h:"text-title-md mt-2",code:"font-mono text-mono-md px-1.5 rounded bg-black/10 dark:bg-white/10",box:"rounded-panel overflow-hidden bg-black/5 dark:bg-white/5",head:"flex justify-between items-center px-3 py-1.5 text-label-sm opacity-70",pre:"p-3 overflow-auto font-mono text-mono-md"};
+function md(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>{bl.push(`<div class="${MDC.box}"><div class="${MDC.head}"><span>${l||"code"}</span><button type="button" data-copy>Copy</button></div><pre class="${MDC.pre}"><code>${c.replace(/\n$/,"")}</code></pre></div>`);return `\u0000${bl.length-1}\u0000`});
+ t=t.replace(/`([^`\n]+)`/g,`<code class="${MDC.code}">$1</code>`).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6} (.+)$/gm,`<h3 class="${MDC.h}">$1</h3>`);
+ t=t.replace(/(^|\n)((?:[-*] .+(?:\n|$))+)/g,(_,a,l)=>a+`<ul class="list-disc pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^[-*] /,"")+"</li>").join("")+"</ul>");
+ t=t.replace(/(^|\n)((?:\d+\. .+(?:\n|$))+)/g,(_,a,l)=>a+`<ol class="list-decimal pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^\d+\. /,"")+"</li>").join("")+"</ol>");
+ t=t.split(/\n{2,}/).map(p=>/^\s*(<(ul|ol|h3)|\u0000)/.test(p)?p:`<p class="${MDC.p}">`+p.replace(/\n/g,"<br>")+"</p>").join("");
+ return t.replace(/\u0000(\d+)\u0000/g,(_,i)=>bl[i])}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b){navigator.clipboard.writeText(b.closest("div[class]").parentElement.querySelector("pre").innerText);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1400)}});
+function setUserUI(){const n=ME?(ME.name||ME.email):"Guest";const a=$("#me-avatar"),m=$("#me-name");if(a)a.textContent=n.slice(0,2).toUpperCase();if(m)m.textContent=ME?n:"Guest · Log in"}
+(function chrome(){const root=document.documentElement;$("#theme-toggle-btn")?.addEventListener("click",()=>{root.classList.toggle("dark");try{localStorage.cipher_theme=root.classList.contains("dark")?"dark":"light"}catch{}});
+ $("#me-row")?.addEventListener("click",async()=>{if(!ME){location.href="/login";return}await fetch("/logout",{method:"POST"});ME=null;setUserUI();toast("Logged out")});
+ fetch("/me").then(r=>r.json()).then(d=>{if(d.ok){ME=d.user;setUserUI();window.onMe&&window.onMe()}else setUserUI()}).catch(setUserUI)})();
+
+const CLS={};
+if(CLS.mdc)Object.assign(MDC,CLS.mdc);
+const dz=$("#drop-zone"),fi=$("#f-docs"),list=$("#file-list");
+async function load(){try{const d=await(await fetch("/books")).json(),b=d.books||[];$("#kb-count").textContent=b.length+" file"+(b.length===1?"":"s");$("#kb-pill").textContent=b.length?`Retrieval available · ${b.length} file${b.length>1?"s":""}`:"No files indexed";
+ list.innerHTML=b.map(f=>{const r=$("#tpl-file").content.firstElementChild.cloneNode(true);r.querySelector("[data-name]").textContent=f;r.querySelector("[data-del]").dataset.del=f;return r.outerHTML}).join("")||`<p class="${CLS.sub}">No files yet.</p>`}catch{}}
+async function up(files){let ok=0;for(const f of files){dz.style.opacity=.6;const fd=new FormData();fd.append("file",f);try{const d=await(await fetch("/upload",{method:"POST",body:fd})).json();d.ok?ok++:toast(f.name+": "+(d.message||"failed"))}catch{toast("Upload failed")}}dz.style.opacity=1;if(ok)toast(ok+" file(s) indexed");load()}
+dz.onclick=()=>fi.click();fi.onchange=()=>{up([...fi.files]);fi.value=""};
+["dragenter","dragover"].forEach(e=>dz.addEventListener(e,x=>{x.preventDefault();dz.classList.add("scale-[1.01]","border-os-dark-accent")}));["dragleave","drop"].forEach(e=>dz.addEventListener(e,x=>{x.preventDefault();dz.classList.remove("scale-[1.01]","border-os-dark-accent")}));dz.addEventListener("drop",x=>{const f=[...x.dataTransfer.files];if(f.length)up(f)});
+list.onclick=async e=>{const b=e.target.closest("[data-del]");if(!b)return;await fetch("/delete-book/"+encodeURIComponent(b.dataset.del),{method:"DELETE"});load();toast("File removed. Text already indexed may still be used until the server restarts.")};
+const S=ld("cipher_settings_v3",{topK:"4"});$("#topk").value=S.topK||4;$("#topk-val").textContent=$("#topk").value;$("#topk").oninput=e=>{$("#topk-val").textContent=e.target.value;S.topK=e.target.value;sv("cipher_settings_v3",S)};
+$("#shot").onchange=e=>{const f=e.target.files[0];$("#shot-name").textContent=f?f.name:"Choose a screenshot"};
+$("#analyze-btn").onclick=async()=>{const f=$("#shot").files[0];if(!f){toast("Choose a screenshot first");return}const b=$("#analyze-btn");b.disabled=true;$("#analyze-label").textContent="Analyzing…";
+ try{const fd=new FormData();fd.append("file",f);const p=$("#shot-prompt").value.trim();if(p)fd.append("prompt",p);const d=await(await fetch("/analyze-image",{method:"POST",body:fd})).json();
+  $("#shot-result").classList.remove("hidden");$("#shot-file").textContent=f.name;$("#shot-body").innerHTML=d.ok?md(d.analysis):`<p class="text-risk-high">${esc(d.error||"Analysis failed")}</p>`}catch(e){$("#shot-result").classList.remove("hidden");$("#shot-body").innerHTML=`<p class="text-risk-high">${esc(e.message)}</p>`}
+ b.disabled=false;$("#analyze-label").textContent="Analyze screenshot"};
+load();
+
+})();
+</script></body></html>
