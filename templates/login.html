@@ -119,7 +119,9 @@
       background-repeat: no-repeat;
     }
   </style>
-<script>try{if(localStorage.cipher_theme==='light')document.documentElement.classList.remove('dark');else if(localStorage.cipher_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script><style>.chat-actions{opacity:0;transition:opacity .2s}.chat-item:hover .chat-actions,.chat-item:focus-within .chat-actions{opacity:.8}#cz-toast{box-shadow:0 8px 24px rgba(0,0,0,.35)}</style></head>
+<script>try{if(localStorage.cipher_theme==='light')document.documentElement.classList.remove('dark');else if(localStorage.cipher_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script><style>.chat-actions{opacity:0;transition:opacity .2s}.chat-item:hover .chat-actions,.chat-item:focus-within .chat-actions{opacity:.8}#cz-toast{box-shadow:0 8px 24px rgba(0,0,0,.35)}</style><script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+</head>
 <body class="bg-os-light-bg dark:bg-os-dark-bg bg-pattern text-os-light-text dark:text-os-dark-text font-sans antialiased selection:bg-os-light-accent/20 dark:selection:bg-os-dark-accent/30">
 <div class="min-h-[1024px] flex flex-col justify-between p-2xl gap-2xl max-w-6xl mx-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
 <!-- Top Bar -->
@@ -261,7 +263,8 @@ let ME=null;
 function toast(t){let e=$("#cz-toast");if(!e){e=document.createElement("div");e.id="cz-toast";e.setAttribute("role","status");e.className="fixed left-1/2 bottom-6 z-[100] px-5 py-2 rounded-full glass-panel text-label-lg pointer-events-none transition-all duration-300";e.style.cssText="transform:translate(-50%,30px);opacity:0";document.body.append(e)}
  e.textContent=t;e.style.transform="translate(-50%,0)";e.style.opacity=1;clearTimeout(e.t);e.t=setTimeout(()=>{e.style.transform="translate(-50%,30px)";e.style.opacity=0},2600)}
 const MDC={p:"text-body-md",h:"text-title-md mt-2",code:"font-mono text-mono-md px-1.5 rounded bg-black/10 dark:bg-white/10",box:"rounded-panel overflow-hidden bg-black/5 dark:bg-white/5",head:"flex justify-between items-center px-3 py-1.5 text-label-sm opacity-70",pre:"p-3 overflow-auto font-mono text-mono-md"};
-function md(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>{bl.push(`<div class="${MDC.box}"><div class="${MDC.head}"><span>${l||"code"}</span><button type="button" data-copy>Copy</button></div><pre class="${MDC.pre}"><code>${c.replace(/\n$/,"")}</code></pre></div>`);return `\u0000${bl.length-1}\u0000`});
+function md(t){if(window.marked&&window.DOMPurify)return `<div class="md">${DOMPurify.sanitize(marked.parse(String(t),{breaks:true}),{FORBID_TAGS:["img","style","form","input","button"]}).replace(/<pre>/g,'<button type="button" class="cp">Copy</button><pre>')}</div>`;return md0(t)}
+function md0(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>{bl.push(`<div class="${MDC.box}"><div class="${MDC.head}"><span>${l||"code"}</span><button type="button" data-copy>Copy</button></div><pre class="${MDC.pre}"><code>${c.replace(/\n$/,"")}</code></pre></div>`);return `\u0000${bl.length-1}\u0000`});
  t=t.replace(/`([^`\n]+)`/g,`<code class="${MDC.code}">$1</code>`).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6} (.+)$/gm,`<h3 class="${MDC.h}">$1</h3>`);
  t=t.replace(/(^|\n)((?:[-*] .+(?:\n|$))+)/g,(_,a,l)=>a+`<ul class="list-disc pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^[-*] /,"")+"</li>").join("")+"</ul>");
  t=t.replace(/(^|\n)((?:\d+\. .+(?:\n|$))+)/g,(_,a,l)=>a+`<ol class="list-decimal pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^\d+\. /,"")+"</li>").join("")+"</ol>");
@@ -270,7 +273,7 @@ function md(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=
 document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b){navigator.clipboard.writeText(b.closest("div[class]").parentElement.querySelector("pre").innerText);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1400)}});
 function setUserUI(){const n=ME?(ME.name||ME.email):"Guest";const a=$("#me-avatar"),m=$("#me-name");if(a)a.textContent=n.slice(0,2).toUpperCase();if(m)m.textContent=ME?n:"Guest · Log in"}
 (function chrome(){const root=document.documentElement;$("#theme-toggle-btn")?.addEventListener("click",()=>{root.classList.toggle("dark");try{localStorage.cipher_theme=root.classList.contains("dark")?"dark":"light"}catch{}});
- $("#me-row")?.addEventListener("click",async()=>{if(!ME){location.href="/login";return}await fetch("/logout",{method:"POST"});ME=null;setUserUI();toast("Logged out")});
+ $("#me-row")?.addEventListener("click",async()=>{if(!ME){location.href="/login";return}await fetch("/logout",{method:"POST"});["cipher_chats_v3","cipher_persona_v3"].forEach(k=>localStorage.removeItem(k));location.reload();ME=null;setUserUI();toast("Logged out")});
  fetch("/me").then(r=>r.json()).then(d=>{if(d.ok){ME=d.user;setUserUI();window.onMe&&window.onMe()}else setUserUI()}).catch(setUserUI)})();
 
 const CLS={};
@@ -289,4 +292,29 @@ pS.onsubmit=e=>{e.preventDefault();const n=$("#su-name").value.trim(),m=$("#su-e
 pL.onsubmit=e=>{e.preventDefault();const m=$("#li-email").value.trim(),pw=$("#li-pass").value;if(!m||!pw)return err(pL,"Please fill in all fields.");go(pL,"/login",{email:m,password:pw},pL.querySelector("button[type=submit]"))};
 
 })();
-</script></body></html>
+</script><style>
+.md>*+*{margin-top:.6em}.md h1,.md h2,.md h3{font-weight:600}.md ul{list-style:disc;padding-left:1.4em}.md ol{list-style:decimal;padding-left:1.4em}
+.md table{display:block;overflow-x:auto;border-collapse:collapse}.md th,.md td{border:1px solid #8886;padding:4px 10px}
+.md pre{overflow-x:auto;padding:12px;border-radius:12px;background:#8882}.md code{font-family:monospace}.cp{font-size:12px;opacity:.7;display:block;margin-left:auto}
+#nav-btn{display:none}
+body>div:has(>aside){height:100vh;height:100dvh;min-height:0!important}
+body>div:has(>aside)>main{min-height:0;overflow:auto}
+#workspace-root>main>div{min-height:0}
+@media(max-width:767px){
+#nav-btn{display:block;position:fixed;z-index:70;top:10px;left:10px;width:40px;height:40px;border-radius:20px;background:#0A84FF;color:#fff;font-size:20px}
+body>div:has(>aside){padding:8px!important;padding-top:58px!important}
+body>div>aside{position:fixed;z-index:60;top:58px;bottom:8px;left:8px;overflow:auto;transform:translateX(-120%);transition:transform .25s;background:#1c1c1e}
+html:not(.dark) body>div>aside{background:#fff}
+body.nav-open>div>aside{transform:none}
+body>div:has(>aside)>main{flex-direction:column;padding:0!important}
+body>div>main>*{flex-shrink:0;max-width:100%}
+#workspace-root>main>div{flex-shrink:1;padding:4px!important}
+#workspace-root header{flex-wrap:wrap;border-radius:18px;padding:8px!important;gap:6px}
+#scan-pill-btn{display:none}
+body>div>header,body>div>header nav{flex-wrap:wrap;border-radius:18px;gap:8px}
+#tool-sheet{width:100%!important}
+}
+</style>
+<script>(function(){var s=document.querySelector("body>div>aside");if(!s)return;var b=document.createElement("button");b.id="nav-btn";b.textContent="☰";b.setAttribute("aria-label","Menu");document.body.appendChild(b);b.onclick=function(){document.body.classList.toggle("nav-open")};document.querySelector("body>div>main").addEventListener("click",function(){document.body.classList.remove("nav-open")})})();
+document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<768&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>
+</body></html>

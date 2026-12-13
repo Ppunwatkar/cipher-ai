@@ -148,7 +148,9 @@
       background-repeat: no-repeat;
     }
   </style>
-<script>try{if(localStorage.cipher_theme==='light')document.documentElement.classList.remove('dark');else if(localStorage.cipher_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script><style>.chat-actions{opacity:0;transition:opacity .2s}.chat-item:hover .chat-actions,.chat-item:focus-within .chat-actions{opacity:.8}#cz-toast{box-shadow:0 8px 24px rgba(0,0,0,.35)}</style></head>
+<script>try{if(localStorage.cipher_theme==='light')document.documentElement.classList.remove('dark');else if(localStorage.cipher_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script><style>.chat-actions{opacity:0;transition:opacity .2s}.chat-item:hover .chat-actions,.chat-item:focus-within .chat-actions{opacity:.8}#cz-toast{box-shadow:0 8px 24px rgba(0,0,0,.35)}</style><script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+</head>
 <body class="bg-os-light-bg dark:bg-os-dark-bg text-os-light-text dark:text-os-dark-text font-sans antialiased selection:bg-os-dark-accent/30">
 <!-- Outer Desktop Window Frame (24px concentric radius) -->
 <div class="min-h-[1024px] p-lg bg-os-light-bg dark:bg-os-dark-bg bg-pattern flex gap-lg transition-transform duration-spring ease-spring origin-center" data-stitch-vh="min-h-[1024px]===min-h-screen" id="workspace-root">
@@ -353,7 +355,8 @@ let ME=null;
 function toast(t){let e=$("#cz-toast");if(!e){e=document.createElement("div");e.id="cz-toast";e.setAttribute("role","status");e.className="fixed left-1/2 bottom-6 z-[100] px-5 py-2 rounded-full glass-panel text-label-lg pointer-events-none transition-all duration-300";e.style.cssText="transform:translate(-50%,30px);opacity:0";document.body.append(e)}
  e.textContent=t;e.style.transform="translate(-50%,0)";e.style.opacity=1;clearTimeout(e.t);e.t=setTimeout(()=>{e.style.transform="translate(-50%,30px)";e.style.opacity=0},2600)}
 const MDC={p:"text-body-md",h:"text-title-md mt-2",code:"font-mono text-mono-md px-1.5 rounded bg-black/10 dark:bg-white/10",box:"rounded-panel overflow-hidden bg-black/5 dark:bg-white/5",head:"flex justify-between items-center px-3 py-1.5 text-label-sm opacity-70",pre:"p-3 overflow-auto font-mono text-mono-md"};
-function md(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>{bl.push(`<div class="${MDC.box}"><div class="${MDC.head}"><span>${l||"code"}</span><button type="button" data-copy>Copy</button></div><pre class="${MDC.pre}"><code>${c.replace(/\n$/,"")}</code></pre></div>`);return `\u0000${bl.length-1}\u0000`});
+function md(t){if(window.marked&&window.DOMPurify)return `<div class="md">${DOMPurify.sanitize(marked.parse(String(t),{breaks:true}),{FORBID_TAGS:["img","style","form","input","button"]}).replace(/<pre>/g,'<button type="button" class="cp">Copy</button><pre>')}</div>`;return md0(t)}
+function md0(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>{bl.push(`<div class="${MDC.box}"><div class="${MDC.head}"><span>${l||"code"}</span><button type="button" data-copy>Copy</button></div><pre class="${MDC.pre}"><code>${c.replace(/\n$/,"")}</code></pre></div>`);return `\u0000${bl.length-1}\u0000`});
  t=t.replace(/`([^`\n]+)`/g,`<code class="${MDC.code}">$1</code>`).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6} (.+)$/gm,`<h3 class="${MDC.h}">$1</h3>`);
  t=t.replace(/(^|\n)((?:[-*] .+(?:\n|$))+)/g,(_,a,l)=>a+`<ul class="list-disc pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^[-*] /,"")+"</li>").join("")+"</ul>");
  t=t.replace(/(^|\n)((?:\d+\. .+(?:\n|$))+)/g,(_,a,l)=>a+`<ol class="list-decimal pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^\d+\. /,"")+"</li>").join("")+"</ol>");
@@ -362,10 +365,10 @@ function md(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=
 document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b){navigator.clipboard.writeText(b.closest("div[class]").parentElement.querySelector("pre").innerText);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1400)}});
 function setUserUI(){const n=ME?(ME.name||ME.email):"Guest";const a=$("#me-avatar"),m=$("#me-name");if(a)a.textContent=n.slice(0,2).toUpperCase();if(m)m.textContent=ME?n:"Guest · Log in"}
 (function chrome(){const root=document.documentElement;$("#theme-toggle-btn")?.addEventListener("click",()=>{root.classList.toggle("dark");try{localStorage.cipher_theme=root.classList.contains("dark")?"dark":"light"}catch{}});
- $("#me-row")?.addEventListener("click",async()=>{if(!ME){location.href="/login";return}await fetch("/logout",{method:"POST"});ME=null;setUserUI();toast("Logged out")});
+ $("#me-row")?.addEventListener("click",async()=>{if(!ME){location.href="/login";return}await fetch("/logout",{method:"POST"});["cipher_chats_v3","cipher_persona_v3"].forEach(k=>localStorage.removeItem(k));location.reload();ME=null;setUserUI();toast("Logged out")});
  fetch("/me").then(r=>r.json()).then(d=>{if(d.ok){ME=d.user;setUserUI();window.onMe&&window.onMe()}else setUserUI()}).catch(setUserUI)})();
 
-const CLS={"cell": "p-md rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/10 dark:border-white/10 flex flex-col gap-xs", "cl": "text-label-sm text-os-light-secondary dark:text-os-dark-secondary", "cv": "text-label-lg text-risk-high", "mdc": {"p": "text-body-md text-os-light-text dark:text-os-dark-text", "h": "text-headline-md text-os-light-text dark:text-os-dark-text", "code": "font-mono text-mono-md px-xs py-0.5 rounded bg-os-light-surface-2 dark:bg-os-dark-surface-2", "box": "rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/10 dark:border-white/10 overflow-hidden", "head": "px-lg py-sm border-b border-black/10 dark:border-white/10 flex items-center justify-between", "pre": "p-lg overflow-x-auto font-mono text-mono-md text-os-light-text dark:text-os-dark-text"}, "label": "text-label-sm text-os-light-secondary dark:text-os-dark-secondary px-sm", "active": "flex items-center w-full text-left px-md py-sm rounded-full bg-os-light-accent/15 dark:bg-os-dark-accent/25 border border-os-light-accent/30 dark:border-os-dark-accent/40 text-os-light-text dark:text-os-dark-text font-medium text-label-lg truncate transition-transform duration-spring-fast ease-spring active:scale-95", "idle": "flex items-center w-full text-left px-md py-sm rounded-full text-os-light-text dark:text-os-dark-text hover:bg-os-light-surface-2/60 dark:hover:bg-os-dark-surface-2/60 text-label-lg truncate transition-colors", "spot": "w-full text-left px-md py-sm rounded-panel hover:bg-os-light-surface-2/60 dark:hover:bg-os-dark-surface-2/60 text-body-md"};
+const CLS={"cell": "p-md rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/10 dark:border-white/10 flex flex-col gap-xs", "cl": "text-label-sm text-os-light-secondary dark:text-os-dark-secondary", "cv": "text-label-lg", "mdc": {"p": "text-body-md text-os-light-text dark:text-os-dark-text", "h": "text-headline-md text-os-light-text dark:text-os-dark-text", "code": "font-mono text-mono-md px-xs py-0.5 rounded bg-os-light-surface-2 dark:bg-os-dark-surface-2", "box": "rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/10 dark:border-white/10 overflow-hidden", "head": "px-lg py-sm border-b border-black/10 dark:border-white/10 flex items-center justify-between", "pre": "p-lg overflow-x-auto font-mono text-mono-md text-os-light-text dark:text-os-dark-text"}, "label": "text-label-sm text-os-light-secondary dark:text-os-dark-secondary px-sm", "active": "flex items-center w-full text-left px-md py-sm rounded-full bg-os-light-accent/15 dark:bg-os-dark-accent/25 border border-os-light-accent/30 dark:border-os-dark-accent/40 text-os-light-text dark:text-os-dark-text font-medium text-label-lg truncate transition-transform duration-spring-fast ease-spring active:scale-95", "idle": "flex items-center w-full text-left px-md py-sm rounded-full text-os-light-text dark:text-os-dark-text hover:bg-os-light-surface-2/60 dark:hover:bg-os-dark-surface-2/60 text-label-lg truncate transition-colors", "spot": "w-full text-left px-md py-sm rounded-panel hover:bg-os-light-surface-2/60 dark:hover:bg-os-dark-surface-2/60 text-body-md"};
 if(CLS.mdc)Object.assign(MDC,CLS.mdc);
 const root=document.documentElement,TPL=id=>$("#"+id).content.firstElementChild.cloneNode(true);
 let chats=ld("cipher_chats_v3",[]),cur=null,mode="agent",busy=false,docs=[],img=null;
@@ -393,6 +396,7 @@ $("#new-chat-btn").onclick=()=>{cur=null;renderList();renderChat();ta.focus()};
 function userEl(t){const e=TPL("tpl-user");e.querySelector("p").textContent=t;return e}
 function botEl(m){const e=TPL("tpl-bot");e.querySelector("[data-mode]").textContent=m.mode||"";e.querySelector("[data-body]").innerHTML=md(m.t);
  const tools=m.tools||[],src=m.src||[];if(tools.length||src.length){const ev=e.querySelector("[data-ev]");ev.classList.remove("hidden");ev.innerHTML=tools.map(t=>`<div class="${CLS.cell}"><span class="${CLS.cl}">Tool run</span><span class="${CLS.cv}">${esc(String(t).replace(/_/g," "))}</span></div>`).join("")+src.map(s=>`<div class="${CLS.cell}" title="${esc(s.snippet||"")}"><span class="${CLS.cl}">Source</span><span class="${CLS.cv}">${esc(s.filename)}</span></div>`).join("")}
+ if(m.out){const x=document.createElement("details");x.innerHTML="<summary>Tool results</summary>";const p=document.createElement("pre");p.style.cssText="white-space:pre-wrap;word-break:break-word";p.textContent=m.out;x.append(p);e.append(x)}
  e.dataset.raw=m.t;return e}
 function renderChat(){const c=cc(),has=c&&c.msgs.length;stream.classList.toggle("hidden",!has);empty.classList.toggle("hidden",!!has);stream.innerHTML="";
  if(has)c.msgs.forEach(m=>stream.append(m.r==="u"?userEl(m.t):botEl(m)));scroller.scrollTop=1e9;
@@ -414,8 +418,8 @@ async function send(){if(busy)return;const text=ta.value.trim();if(!text&&!img&&
  c.msgs.push({r:"u",t:text||"[image]"});const im=img;img=null;ta.value="";grow();renderAtts();renderList();renderChat();
  const wait=TPL("tpl-bot");wait.querySelector("[data-mode]").textContent=mode;wait.querySelector("[data-body]").innerHTML='<div class="flex gap-1 py-2"><i class="w-2 h-2 rounded-full bg-os-dark-secondary animate-pulse"></i><i class="w-2 h-2 rounded-full bg-os-dark-secondary animate-pulse" style="animation-delay:.15s"></i><i class="w-2 h-2 rounded-full bg-os-dark-secondary animate-pulse" style="animation-delay:.3s"></i></div>';stream.append(wait);scroller.scrollTop=1e9;
  $("#scan-pill-label").textContent=mode==="agent"?"Choosing tools…":"Thinking…";
- try{const body={message:text||"Analyze the provided image.",mode:mode==="agent"?"auto":(im?"vision":mode),personality:P.personality||"expert",customPrompt:P.customPrompt||"",topK:parseInt(S.topK||"4"),agentMode:true};if(im){body.image_b64=im.b64;body.image_mime=im.mime}
-  const d=await J("/chat",body);c.msgs.push({r:"b",t:d.response||"No response.",mode:d.mode_used||mode,tools:d.agent_tools||[],src:d.sources||[]});pill(d.agent_tools||[])}
+ try{const body={chatId:c.id,message:text||"Analyze the provided image.",mode:mode==="agent"?"auto":(im?"vision":mode),personality:P.personality||"expert",customPrompt:P.customPrompt||"",topK:parseInt(S.topK||"4"),agentMode:true};if(im){body.image_b64=im.b64;body.image_mime=im.mime}
+  const d=await J("/chat",body);c.msgs.push({r:"b",t:d.response||"No response.",mode:d.mode_used||mode,tools:d.agent_tools||[],out:d.tool_output||"",src:d.sources||[]});pill(d.agent_tools||[])}
  catch(e){c.msgs.push({r:"b",t:"Something went wrong: "+e.message,mode:"error"});pill([])}
  save();renderChat();busy=false;sendB.disabled=false;ta.focus()}
 $$("#empty-chat-view button").forEach(b=>b.onclick=()=>{ta.value=b.dataset.q||b.textContent.trim();send()});
@@ -432,4 +436,29 @@ const pre=sessionStorage.getItem("cipher_prefill");if(pre){sessionStorage.remove
 window.onMe=renderChat;renderList();renderChat();pill([]);
 
 })();
-</script></body></html>
+</script><style>
+.md>*+*{margin-top:.6em}.md h1,.md h2,.md h3{font-weight:600}.md ul{list-style:disc;padding-left:1.4em}.md ol{list-style:decimal;padding-left:1.4em}
+.md table{display:block;overflow-x:auto;border-collapse:collapse}.md th,.md td{border:1px solid #8886;padding:4px 10px}
+.md pre{overflow-x:auto;padding:12px;border-radius:12px;background:#8882}.md code{font-family:monospace}.cp{font-size:12px;opacity:.7;display:block;margin-left:auto}
+#nav-btn{display:none}
+body>div:has(>aside){height:100vh;height:100dvh;min-height:0!important}
+body>div:has(>aside)>main{min-height:0;overflow:auto}
+#workspace-root>main>div{min-height:0}
+@media(max-width:767px){
+#nav-btn{display:block;position:fixed;z-index:70;top:10px;left:10px;width:40px;height:40px;border-radius:20px;background:#0A84FF;color:#fff;font-size:20px}
+body>div:has(>aside){padding:8px!important;padding-top:58px!important}
+body>div>aside{position:fixed;z-index:60;top:58px;bottom:8px;left:8px;overflow:auto;transform:translateX(-120%);transition:transform .25s;background:#1c1c1e}
+html:not(.dark) body>div>aside{background:#fff}
+body.nav-open>div>aside{transform:none}
+body>div:has(>aside)>main{flex-direction:column;padding:0!important}
+body>div>main>*{flex-shrink:0;max-width:100%}
+#workspace-root>main>div{flex-shrink:1;padding:4px!important}
+#workspace-root header{flex-wrap:wrap;border-radius:18px;padding:8px!important;gap:6px}
+#scan-pill-btn{display:none}
+body>div>header,body>div>header nav{flex-wrap:wrap;border-radius:18px;gap:8px}
+#tool-sheet{width:100%!important}
+}
+</style>
+<script>(function(){var s=document.querySelector("body>div>aside");if(!s)return;var b=document.createElement("button");b.id="nav-btn";b.textContent="☰";b.setAttribute("aria-label","Menu");document.body.appendChild(b);b.onclick=function(){document.body.classList.toggle("nav-open")};document.querySelector("body>div>main").addEventListener("click",function(){document.body.classList.remove("nav-open")})})();
+document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<768&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>
+</body></html>
