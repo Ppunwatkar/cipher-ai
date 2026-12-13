@@ -1,3 +1,6 @@
+import ipaddress, socket
+from urllib.parse import urlparse, urljoin
+from sqlalchemy import inspect, text as sql
 """
 CIPHER AI v3.3 — 100% Free, All-Groq Backend
 ==============================================
@@ -47,6 +50,9 @@ from collections import defaultdict
 app = FastAPI(title="CIPHER AI v3.3")
 app.add_middleware(SessionMiddleware, secret_key=os.environ["SESSION_SECRET"])
 Base.metadata.create_all(bind=engine)
+if "name" not in [c["name"] for c in inspect(engine).get_columns("users")]:
+    with engine.begin() as conn:
+        conn.execute(sql("ALTER TABLE users ADD COLUMN name VARCHAR"))
 
 # ═══════════════════════════════════════════════════════
 # CONFIGURATION — API KEYS
@@ -153,8 +159,7 @@ def clean_response(text: str) -> str:
     cleaned = re.sub(r"<reasoning>[\s\S]*?</reasoning>", "", cleaned, flags=re.IGNORECASE)
 
     # Strip leading/trailing blank lines
-    lines = [line for line in cleaned.split("\n") if line.strip()]
-    return "\n".join(lines).strip()
+    return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
 
 
 # ═══════════════════════════════════════════════════════
@@ -206,35 +211,33 @@ def chunk_text(text: str, size: int = 450, overlap: int = 50) -> list:
     return chunks
 
 
-def add_to_rag(text: str, filename: str) -> int:
-    global rag_chunks, faiss_index
+def owner_of(request: Request):
+    user = request.session.get("user")
+    return hashlib.sha256(user["email"].encode()).hexdigest()[:24] if user else None
+
+
+def add_to_rag(text: str, filename: str, owner: str) -> int:
+    remove_from_rag(owner, filename)
     chunks = chunk_text(text)
     if not chunks:
         return 0
-    embeddings = np.array(embedding_model.encode(chunks), dtype=np.float32)
-    faiss_index.add(embeddings)
-    ts = datetime.datetime.now().isoformat()
-    for idx, chunk in enumerate(chunks):
-        rag_chunks.append({"text": chunk, "filename": filename, "chunk_idx": idx, "upload_time": ts})
+    for idx, (chunk, vec) in enumerate(zip(chunks, embedding_model.encode(chunks))):
+        rag_chunks.append({"text": chunk, "filename": filename, "chunk_idx": idx, "owner": owner, "vec": vec})
     return len(chunks)
 
 
-def retrieve_context(query: str, top_k: int = 5) -> tuple:
-    if not rag_chunks:
+def remove_from_rag(owner: str, filename: str):
+    rag_chunks[:] = [c for c in rag_chunks if not (c["owner"] == owner and c["filename"] == filename)]
+
+
+def retrieve_context(query: str, top_k: int = 5, owner: str = None) -> tuple:
+    mine = [c for c in rag_chunks if owner and c["owner"] == owner]
+    if not mine:
         return "", []
-    k = min(top_k, len(rag_chunks))
-    q_emb = np.array(embedding_model.encode([query]), dtype=np.float32)
-    _, indices = faiss_index.search(q_emb, k)
-    seen, results, sources = set(), [], []
-    for idx in indices[0]:
-        if idx < len(rag_chunks):
-            chunk = rag_chunks[idx]
-            key = (chunk["filename"], chunk["chunk_idx"])
-            if key not in seen:
-                seen.add(key)
-                results.append(chunk["text"])
-                sources.append({"filename": chunk["filename"], "chunk_idx": chunk["chunk_idx"], "snippet": chunk["text"][:80] + "…"})
-    return "\n\n".join(results), sources
+    q = embedding_model.encode([query])[0]
+    best = sorted(mine, key=lambda c: float(np.sum((c["vec"] - q) ** 2)))[:top_k]
+    sources = [{"filename": c["filename"], "chunk_idx": c["chunk_idx"], "snippet": c["text"][:80] + "…"} for c in best]
+    return "\n\n".join(c["text"] for c in best), sources
 
 
 # ═══════════════════════════════════════════════════════
@@ -299,6 +302,9 @@ virustotal_url, virustotal_hash, abuseipdb, shodan, cve_lookup, hibp
 
 def orchestrate(message: str) -> dict:
     """Use Groq Llama 3.3 70B to route — fast, free, reliable."""
+    # Short plain messages need no routing call
+    if len(message) < 160 and not re.search(r"\w\.\w{2,}|@|\b[a-fA-F0-9]{32,}\b|eyJ|\n|```|shodan|code|script|threat|attack", message, re.I):
+        return {"best_mode": "fast", "needs_tools": [], "reasoning": "Quick message"}
     if not groq_client:
         return {"best_mode": "fast", "needs_tools": [], "reasoning": "No Groq client"}
     try:
@@ -306,6 +312,7 @@ def orchestrate(message: str) -> dict:
             model="openai/gpt-oss-120b",
             max_tokens=1000,
             temperature=0,
+            reasoning_effort="low",
             messages=[
                 {"role": "system", "content": ORCHESTRATOR_PROMPT},
                 {"role": "user",   "content": message[:500]},
@@ -358,6 +365,8 @@ def llm_call(mode: str, messages: list, system: str,
 
         # Extra params for Qwen3 reasoning model — disable chain-of-thought output
         extra_kwargs = {}
+        if mode == "fast" and model_id.startswith("openai/gpt-oss"):
+            extra_kwargs["reasoning_effort"] = "low"
         if model_id == "qwen/qwen3-32b":
             extra_kwargs["reasoning_effort"] = "none"
 
@@ -533,7 +542,9 @@ def _jwt_decode(token: str) -> dict:
     try:
         decoded = jwt.decode(token, options={"verify_signature": False},
                              algorithms=["HS256","HS384","HS512","RS256","RS384","RS512","ES256","none"])
-        return {"ok": True, "decoded": decoded}
+        exp = decoded.get("exp")
+        status = "No exp claim" if exp is None else ("EXPIRED" if float(exp) < time.time() else "Not expired")
+        return {"ok": True, "header": jwt.get_unverified_header(token), "payload": decoded, "expiry": status}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
@@ -544,13 +555,28 @@ SECURITY_HEADERS_LIST = [
 ]
 
 
+def _safe_get(url: str):
+    for _ in range(5):
+        p = urlparse(url)
+        if p.scheme not in ("http", "https") or not p.hostname or any(
+                not ipaddress.ip_address(i[4][0].split("%")[0]).is_global
+                for i in socket.getaddrinfo(p.hostname, None)):
+            raise ValueError("That address is not a public website.")
+        r = requests.get(url, timeout=10, allow_redirects=False, stream=True)
+        r.close()
+        if not r.is_redirect:
+            return r
+        url = urljoin(url, r.headers["location"])
+    raise ValueError("Too many redirects.")
+
+
 def _headers_check(url: str) -> dict:
     if not url:
         return {"ok": False, "error": "No URL provided."}
     if not url.startswith("http"):
         url = "https://" + url
     try:
-        r = requests.get(url, timeout=10, allow_redirects=True)
+        r = _safe_get(url)
         headers = dict(r.headers)
         missing = [h for h in SECURITY_HEADERS_LIST if h not in {k.lower() for k in headers}]
         return {"ok": True, "headers": headers, "status": r.status_code, "missing_security_headers": missing}
@@ -728,7 +754,7 @@ def login(data: dict, request: Request):
         row = db.query(User).filter(User.email == email).first()
     if not row or len(password) > 72 or not bcrypt.checkpw(password, row.password.encode()):
         return {"ok": False, "message": "Wrong email or password."}
-    user = {"name": email.split("@")[0].capitalize(), "email": email}
+    user = {"name": row.name or email.split("@")[0].capitalize(), "email": email}
     request.session["user"] = user
     return {"ok": True, "user": user}
 
@@ -745,7 +771,7 @@ def signup(data: dict, request: Request):
     hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
     try:
         with SessionLocal() as db:
-            db.add(User(email=email, password=hashed))
+            db.add(User(email=email, password=hashed, name=name))
             db.commit()
     except IntegrityError:
         return {"ok": False, "message": "That email is already registered."}
@@ -773,7 +799,8 @@ async def me(request: Request):
 @app.get("/memory/context")
 async def get_context(request: Request):
     sid = get_session_id(request)
-    mem = session_memory[sid]
+    mem = dict(session_memory[sid])
+    mem["messages"] = [m for k, v in list(session_memory.items()) if k.startswith(sid) for m in v["messages"]]
     return {"ok": True, "summary": mem["context_summary"],
             "notes": mem["notes"], "message_count": len(mem["messages"])}
 
@@ -790,14 +817,15 @@ async def save_note(data: dict, request: Request):
 @app.delete("/memory/clear")
 async def clear_memory(request: Request):
     sid = get_session_id(request)
-    session_memory[sid] = {"messages": [], "context_summary": "", "notes": [], "last_updated": None}
+    for k in [k for k in list(session_memory) if k.startswith(sid)]:
+        del session_memory[k]
     return {"ok": True}
 
 
 # ── CHAT ─────────────────────────────────────────────
 
 @app.post("/chat")
-async def chat(data: dict, request: Request):
+def chat(data: dict, request: Request):
     try:
         message       = data.get("message","").strip()
         mode          = data.get("mode","auto")
@@ -811,11 +839,14 @@ async def chat(data: dict, request: Request):
         if not message and not image_b64:
             return {"ok": False, "response": "Empty message.", "rag_used": False}
 
-        sid = get_session_id(request)
+        base_sid = get_session_id(request)
+        sid = f"{base_sid}:{str(data.get('chatId', ''))[:40]}"
 
         # 1. Orchestration
         orch, agent_tools = {}, []
-        if mode == "auto":
+        if image_b64:
+            mode = "vision"
+        elif mode == "auto":
             orch        = orchestrate(message)
             mode        = orch.get("best_mode","fast")
             agent_tools = orch.get("needs_tools",[]) if agent_mode else []
@@ -826,13 +857,13 @@ async def chat(data: dict, request: Request):
         agent_results = run_agent_tools(message, agent_tools) if agent_tools else ""
 
         # 3. RAG
-        context, sources = retrieve_context(message, top_k=top_k)
+        context, sources = retrieve_context(message, top_k=top_k, owner=owner_of(request))
         rag_used = bool(context.strip())
 
         # 4. Memory
         history         = get_recent_history(sid, n=6)
         context_summary = session_memory[sid]["context_summary"]
-        notes           = session_memory[sid]["notes"]
+        notes           = session_memory[base_sid]["notes"]
         notes_text      = "\n".join(f"• {n['text']}" for n in notes) if notes else ""
 
         # 5. Build system prompt
@@ -890,7 +921,7 @@ async def chat(data: dict, request: Request):
             "ok": True, "mode_used": mode,
             "model": MODEL_MAP.get(mode, MODEL_MAP["fast"])[1],
             "response": answer, "rag_used": rag_used,
-            "sources": sources, "agent_tools": agent_tools,
+            "sources": sources, "agent_tools": agent_tools, "tool_output": agent_results,
             "orchestrated": bool(orch), "orch_reason": orch.get("reasoning",""),
         }
 
@@ -905,13 +936,13 @@ async def chat(data: dict, request: Request):
 # ── VISION ────────────────────────────────────────────
 
 @app.post("/analyze-image")
-async def analyze_image(
+def analyze_image(
     file:    UploadFile = File(...),
     prompt:  str = Form("Analyze this security-related image thoroughly. Extract all visible text, data, credentials, commands, or configuration. Identify threats, vulnerabilities, attack indicators, and suspicious patterns. Provide a structured security assessment."),
     request: Request = None,
 ):
     try:
-        data = await file.read()
+        data = file.file.read()
         b64  = base64.b64encode(data).decode()
         mime = file.content_type or "image/png"
         answer = llm_call(
@@ -928,62 +959,69 @@ async def analyze_image(
 # ── FILE UPLOAD / RAG ─────────────────────────────────
 
 @app.post("/upload")
-async def upload(file: UploadFile = File(...)):
+def upload(request: Request, file: UploadFile = File(...)):
+    owner = owner_of(request)
+    if not owner:
+        return {"ok": False, "message": "Please log in to upload files."}
     try:
-        filepath = os.path.join(UPLOAD_DIR, os.path.basename(file.filename))
+        name = os.path.basename(file.filename)
+        folder = os.path.join(UPLOAD_DIR, owner)
+        os.makedirs(folder, exist_ok=True)
+        filepath = os.path.join(folder, name)
         with open(filepath, "wb") as buf:
             shutil.copyfileobj(file.file, buf)
         text = extract_text(filepath)
         if not text.strip():
-            return {"ok": False, "message": "No readable text found in this file."}
-        n = add_to_rag(text, file.filename)
-        return {"ok": True, "message": f"{file.filename} indexed ({n} chunks).", "chunks": n}
+            os.remove(filepath)
+            return {"ok": False, "message": "Only PDF, TXT and DOCX files with readable text work."}
+        n = add_to_rag(text, name, owner)
+        return {"ok": True, "message": f"{name} indexed ({n} chunks).", "chunks": n}
     except Exception as e:
         return {"ok": False, "message": str(e)}
 
 
 @app.get("/books")
-async def books():
-    try:
-        files = [f for f in os.listdir(UPLOAD_DIR) if not f.startswith(".")]
-        return {"ok": True, "books": files}
-    except Exception as e:
-        return {"ok": False, "books": [], "message": str(e)}
+def books(request: Request):
+    owner = owner_of(request)
+    folder = os.path.join(UPLOAD_DIR, owner) if owner else ""
+    return {"ok": True, "books": sorted(os.listdir(folder)) if os.path.isdir(folder) else []}
 
 
 @app.delete("/delete-book/{filename}")
-async def delete_book(filename: str):
-    try:
-        fp = os.path.join(UPLOAD_DIR, os.path.basename(filename))
-        if os.path.exists(fp):
-            os.remove(fp)
-        return {"ok": True}
-    except Exception as e:
-        return {"ok": False, "message": str(e)}
+def delete_book(filename: str, request: Request):
+    owner = owner_of(request)
+    if not owner:
+        return {"ok": False, "message": "Please log in."}
+    name = os.path.basename(filename)
+    path = os.path.join(UPLOAD_DIR, owner, name)
+    if os.path.isfile(path):
+        os.remove(path)
+    remove_from_rag(owner, name)
+    return {"ok": True}
 
 
 # ── INTEL ENDPOINTS ──────────────────────────────────
 
 @app.post("/intel/virustotal-url")
-async def intel_vt_url(data: dict):
+def intel_vt_url(data: dict):
     r = vt_url_check(data.get("url",""))
     if not r["ok"]: return {"ok": False, "error": r["error"]}
     return {"ok": True, "result": f"VirusTotal URL Scan\n{'─'*40}\nMalicious:  {r['malicious']}\nSuspicious: {r['suspicious']}\nHarmless:   {r['harmless']}\nReputation: {r['reputation']}"}
 
 @app.post("/intel/virustotal-hash")
-async def intel_vt_hash(data: dict):
+def intel_vt_hash(data: dict):
     r = vt_hash_check(data.get("hash",""))
     if not r["ok"]: return {"ok": False, "error": r["error"]}
     return {"ok": True, "result": f"VirusTotal Hash Scan\n{'─'*40}\nFile:       {r['name']}\nMalicious:  {r['malicious']}\nSuspicious: {r['suspicious']}\nHarmless:   {r['harmless']}"}
 
 @app.post("/intel/abuseipdb")
-async def intel_abuse(data: dict):
+def intel_abuse(data: dict):
     r = abuseipdb_check(data.get("ip",""))
     if not r["ok"]: return {"ok": False, "error": r["error"]}
     return {"ok": True, "result": f"AbuseIPDB Report\n{'─'*40}\nAbuse Score:   {r['abuseScore']}%\nCountry:       {r['country']}\nISP:           {r['isp']}\nUsage Type:    {r['usageType']}\nTotal Reports: {r['totalReports']}"}
 
 @app.post("/intel/shodan")
-async def intel_shodan(data: dict):
+def intel_shodan(data: dict):
     r = shodan_host(data.get("ip",""))
     if not r["ok"]: return {"ok": False, "error": r["error"]}
     vulns = ", ".join(r["vulns"]) if r["vulns"] else "None detected"
@@ -991,14 +1029,14 @@ async def intel_shodan(data: dict):
     return {"ok": True, "result": f"Shodan Host Intelligence\n{'─'*40}\nOrg:       {r['org']}\nCountry:   {r['country']}\nPorts:     {ports}\nVulns:     {vulns}\nHostnames: {', '.join(r['hostnames'][:5]) or 'None'}"}
 
 @app.post("/intel/cve")
-async def intel_cve(data: dict):
+def intel_cve(data: dict):
     r = cve_lookup(data.get("keyword",""))
     if not r["ok"]: return {"ok": False, "error": r["error"]}
     lines = [f"• {c.get('id','?')}  [{c.get('severity','?')}]  {c.get('description','')}" for c in r["cves"]]
     return {"ok": True, "result": f"CVE Lookup Results\n{'─'*40}\n" + ("\n".join(lines) if lines else "No CVEs found.")}
 
 @app.post("/intel/hibp")
-async def intel_hibp(data: dict):
+def intel_hibp(data: dict):
     r = hibp_check(data.get("email",""))
     if not r["ok"]: return {"ok": False, "error": r["error"]}
     if not r["breached"]:
@@ -1009,7 +1047,7 @@ async def intel_hibp(data: dict):
 # ── SECURITY TOOL ENDPOINTS ──────────────────────────
 
 @app.post("/tool/hash")
-async def tool_hash(data: dict):
+def tool_hash(data: dict):
     text, mode = data.get("text",""), data.get("mode","sha256")
     if not text: return {"ok": False, "error": "No input provided."}
     if mode == "md5":   result = hashlib.md5(text.encode()).hexdigest()
@@ -1018,7 +1056,7 @@ async def tool_hash(data: dict):
     return {"ok": True, "result": result}
 
 @app.post("/tool/base64")
-async def tool_base64(data: dict):
+def tool_base64(data: dict):
     text, mode = data.get("text",""), data.get("mode","encode")
     if not text: return {"ok": False, "error": "No input provided."}
     try:
@@ -1028,15 +1066,15 @@ async def tool_base64(data: dict):
         return {"ok": False, "error": str(e)}
 
 @app.post("/tool/password")
-async def tool_password(data: dict):
+def tool_password(data: dict):
     return _password_check(data.get("text",""))
 
 @app.post("/tool/jwt")
-async def tool_jwt(data: dict):
+def tool_jwt(data: dict):
     return _jwt_decode(data.get("text",""))
 
 @app.post("/tool/headers")
-async def tool_headers(data: dict):
+def tool_headers(data: dict):
     r = _headers_check(data.get("text",""))
     if not r["ok"]: return r
     lines = "\n".join(f"{k}: {v}" for k,v in r["headers"].items())
@@ -1047,16 +1085,16 @@ async def tool_headers(data: dict):
     return {"ok": True, "result": out}
 
 @app.post("/tool/logs")
-async def tool_logs(data: dict):
+def tool_logs(data: dict):
     r = _log_analyze(data.get("text",""))
     return {"ok": r["ok"], "analysis": r.get("analysis",[]), "error": r.get("error","")}
 
 @app.post("/tool/whois")
-async def tool_whois(data: dict):
+def tool_whois(data: dict):
     return _whois_lookup(data.get("text",""))
 
 @app.post("/tool/dns")
-async def tool_dns(data: dict):
+def tool_dns(data: dict):
     return _dns_lookup(data.get("text",""))
 
 

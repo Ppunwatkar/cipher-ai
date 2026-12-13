@@ -6,6 +6,7 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String, unique=True)
     password = Column(String)
+    name = Column(String)
 
 class Chat(Base):
     __tablename__ = "chats"
