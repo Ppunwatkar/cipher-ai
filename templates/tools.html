@@ -315,6 +315,8 @@ function setUserUI(){const n=ME?(ME.name||ME.email):"Guest";const a=$("#me-avata
 const CLS={"ta": "w-full p-md rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/15 dark:border-white/15 font-mono text-mono-md focus:border-os-light-accent dark:focus:border-os-dark-accent", "lbl": "text-label-lg", "pre": "p-md rounded-panel bg-os-light-surface dark:bg-os-dark-surface border border-black/10 dark:border-white/10 font-mono text-mono-md overflow-x-auto", "primary": "flex-1 py-md rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg text-center transition-transform duration-spring-fast ease-spring active:scale-95", "run": "w-full py-md rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg text-center transition-transform duration-spring-fast ease-spring active:scale-95", "secondary": "flex-1 py-md rounded-full bg-os-light-surface-2 dark:bg-os-dark-surface-2 border border-black/10 dark:border-white/10 transition-transform duration-spring-fast ease-spring active:scale-95", "h2": "text-headline-md", "sub": "text-body-md text-os-light-secondary dark:text-os-dark-secondary", "row": "flex"};
 if(CLS.mdc)Object.assign(MDC,CLS.mdc);
 const T={jwt:{n:"JWT Decoder",i:"key",u:"/tool/jwt",f:"text",ph:"Paste a JWT token",big:1},hash:{n:"Hash Generator",i:"tag",u:"/tool/hash",f:"text",ph:"Text to hash",sel:["mode",["sha256","sha1","md5"]]},pw:{n:"Password Strength",i:"password",u:"/tool/password",f:"text",ph:"Password to test (not stored)"},logs:{n:"Log Analyzer",i:"receipt_long",u:"/tool/logs",f:"text",ph:"Paste log lines",big:1},hdr:{n:"Header Scanner",i:"http",u:"/tool/headers",f:"text",ph:"https://example.com"},vu:{n:"URL Risk Check",i:"link",u:"/intel/virustotal-url",f:"url",ph:"https://suspicious.example",key:1},b64:{n:"Encode & Decode",i:"code",u:"/tool/base64",f:"text",ph:"Text",sel:["mode",["encode","decode"]]},who:{n:"WHOIS Lookup",i:"badge",u:"/tool/whois",f:"text",ph:"example.com"},cve:{n:"CVE Lookup",i:"bug_report",u:"/intel/cve",f:"keyword",ph:"Product name or CVE id",key:1},ip:{n:"IP Lookup",i:"public",u:"/intel/abuseipdb",f:"ip",ph:"8.8.8.8",key:1},sh:{n:"Shodan Host",i:"travel_explore",u:"/intel/shodan",f:"ip",ph:"8.8.8.8",key:1},dns:{n:"DNS Lookup",i:"dns",u:"/tool/dns",f:"text",ph:"example.com"},vh:{n:"Hash Reputation",i:"fingerprint",u:"/intel/virustotal-hash",f:"hash",ph:"MD5, SHA-1 or SHA-256",key:1},hb:{n:"Email Breach Check",i:"mark_email_unread",u:"/intel/hibp",f:"email",ph:"name@example.com",key:1}};
+T.scam={n:"Scam Checker",i:"gpp_maybe",u:"/tool/scam",f:"text",ph:"Paste a suspicious email, SMS or WhatsApp message",big:1};
+(function(){const a=$('[data-tool="jwt"]');if(!a)return;const c=a.cloneNode(true);c.dataset.tool="scam";const s=c.querySelectorAll("span");s[1].textContent="gpp_maybe";s[2].textContent="Scam Checker";s[s.length-1].textContent="Check an email, SMS or WhatsApp message for warning signs";a.parentElement.prepend(c)})();
 const side=$("#tool-sheet");let last=null;
 function showEmpty(){side.innerHTML=`<div class="${CLS.row} items-center"><h2 class="${CLS.h2}">Choose a tool</h2></div><p class="${CLS.sub}">Pick a card to run a check. Results can be sent straight to chat.</p>`}
 function open(id){const t=T[id];if(!t)return;$$("[data-tool]").forEach(b=>b.classList.toggle("ring-2",b.dataset.tool===id));last=null;history.replaceState(null,"","?t="+id);
@@ -343,7 +345,7 @@ const q=new URLSearchParams(location.search).get("t");q&&T[q]?open(q):showEmpty(
 body>div:has(>aside){height:100vh;height:100dvh;min-height:0!important}
 body>div:has(>aside)>main{min-height:0;overflow:auto}
 #workspace-root>main>div{min-height:0}
-@media(max-width:767px){
+@media(max-width:1023px){
 #nav-btn{display:block;position:fixed;z-index:70;top:10px;left:10px;width:40px;height:40px;border-radius:20px;background:#0A84FF;color:#fff;font-size:20px}
 body>div:has(>aside){padding:8px!important;padding-top:58px!important}
 body>div>aside{position:fixed;z-index:60;top:58px;bottom:8px;left:8px;overflow:auto;transform:translateX(-120%);transition:transform .25s;background:#1c1c1e}
@@ -357,7 +359,16 @@ body>div>main>*{flex-shrink:0;max-width:100%}
 body>div>header,body>div>header nav{flex-wrap:wrap;border-radius:18px;gap:8px}
 #tool-sheet{width:100%!important}
 }
+@media(min-width:1024px) and (max-width:1279px){#tool-sheet{width:340px!important}}
+body>div:not(:has(>aside)){min-height:100dvh!important}
+body:has(#panel-login)>div{padding:16px!important;gap:12px!important}
+body:has(#panel-login) main{padding:20px!important;gap:12px!important}
+body:has(#panel-login) form:not(.hidden){gap:10px!important}
+body:has(#panel-login) input{padding-top:6px!important;padding-bottom:6px!important}
+body:has(#panel-login) form button[type=submit]{padding-top:9px!important;padding-bottom:9px!important}
+@media(max-width:1023px){body:has(#panel-login) section{display:none}body:has(#panel-login) main{margin:0 auto}body:has(#panel-login) footer{flex-direction:column;text-align:center;padding-top:8px}}
+@media(max-height:760px){body:has(#panel-login) section>div,body:has(#panel-login) footer{display:none}}
 </style>
 <script>(function(){var s=document.querySelector("body>div>aside");if(!s)return;var b=document.createElement("button");b.id="nav-btn";b.textContent="☰";b.setAttribute("aria-label","Menu");document.body.appendChild(b);b.onclick=function(){document.body.classList.toggle("nav-open")};document.querySelector("body>div>main").addEventListener("click",function(){document.body.classList.remove("nav-open")})})();
-document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<768&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>
+document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<1024&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>
 </body></html>

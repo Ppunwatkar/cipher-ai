@@ -300,7 +300,7 @@ pL.onsubmit=e=>{e.preventDefault();const m=$("#li-email").value.trim(),pw=$("#li
 body>div:has(>aside){height:100vh;height:100dvh;min-height:0!important}
 body>div:has(>aside)>main{min-height:0;overflow:auto}
 #workspace-root>main>div{min-height:0}
-@media(max-width:767px){
+@media(max-width:1023px){
 #nav-btn{display:block;position:fixed;z-index:70;top:10px;left:10px;width:40px;height:40px;border-radius:20px;background:#0A84FF;color:#fff;font-size:20px}
 body>div:has(>aside){padding:8px!important;padding-top:58px!important}
 body>div>aside{position:fixed;z-index:60;top:58px;bottom:8px;left:8px;overflow:auto;transform:translateX(-120%);transition:transform .25s;background:#1c1c1e}
@@ -314,7 +314,16 @@ body>div>main>*{flex-shrink:0;max-width:100%}
 body>div>header,body>div>header nav{flex-wrap:wrap;border-radius:18px;gap:8px}
 #tool-sheet{width:100%!important}
 }
+@media(min-width:1024px) and (max-width:1279px){#tool-sheet{width:340px!important}}
+body>div:not(:has(>aside)){min-height:100dvh!important}
+body:has(#panel-login)>div{padding:16px!important;gap:12px!important}
+body:has(#panel-login) main{padding:20px!important;gap:12px!important}
+body:has(#panel-login) form:not(.hidden){gap:10px!important}
+body:has(#panel-login) input{padding-top:6px!important;padding-bottom:6px!important}
+body:has(#panel-login) form button[type=submit]{padding-top:9px!important;padding-bottom:9px!important}
+@media(max-width:1023px){body:has(#panel-login) section{display:none}body:has(#panel-login) main{margin:0 auto}body:has(#panel-login) footer{flex-direction:column;text-align:center;padding-top:8px}}
+@media(max-height:760px){body:has(#panel-login) section>div,body:has(#panel-login) footer{display:none}}
 </style>
 <script>(function(){var s=document.querySelector("body>div>aside");if(!s)return;var b=document.createElement("button");b.id="nav-btn";b.textContent="☰";b.setAttribute("aria-label","Menu");document.body.appendChild(b);b.onclick=function(){document.body.classList.toggle("nav-open")};document.querySelector("body>div>main").addEventListener("click",function(){document.body.classList.remove("nav-open")})})();
-document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<768&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>
+document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<1024&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>
 </body></html>
