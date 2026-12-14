@@ -7,6 +7,7 @@ class User(Base):
     email = Column(String, unique=True)
     password = Column(String)
     name = Column(String)
+    session_version = Column(Integer, default=0)
 
 class Chat(Base):
     __tablename__ = "chats"

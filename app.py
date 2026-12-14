@@ -1,3 +1,4 @@
+from fastapi.responses import JSONResponse
 import ipaddress, socket
 from urllib.parse import urlparse, urljoin
 from sqlalchemy import inspect, text as sql
@@ -47,9 +48,78 @@ from collections import defaultdict
 # APP SETUP
 # ═══════════════════════════════════════════════════════
 
-app = FastAPI(title="CIPHER AI v3.3")
-app.add_middleware(SessionMiddleware, secret_key=os.environ["SESSION_SECRET"])
+app = FastAPI(title="CIPHER AI v3.3", docs_url=None, redoc_url=None, openapi_url=None)
+
+# ── SECURITY ──
+HITS: dict = {}
+MAX_BODY = 6 * 1024 * 1024
+PROTECTED = ("/chat", "/analyze-image", "/upload", "/intel/", "/tool/", "/memory/", "/delete-book/")
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; "
+       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; "
+       "img-src 'self' data: blob: https://lh3.googleusercontent.com; connect-src 'self'; frame-ancestors 'none'; "
+       "base-uri 'self'; form-action 'self'; object-src 'none'")
+
+
+def recent(key: str, window: int) -> list:
+    now = time.time()
+    if len(HITS) > 5000:
+        HITS.clear()
+    HITS[key] = [t for t in HITS.get(key, []) if now - t < window]
+    return HITS[key]
+
+
+def limited(key: str, limit: int, window: int) -> bool:
+    hits = recent(key, window)
+    if len(hits) >= limit:
+        return True
+    hits.append(time.time())
+    return False
+
+
+def refuse(message: str, status: int = 200):
+    return JSONResponse({"ok": False, "message": message, "error": message, "response": message, "analysis": message}, status)
+
+
+def session_valid(user: dict) -> bool:
+    with SessionLocal() as db:
+        row = db.query(User).filter(User.email == user["email"]).first()
+    return bool(row) and (row.session_version or 0) == user.get("v", 0)
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    path = request.url.path
+    user = request.session.get("user")
+    if user and not session_valid(user):
+        request.session.clear()
+        user = None
+    response = None
+    if request.method in ("POST", "PUT", "PATCH"):
+        size = request.headers.get("content-length", "")
+        if "transfer-encoding" in request.headers or (size.isdigit() and int(size) > MAX_BODY):
+            response = refuse("That is too large. The limit is 5 MB.", 413)
+    if response is None and request.method != "GET" and path.startswith(PROTECTED):
+        if not user:
+            response = refuse("Please log in or sign up to use this.")
+        elif limited("u:" + user["email"], 20, 60) or limited("all", 300, 3600):
+            response = refuse("Too many requests. Please wait a minute and try again.")
+    if response is None:
+        try:
+            response = await call_next(request)
+        except Exception as e:
+            print("Request failed:", path, repr(e))
+            response = refuse("Something went wrong. Please check your input and try again.", 400)
+    response.headers.update({"Content-Security-Policy": CSP, "X-Frame-Options": "DENY",
+                             "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin",
+                             "Strict-Transport-Security": "max-age=31536000"})
+    return response
+
+app.add_middleware(SessionMiddleware, secret_key=os.environ["SESSION_SECRET"],
+                   https_only=bool(os.getenv("RENDER")), same_site="lax")
 Base.metadata.create_all(bind=engine)
+if "session_version" not in [c["name"] for c in inspect(engine).get_columns("users")]:
+    with engine.begin() as conn:
+        conn.execute(sql("ALTER TABLE users ADD COLUMN session_version INTEGER"))
 if "name" not in [c["name"] for c in inspect(engine).get_columns("users")]:
     with engine.begin() as conn:
         conn.execute(sql("ALTER TABLE users ADD COLUMN name VARCHAR"))
@@ -385,7 +455,7 @@ def llm_call(mode: str, messages: list, system: str,
     except Exception as e:
         err = str(e)
         if image_b64:
-            return f"❌ Image analysis failed: {err}"
+            return "❌ Image analysis failed. Please try again."
         # Fallback: if any model fails, retry with the reliable fast model
         if model_id != "openai/gpt-oss-120b":
             try:
@@ -399,8 +469,8 @@ def llm_call(mode: str, messages: list, system: str,
                 result = clean_response(resp.choices[0].message.content or "")
                 return f"[Fallback to openai/gpt-oss-120b]\n\n{result}"
             except Exception as e2:
-                return f"❌ Both models failed.\nPrimary: {err}\nFallback: {str(e2)}"
-        return f"❌ Groq Error: {err}"
+                return "❌ Something went wrong. Please try again."
+        return "❌ Something went wrong. Please try again."
 
 
 # ═══════════════════════════════════════════════════════
@@ -422,7 +492,7 @@ def vt_url_check(url: str) -> dict:
                     "harmless": stats.get("harmless", 0), "reputation": data.get("reputation", 0)}
         return {"ok": False, "error": f"VirusTotal HTTP {r.status_code}"}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "Something went wrong. Please try again."}
 
 
 def vt_hash_check(file_hash: str) -> dict:
@@ -438,7 +508,7 @@ def vt_hash_check(file_hash: str) -> dict:
                     "harmless": stats.get("harmless", 0), "name": data.get("meaningful_name", "unknown")}
         return {"ok": False, "error": f"VirusTotal HTTP {r.status_code}"}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "Something went wrong. Please try again."}
 
 
 def abuseipdb_check(ip: str) -> dict:
@@ -454,7 +524,7 @@ def abuseipdb_check(ip: str) -> dict:
                     "totalReports": d["totalReports"], "isp": d.get("isp", "?"), "usageType": d.get("usageType", "?")}
         return {"ok": False, "error": f"AbuseIPDB HTTP {r.status_code}"}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "Something went wrong. Please try again."}
 
 
 def shodan_host(ip: str) -> dict:
@@ -470,7 +540,7 @@ def shodan_host(ip: str) -> dict:
                     "hostnames": d.get("hostnames", [])}
         return {"ok": False, "error": f"Shodan HTTP {r.status_code}"}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "Something went wrong. Please try again."}
 
 
 def cve_lookup(keyword: str) -> dict:
@@ -493,7 +563,7 @@ def cve_lookup(keyword: str) -> dict:
             return {"ok": True, "cves": cves}
         return {"ok": False, "error": f"NVD HTTP {r.status_code}"}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "Something went wrong. Please try again."}
 
 
 def hibp_check(email: str) -> dict:
@@ -511,7 +581,7 @@ def hibp_check(email: str) -> dict:
             return {"ok": True, "breached": False, "count": 0, "breaches": []}
         return {"ok": False, "error": f"HIBP HTTP {r.status_code}"}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "Something went wrong. Please try again."}
 
 
 # ═══════════════════════════════════════════════════════
@@ -546,7 +616,7 @@ def _jwt_decode(token: str) -> dict:
         status = "No exp claim" if exp is None else ("EXPIRED" if float(exp) < time.time() else "Not expired")
         return {"ok": True, "header": jwt.get_unverified_header(token), "payload": decoded, "expiry": status}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "Something went wrong. Please try again."}
 
 
 SECURITY_HEADERS_LIST = [
@@ -581,7 +651,7 @@ def _headers_check(url: str) -> dict:
         missing = [h for h in SECURITY_HEADERS_LIST if h not in {k.lower() for k in headers}]
         return {"ok": True, "headers": headers, "status": r.status_code, "missing_security_headers": missing}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": str(e) if isinstance(e, ValueError) else "Could not reach that website."}
 
 
 SUSPICIOUS_PATTERNS = [
@@ -643,7 +713,7 @@ def _whois_lookup(domain: str) -> dict:
         result = whois_lib.whois(domain)
         return {"ok": True, "result": str(result)}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "Something went wrong. Please try again."}
 
 
 # ═══════════════════════════════════════════════════════
@@ -750,11 +820,15 @@ def login(data: dict, request: Request):
     password = data.get("password","").encode()
     if not email or not password:
         return {"ok": False, "message": "Please fill in all fields."}
+    if len(recent("login:" + email, 900)) >= 5:
+        return {"ok": False, "message": "Too many failed attempts. Try again in 15 minutes."}
     with SessionLocal() as db:
         row = db.query(User).filter(User.email == email).first()
     if not row or len(password) > 72 or not bcrypt.checkpw(password, row.password.encode()):
+        recent("login:" + email, 900).append(time.time())
         return {"ok": False, "message": "Wrong email or password."}
-    user = {"name": row.name or email.split("@")[0].capitalize(), "email": email}
+    HITS.pop("login:" + email, None)
+    user = {"name": row.name or email.split("@")[0].capitalize(), "email": email, "v": row.session_version or 0}
     request.session["user"] = user
     return {"ok": True, "user": user}
 
@@ -768,6 +842,10 @@ def signup(data: dict, request: Request):
         return {"ok": False, "message": "Please fill in all fields."}
     if len(password) < 6 or len(password.encode()) > 72:
         return {"ok": False, "message": "Password must be 6 to 72 characters."}
+    if len(name) > 60 or len(email) > 254:
+        return {"ok": False, "message": "Name or email is too long."}
+    if limited("signup", 30, 3600):
+        return {"ok": False, "message": "Too many new accounts right now. Try again later."}
     hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
     try:
         with SessionLocal() as db:
@@ -781,7 +859,14 @@ def signup(data: dict, request: Request):
 
 
 @app.post("/logout")
-async def logout(request: Request):
+def logout(request: Request):
+    user = request.session.get("user")
+    if user:
+        with SessionLocal() as db:
+            row = db.query(User).filter(User.email == user["email"]).first()
+            if row:
+                row.session_version = (row.session_version or 0) + 1
+                db.commit()
     request.session.clear()
     return {"ok": True}
 
@@ -809,6 +894,8 @@ async def get_context(request: Request):
 async def save_note(data: dict, request: Request):
     sid = get_session_id(request)
     note = data.get("note","").strip()
+    if len(note) > 2000 or len(session_memory[sid]["notes"]) >= 50:
+        return {"ok": False, "message": "Note limit reached."}
     if note:
         session_memory[sid]["notes"].append({"text": note, "ts": time.time()})
     return {"ok": True}
@@ -840,6 +927,8 @@ def chat(data: dict, request: Request):
             return {"ok": False, "response": "Empty message.", "rag_used": False}
 
         base_sid = get_session_id(request)
+        if len(str(data.get("message", ""))) > 20000:
+            return {"ok": False, "response": "Message is too long. The limit is 20,000 characters.", "sources": []}
         sid = f"{base_sid}:{str(data.get('chatId', ''))[:40]}"
 
         # 1. Orchestration
@@ -928,7 +1017,7 @@ def chat(data: dict, request: Request):
     except Exception as e:
         return {
             "ok": False, "mode_used": data.get("mode","fast"),
-            "response": f"❌ Internal Error: {str(e)}",
+            "response": "❌ Something went wrong. Please try again.",
             "rag_used": False, "sources": [],
         }
 
@@ -953,7 +1042,7 @@ def analyze_image(
         )
         return {"ok": True, "analysis": answer, "mode_used": "vision"}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "Something went wrong. Please try again."}
 
 
 # ── FILE UPLOAD / RAG ─────────────────────────────────
@@ -970,14 +1059,14 @@ def upload(request: Request, file: UploadFile = File(...)):
         filepath = os.path.join(folder, name)
         with open(filepath, "wb") as buf:
             shutil.copyfileobj(file.file, buf)
-        text = extract_text(filepath)
+        text = extract_text(filepath)[:200_000]
         if not text.strip():
             os.remove(filepath)
             return {"ok": False, "message": "Only PDF, TXT and DOCX files with readable text work."}
         n = add_to_rag(text, name, owner)
         return {"ok": True, "message": f"{name} indexed ({n} chunks).", "chunks": n}
     except Exception as e:
-        return {"ok": False, "message": str(e)}
+        return {"ok": False, "message": "Something went wrong. Please try again."}
 
 
 @app.get("/books")
@@ -1063,7 +1152,7 @@ def tool_base64(data: dict):
         result = base64.b64decode(text.encode()).decode() if mode=="decode" else base64.b64encode(text.encode()).decode()
         return {"ok": True, "result": result}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "Something went wrong. Please try again."}
 
 @app.post("/tool/password")
 def tool_password(data: dict):
