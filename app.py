@@ -1,37 +1,29 @@
 from fastapi.responses import JSONResponse
 import ipaddress, socket
 from urllib.parse import urlparse, urljoin
-from sqlalchemy import inspect, text as sql
+from sqlalchemy import inspect, text as sql, func
 """
-CIPHER AI v3.3 — 100% Free, All-Groq Backend
-==============================================
-Model routing (all on Groq free tier — only GROQ_API_KEY needed):
-  FAST   → Groq  openai/gpt-oss-120b              (fast, general, reliable)
-  CODE   → Groq  meta-llama/llama-4-maverick-17b-128e-instruct
-                 (best free coding model — beats GPT-4o on code benchmarks)
-  THINK  → Groq  qwen/qwen3-32b                       (reasoning, <think> stripped)
-  VISION → Groq  meta-llama/llama-4-maverick-17b-128e-instruct (multimodal)
-  AGENT  → auto-orchestrated
-
-Key fixes v3.3:
-  • Claude Sonnet removed — replaced with Llama 4 Maverick (free on Groq)
-  • Llama 4 Maverick: 400B total params, 128 experts, outperforms GPT-4o on coding
-  • All models on single Groq API key — zero paid credits needed
-  • <think> tags stripped from all Groq reasoning models
-  • Professional cybersecurity system prompts
+CIPHER AI — free-tier LLM backend with automatic fallback
+=========================================================
+Main provider: Groq (GROQ_API_KEY). Models per mode are in MODEL_MAP below.
+Backup provider: OpenRouter's free router (OPENROUTER_API_KEY, optional). When Groq
+is rate limited, out of quota or down, the same request goes to OpenRouter.
+Provider code, the fallback chain and the answer cache live in llm_providers.py.
 """
 
 from fastapi import FastAPI, Request, UploadFile, File, Form
 from fastapi.responses import HTMLResponse
 from starlette.middleware.sessions import SessionMiddleware
 
-from groq import Groq
+from llm_providers import (Answer, AnswerCache, ProviderChain, ProviderError,
+                           ProvidersUnavailable, build_providers)
 
 from fastembed import TextEmbedding
 import bcrypt
 from sqlalchemy.exc import IntegrityError
 from database import Base, engine, SessionLocal
-from models import User
+from models import User, Chat, Message, Document
+import threading
 from pypdf import PdfReader
 from docx import Document as DocxDocument
 
@@ -123,6 +115,10 @@ if "session_version" not in [c["name"] for c in inspect(engine).get_columns("use
 if "name" not in [c["name"] for c in inspect(engine).get_columns("users")]:
     with engine.begin() as conn:
         conn.execute(sql("ALTER TABLE users ADD COLUMN name VARCHAR"))
+for _table, _col, _type in (("chats", "pinned", "INTEGER"), ("chats", "updated_at", "FLOAT"), ("messages", "meta", "TEXT")):
+    if _col not in [c["name"] for c in inspect(engine).get_columns(_table)]:
+        with engine.begin() as conn:
+            conn.execute(sql(f"ALTER TABLE {_table} ADD COLUMN {_col} {_type}"))
 
 # ═══════════════════════════════════════════════════════
 # CONFIGURATION — API KEYS
@@ -137,26 +133,40 @@ ABUSEIPDB_API_KEY  = os.getenv("ABUSEIPDB_API_KEY",   "")
 SHODAN_API_KEY     = os.getenv("SHODAN_API_KEY",      "")
 HIBP_API_KEY       = os.getenv("HIBP_API_KEY",        "")
 
-groq_client   = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
-
 # ═══════════════════════════════════════════════════════
-# MODEL MAP — ALL FREE ON GROQ (only GROQ_API_KEY needed)
+# MODEL MAP — GROQ FREE TIER (OpenRouter is the backup, see llm_providers.py)
 # ═══════════════════════════════════════════════════════
 
 MODEL_MAP = {
-    # FAST: Llama 3.3 70B — production, reliable, great general + security responses
-    "fast":     ("groq", "openai/gpt-oss-120b"),
+    # Groq free tier, checked against Groq's model docs in Dec 2026.
+    # FAST: GPT-OSS 20B (production) — quickest, light reasoning, best for everyday questions
+    "fast":     ("groq", "openai/gpt-oss-20b"),
 
-    # CODE: Llama 4 Maverick — 400B total params, 128 experts, beats GPT-4o on coding
-    #       Best free coding model available anywhere. Multimodal too.
+    # CODE: GPT-OSS 120B (production) — strongest production model on Groq for code
     "code":     ("groq", "openai/gpt-oss-120b"),
 
-    # THINK: Qwen3-32B — reasoning model, chain-of-thought stripped automatically
+    # THINK: GPT-OSS 120B with high reasoning effort — slower, for brainstorming and hard problems
     "thinking": ("groq", "openai/gpt-oss-120b"),
 
-    # VISION: Llama 4 Maverick — supports image input natively on Groq
+    # VISION: Qwen 3.8 27B (preview) — the image-capable model open to all Groq accounts
     "vision":   ("groq", "qwen/qwen3.8-27b"),
 }
+# How hard GPT-OSS thinks before answering, per mode (Groq accepts low, medium, high).
+REASONING_EFFORT = {"fast": "low", "code": "medium", "thinking": "high", "router": "low", "summary": "low"}
+
+# Housekeeping calls run on Groq only: if Groq is busy they are skipped, so they never
+# use up the backup provider's smaller free allowance.
+HOUSEKEEPING_MODELS = {
+    "router":  "openai/gpt-oss-20b",   # picks the mode and tools for Agent mode
+    "summary": "openai/gpt-oss-120b",  # rolling conversation summary every 10 messages
+}
+
+LLM = ProviderChain(build_providers(
+    groq_models={**{mode: m for mode, (_, m) in MODEL_MAP.items()}, **HOUSEKEEPING_MODELS},
+    groq_backup_model="openai/gpt-oss-120b",
+))
+ANSWER_CACHE = AnswerCache(ttl_seconds=int(os.getenv("ANSWER_CACHE_TTL", "21600")),
+                           max_items=int(os.getenv("ANSWER_CACHE_SIZE", "300")))
 
 # ═══════════════════════════════════════════════════════
 # PROFESSIONAL SYSTEM PROMPTS
@@ -286,18 +296,36 @@ def owner_of(request: Request):
     return hashlib.sha256(user["email"].encode()).hexdigest()[:24] if user else None
 
 
+rag_lock = threading.Lock()
+
+
 def add_to_rag(text: str, filename: str, owner: str) -> int:
-    remove_from_rag(owner, filename)
     chunks = chunk_text(text)
-    if not chunks:
-        return 0
-    for idx, (chunk, vec) in enumerate(zip(chunks, embedding_model.encode(chunks))):
-        rag_chunks.append({"text": chunk, "filename": filename, "chunk_idx": idx, "owner": owner, "vec": vec})
+    vecs = embedding_model.encode(chunks) if chunks else []
+    with rag_lock:
+        remove_from_rag(owner, filename)
+        for idx, (chunk, vec) in enumerate(zip(chunks, vecs)):
+            rag_chunks.append({"text": chunk, "filename": filename, "chunk_idx": idx, "owner": owner, "vec": vec})
     return len(chunks)
 
 
 def remove_from_rag(owner: str, filename: str):
     rag_chunks[:] = [c for c in rag_chunks if not (c["owner"] == owner and c["filename"] == filename)]
+
+
+def rebuild_rag_from_db():
+    """Render's free disk is wiped on restart, so documents live in Postgres and the index is rebuilt here."""
+    try:
+        with SessionLocal() as db:
+            docs = [(d.owner, d.filename, d.content) for d in db.query(Document).all()]
+        for owner, filename, content in docs:
+            add_to_rag(content or "", filename, owner)
+        print(f"Search index rebuilt from {len(docs)} saved documents.")
+    except Exception as e:
+        print("Search index rebuild failed:", repr(e))
+
+
+threading.Thread(target=rebuild_rag_from_db, daemon=True).start()
 
 
 def retrieve_context(query: str, top_k: int = 5, owner: str = None) -> tuple:
@@ -341,6 +369,42 @@ def get_recent_history(sid: str, n: int = 6) -> list:
     return [{"role": m["role"], "content": m["content"]} for m in msgs]
 
 
+# ── SAVED CHATS (Postgres) ──
+def current_user_id(request: Request):
+    user = request.session.get("user")
+    if not user:
+        return None
+    with SessionLocal() as db:
+        row = db.query(User).filter(User.email == user["email"]).first()
+    return row.id if row else None
+
+
+def chat_key(user_id: int, chat_id: str) -> str:
+    """Prefix with the user id so two accounts can never share a chat row."""
+    return f"u{user_id}:{str(chat_id)[:40]}"
+
+
+def save_chat_messages(user_id: int, chat_id: str, title: str, items: list):
+    """items: list of (role, content, meta_dict_or_None)."""
+    key = chat_key(user_id, chat_id)
+    with SessionLocal() as db:
+        chat = db.get(Chat, key)
+        if not chat:
+            chat = Chat(id=key, user_id=user_id, title=(title or "New chat")[:80], pinned=0)
+            db.add(chat)
+        chat.updated_at = time.time()
+        for role, content, meta in items:
+            db.add(Message(chat_id=key, role=role, content=content, meta=json.dumps(meta) if meta else None))
+        db.commit()
+
+
+def saved_history(user_id: int, chat_id: str, n: int = 6) -> list:
+    with SessionLocal() as db:
+        rows = (db.query(Message).filter(Message.chat_id == chat_key(user_id, chat_id))
+                .order_by(Message.id.desc()).limit(n).all())
+    return [{"role": r.role, "content": r.content or ""} for r in reversed(rows)]
+
+
 # ═══════════════════════════════════════════════════════
 # MODEL ORCHESTRATOR
 # ═══════════════════════════════════════════════════════
@@ -370,107 +434,76 @@ virustotal_url, virustotal_hash, abuseipdb, shodan, cve_lookup, hibp
 """
 
 
-def orchestrate(message: str) -> dict:
-    """Use Groq Llama 3.3 70B to route — fast, free, reliable."""
+VALID_MODES = {"fast", "code", "thinking"}
+
+
+def orchestrate(message: str, scope: str = None) -> dict:
+    """Pick the mode and tools with the small, fast model (Groq gpt-oss-20b)."""
     # Short plain messages need no routing call
     if len(message) < 160 and not re.search(r"\w\.\w{2,}|@|\b[a-fA-F0-9]{32,}\b|eyJ|\n|```|shodan|code|script|threat|attack", message, re.I):
         return {"best_mode": "fast", "needs_tools": [], "reasoning": "Quick message"}
-    if not groq_client:
-        return {"best_mode": "fast", "needs_tools": [], "reasoning": "No Groq client"}
+    key = ANSWER_CACHE.key(scope, "router", message[:500]) if scope else None
+    if key and (hit := ANSWER_CACHE.get(key)):
+        return dict(hit)
     try:
-        resp = groq_client.chat.completions.create(
-            model="openai/gpt-oss-120b",
-            max_tokens=1000,
-            temperature=0,
-            reasoning_effort="low",
-            messages=[
-                {"role": "system", "content": ORCHESTRATOR_PROMPT},
-                {"role": "user",   "content": message[:500]},
-            ]
-        )
-        raw = re.sub(r"```json|```", "", resp.choices[0].message.content.strip()).strip()
-        return json.loads(raw)
+        ans = LLM.complete("router", [
+            {"role": "system", "content": ORCHESTRATOR_PROMPT},
+            {"role": "user",   "content": message[:500]},
+        ], max_tokens=600, temperature=0, reasoning_effort=REASONING_EFFORT["router"], only=("groq",))
+        raw = re.sub(r"```json|```", "", ans.text.strip()).strip()
+        found = re.search(r"\{[\s\S]*\}", raw)
+        result = json.loads(found.group(0) if found else raw)
+        if result.get("best_mode") not in VALID_MODES:
+            result["best_mode"] = "fast"
+        if not isinstance(result.get("needs_tools"), list):
+            result["needs_tools"] = []
+        if key:
+            ANSWER_CACHE.put(key, result)
+        return result
     except Exception:
-        return {"best_mode": "fast", "needs_tools": [], "reasoning": "Orchestration failed"}
+        return {"best_mode": "fast", "needs_tools": [], "reasoning": "Orchestration skipped"}
 
 
 # ═══════════════════════════════════════════════════════
-# LLM CALL — ALL GROQ
+# LLM CALL — GROQ FIRST, OPENROUTER AS BACKUP
 # ═══════════════════════════════════════════════════════
 
 def llm_call(mode: str, messages: list, system: str,
-             image_b64: str = None, image_mime: str = "image/png") -> str:
-    """Route to the correct Groq model. All models are free on Groq."""
+             image_b64: str = None, image_mime: str = "image/png",
+             cache_scope: str = None):
+    """Answer with the model for `mode`, falling back to the next provider when one is
+    busy or at its limit. Returns an Answer (text, provider, model, cached).
+    Raises ProvidersUnavailable when no provider could answer; its user_message is
+    safe to show. With cache_scope (the signed-in user), identical requests from that
+    same user are answered from the cache."""
 
-    if not groq_client:
-        return "❌ Groq API key not configured. Add GROQ_API_KEY to your Render environment variables."
+    if image_b64:
+        mode = "vision"
+        all_msgs = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": [
+                {"type": "image_url", "image_url": {"url": f"data:{image_mime};base64,{image_b64}"}},
+                {"type": "text", "text": messages[-1]["content"] if messages else
+                    "Analyze this image from a cybersecurity perspective."},
+            ]},
+        ]
+        cache_scope = None  # images are never cached
+    else:
+        all_msgs = [{"role": "system", "content": system}] + messages
 
-    _, model_id = MODEL_MAP.get(mode, MODEL_MAP["fast"])
+    key = ANSWER_CACHE.key(cache_scope, mode, all_msgs) if cache_scope else None
+    if key and (hit := ANSWER_CACHE.get(key)):
+        return Answer(hit.text, hit.provider, hit.model, cached=True)
 
-    try:
-        # Build messages — Llama 4 Maverick supports vision natively
-        if image_b64 and mode == "vision":
-            # Multimodal message with inline image
-            all_msgs = [
-                {"role": "system", "content": system},
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "image_url",
-                            "image_url": {
-                                "url": f"data:{image_mime};base64,{image_b64}"
-                            }
-                        },
-                        {
-                            "type": "text",
-                            "text": messages[-1]["content"] if messages else
-                                    "Analyze this image from a cybersecurity perspective."
-                        }
-                    ]
-                }
-            ]
-        else:
-            all_msgs = [{"role": "system", "content": system}] + messages
-
-        # Extra params for Qwen3 reasoning model — disable chain-of-thought output
-        extra_kwargs = {}
-        if mode == "fast" and model_id.startswith("openai/gpt-oss"):
-            extra_kwargs["reasoning_effort"] = "low"
-        if model_id == "qwen/qwen3-32b":
-            extra_kwargs["reasoning_effort"] = "none"
-
-        resp = groq_client.chat.completions.create(
-            model=model_id,
-            max_tokens=4096,
-            temperature=0.6,
-            messages=all_msgs,
-            **extra_kwargs
-        )
-
-        raw = resp.choices[0].message.content or ""
-        # Always strip any leaked reasoning tags
-        return clean_response(raw)
-
-    except Exception as e:
-        err = str(e)
-        if image_b64:
-            return "❌ Image analysis failed. Please try again."
-        # Fallback: if any model fails, retry with the reliable fast model
-        if model_id != "openai/gpt-oss-120b":
-            try:
-                fallback_msgs = [{"role": "system", "content": system}] + messages
-                resp = groq_client.chat.completions.create(
-                    model="openai/gpt-oss-120b",
-                    max_tokens=4096,
-                    temperature=0.6,
-                    messages=fallback_msgs,
-                )
-                result = clean_response(resp.choices[0].message.content or "")
-                return f"[Fallback to openai/gpt-oss-120b]\n\n{result}"
-            except Exception as e2:
-                return "❌ Something went wrong. Please try again."
-        return "❌ Something went wrong. Please try again."
+    ans = LLM.complete(mode, all_msgs, max_tokens=4096, temperature=0.6,
+                       reasoning_effort=REASONING_EFFORT.get(mode))
+    # Always strip any leaked reasoning tags
+    ans.text = clean_response(ans.text)
+    if not ans.text:  # the answer was only reasoning tags
+        raise ProvidersUnavailable([ProviderError(ans.provider, 200, "empty answer", busy=False)])
+    if key:
+        ANSWER_CACHE.put(key, ans)
+    return ans
 
 
 # ═══════════════════════════════════════════════════════
@@ -554,12 +587,18 @@ def cve_lookup(keyword: str) -> dict:
                 cve_data = i["cve"]
                 desc = cve_data["descriptions"][0]["value"][:150] + "…" if cve_data.get("descriptions") else "?"
                 metrics = cve_data.get("metrics", {})
-                severity = "?"
-                if metrics.get("cvssMetricV31"):
-                    severity = metrics["cvssMetricV31"][0]["cvssData"].get("baseSeverity", "?")
-                elif metrics.get("cvssMetricV2"):
-                    severity = metrics["cvssMetricV2"][0].get("baseSeverity", "?")
-                cves.append({"id": cve_data["id"], "description": desc, "severity": severity})
+                severity, score = "?", None
+                for key in ("cvssMetricV31", "cvssMetricV30"):
+                    if metrics.get(key):
+                        cvss = metrics[key][0]["cvssData"]
+                        severity, score = cvss.get("baseSeverity", "?"), cvss.get("baseScore")
+                        break
+                else:
+                    if metrics.get("cvssMetricV2"):
+                        severity = metrics["cvssMetricV2"][0].get("baseSeverity", "?")
+                        score = metrics["cvssMetricV2"][0].get("cvssData", {}).get("baseScore")
+                cves.append({"id": cve_data["id"], "description": desc, "severity": severity, "score": score,
+                             "published": cve_data.get("published", "")[:10]})
             return {"ok": True, "cves": cves}
         return {"ok": False, "error": f"NVD HTTP {r.status_code}"}
     except Exception as e:
@@ -677,17 +716,19 @@ SUSPICIOUS_PATTERNS = [
 def _log_analyze(text: str) -> dict:
     if not text:
         return {"ok": False, "error": "No log content provided."}
-    findings, lines, hits = [], text.splitlines(), 0
-    for line in lines:
+    findings, events, lines, hits = [], [], text.splitlines(), 0
+    for n, line in enumerate(lines, 1):
         lower = line.lower()
         for pat, tag, desc in SUSPICIOUS_PATTERNS:
             if pat in lower:
                 findings.append(f"{tag}  {desc}\n   → {line.strip()}")
+                level = "high" if tag.startswith("🔴") else "medium" if tag.startswith("🟠") else "low"
+                events.append({"line_no": n, "level": level, "tag": tag[2:].strip(), "desc": desc, "line": line.strip()[:500]})
                 hits += 1; break
     summary = f"📊 Scanned {len(lines)} lines · {hits} event(s) found\n{'─'*52}"
     if not findings:
         findings.append("✅ No suspicious patterns detected.")
-    return {"ok": True, "analysis": [summary] + findings}
+    return {"ok": True, "analysis": [summary] + findings, "lines": len(lines), "events": events[:200]}
 
 
 def _dns_lookup(domain: str) -> dict:
@@ -916,6 +957,8 @@ def chat(data: dict, request: Request):
     try:
         message       = data.get("message","").strip()
         mode          = data.get("mode","auto")
+        if mode == "think":  # the Think tab sends "think"; the model map calls it "thinking"
+            mode = "thinking"
         personality   = data.get("personality","expert")
         custom_prompt = data.get("customPrompt","").strip()
         top_k         = int(data.get("topK", 5))
@@ -936,7 +979,7 @@ def chat(data: dict, request: Request):
         if image_b64:
             mode = "vision"
         elif mode == "auto":
-            orch        = orchestrate(message)
+            orch        = orchestrate(message, scope=owner_of(request))
             mode        = orch.get("best_mode","fast")
             agent_tools = orch.get("needs_tools",[]) if agent_mode else []
         elif image_b64:
@@ -951,6 +994,12 @@ def chat(data: dict, request: Request):
 
         # 4. Memory
         history         = get_recent_history(sid, n=6)
+        user_id         = current_user_id(request)
+        if not history and user_id:
+            try:
+                history = saved_history(user_id, data.get("chatId", ""))
+            except Exception as e:
+                print("Could not load saved history:", repr(e))
         context_summary = session_memory[sid]["context_summary"]
         notes           = session_memory[base_sid]["notes"]
         notes_text      = "\n".join(f"• {n['text']}" for n in notes) if notes else ""
@@ -977,38 +1026,53 @@ def chat(data: dict, request: Request):
         user_content  = message or "Analyze the provided image."
         messages_list = history + [{"role": "user", "content": user_content}]
 
-        # 7. LLM call
-        answer = llm_call(mode=mode, messages=messages_list, system=system_prompt,
-                          image_b64=image_b64, image_mime=image_mime)
+        # 7. LLM call. Live tool results change from run to run, so those answers are not cached.
+        try:
+            result = llm_call(mode=mode, messages=messages_list, system=system_prompt,
+                              image_b64=image_b64, image_mime=image_mime,
+                              cache_scope=None if agent_results else owner_of(request))
+        except ProvidersUnavailable as e:
+            print("No provider could answer:", e)
+            return {
+                "ok": False, "busy": e.busy, "mode_used": "limit" if e.busy else "error",
+                "response": e.user_message, "rag_used": False, "sources": [],
+                "agent_tools": agent_tools, "tool_output": agent_results,
+            }
 
         # 8. Final safety clean (strip any leaked think tags)
-        answer = clean_response(answer)
+        answer = clean_response(result.text)
 
         # 9. Update memory
         add_to_memory(sid, "user",      message or "[image]")
         add_to_memory(sid, "assistant", answer)
+        if user_id and data.get("chatId"):
+            try:
+                save_chat_messages(user_id, data["chatId"], data.get("title") or message[:40] or "Image", [
+                    ("user", message or "[image]", None),
+                    ("assistant", answer, {"mode": mode, "tools": agent_tools, "src": sources,
+                                           "out": (agent_results or "")[:20000]}),
+                ])
+            except Exception as e:
+                print("Could not save chat:", repr(e))
 
         # Rolling summary every 10 messages
-        if len(session_memory[sid]["messages"]) % 10 == 0 and groq_client:
+        if len(session_memory[sid]["messages"]) % 10 == 0 and LLM.configured:
             try:
                 recent_text = "\n".join(
                     f"{m['role']}: {m['content'][:200]}"
                     for m in session_memory[sid]["messages"][-10:]
                 )
-                sum_resp = groq_client.chat.completions.create(
-                    model="openai/gpt-oss-120b", max_tokens=300, temperature=0,
-                    messages=[
-                        {"role":"system","content":"Summarize this cybersecurity conversation in 3-5 bullet points. Focus on: investigation targets, findings, tools used, conclusions reached."},
-                        {"role":"user","content":recent_text},
-                    ]
-                )
-                session_memory[sid]["context_summary"] = clean_response(sum_resp.choices[0].message.content)
+                summary = LLM.complete("summary", [
+                    {"role":"system","content":"Summarize this cybersecurity conversation in 3-5 bullet points. Focus on: investigation targets, findings, tools used, conclusions reached."},
+                    {"role":"user","content":recent_text},
+                ], max_tokens=600, temperature=0, reasoning_effort=REASONING_EFFORT["summary"], only=("groq",))
+                session_memory[sid]["context_summary"] = clean_response(summary.text)
             except Exception:
-                pass
+                pass  # the summary is optional; skip it when Groq is busy
 
         return {
             "ok": True, "mode_used": mode,
-            "model": MODEL_MAP.get(mode, MODEL_MAP["fast"])[1],
+            "model": result.model, "provider": result.provider, "cached": result.cached,
             "response": answer, "rag_used": rag_used,
             "sources": sources, "agent_tools": agent_tools, "tool_output": agent_results,
             "orchestrated": bool(orch), "orch_reason": orch.get("reasoning",""),
@@ -1020,6 +1084,107 @@ def chat(data: dict, request: Request):
             "response": "❌ Something went wrong. Please try again.",
             "rag_used": False, "sources": [],
         }
+
+
+# ── SAVED CHATS ───────────────────────────────────────
+
+@app.get("/chats")
+def list_chats(request: Request):
+    user_id = current_user_id(request)
+    if not user_id:
+        return {"ok": False, "chats": []}
+    prefix = f"u{user_id}:"
+    with SessionLocal() as db:
+        rows = (db.query(Chat).filter(Chat.user_id == user_id)
+                .order_by(Chat.updated_at.desc()).limit(100).all())
+        counts = {cid: n for cid, n in db.query(Message.chat_id, func.count(Message.id))
+                  .filter(Message.chat_id.in_([r.id for r in rows])).group_by(Message.chat_id).all()} if rows else {}
+    return {"ok": True, "chats": [{"id": r.id[len(prefix):], "title": r.title or "New chat", "pin": bool(r.pinned),
+                                   "updated": r.updated_at or 0, "count": counts.get(r.id, 0)} for r in rows]}
+
+
+@app.get("/chats/{chat_id}")
+def get_chat(chat_id: str, request: Request):
+    user_id = current_user_id(request)
+    if not user_id:
+        return {"ok": False, "messages": []}
+    key = chat_key(user_id, chat_id)
+    with SessionLocal() as db:
+        chat = db.get(Chat, key)
+        if not chat or chat.user_id != user_id:
+            return {"ok": False, "messages": []}
+        rows = db.query(Message).filter(Message.chat_id == key).order_by(Message.id).all()
+    out = []
+    for r in rows:
+        if r.role == "user":
+            out.append({"r": "u", "t": r.content or ""})
+        else:
+            try:
+                meta = json.loads(r.meta) if r.meta else {}
+            except Exception:
+                meta = {}
+            out.append({"r": "b", "t": r.content or "", "mode": meta.get("mode", ""), "tools": meta.get("tools", []),
+                        "src": meta.get("src", []), "out": meta.get("out", "")})
+    return {"ok": True, "title": chat.title, "pin": bool(chat.pinned), "messages": out}
+
+
+@app.delete("/chats/{chat_id}")
+def delete_chat(chat_id: str, request: Request):
+    user_id = current_user_id(request)
+    if not user_id:
+        return {"ok": False}
+    key = chat_key(user_id, chat_id)
+    with SessionLocal() as db:
+        db.query(Message).filter(Message.chat_id == key).delete()
+        db.query(Chat).filter(Chat.id == key, Chat.user_id == user_id).delete()
+        db.commit()
+    for k in [k for k in list(session_memory) if k.endswith(":" + str(chat_id)[:40])]:
+        del session_memory[k]
+    return {"ok": True}
+
+
+@app.post("/chats/{chat_id}/pin")
+def pin_chat(chat_id: str, data: dict, request: Request):
+    user_id = current_user_id(request)
+    if not user_id:
+        return {"ok": False}
+    with SessionLocal() as db:
+        chat = db.get(Chat, chat_key(user_id, chat_id))
+        if chat and chat.user_id == user_id:
+            chat.pinned = 1 if data.get("pin") else 0
+            db.commit()
+    return {"ok": True}
+
+
+@app.post("/chats/import")
+def import_chats(data: dict, request: Request):
+    """Copies chats kept in this browser into the account, once, so nothing is lost when saving moves to the server."""
+    user_id = current_user_id(request)
+    if not user_id:
+        return {"ok": False, "imported": 0}
+    n = 0
+    for c in (data.get("chats") or [])[:60]:
+        cid, msgs = str(c.get("id", ""))[:40], (c.get("msgs") or [])[:200]
+        if not cid or not msgs:
+            continue
+        with SessionLocal() as db:
+            if db.get(Chat, chat_key(user_id, cid)):
+                continue
+        items = []
+        for m in msgs:
+            t = str(m.get("t", ""))[:20000]
+            if m.get("r") == "u":
+                items.append(("user", t, None))
+            else:
+                items.append(("assistant", t, {"mode": str(m.get("mode", ""))[:20], "tools": m.get("tools", [])[:10],
+                                               "src": m.get("src", [])[:10], "out": str(m.get("out", ""))[:20000]}))
+        save_chat_messages(user_id, cid, str(c.get("title", ""))[:80], items)
+        if c.get("pin"):
+            with SessionLocal() as db:
+                db.get(Chat, chat_key(user_id, cid)).pinned = 1
+                db.commit()
+        n += 1
+    return {"ok": True, "imported": n}
 
 
 # ── VISION ────────────────────────────────────────────
@@ -1040,7 +1205,10 @@ def analyze_image(
             system=PERSONALITY_PROMPTS["analyst"],
             image_b64=b64, image_mime=mime,
         )
-        return {"ok": True, "analysis": answer, "mode_used": "vision"}
+        return {"ok": True, "analysis": answer.text, "mode_used": "vision", "model": answer.model}
+    except ProvidersUnavailable as e:
+        print("No provider could answer:", e)
+        return {"ok": False, "busy": e.busy, "error": e.user_message}
     except Exception as e:
         return {"ok": False, "error": "Something went wrong. Please try again."}
 
@@ -1064,6 +1232,13 @@ def upload(request: Request, file: UploadFile = File(...)):
             os.remove(filepath)
             return {"ok": False, "message": "Only PDF, TXT and DOCX files with readable text work."}
         n = add_to_rag(text, name, owner)
+        try:
+            with SessionLocal() as db:
+                db.query(Document).filter(Document.owner == owner, Document.filename == name).delete()
+                db.add(Document(owner=owner, filename=name, content=text, created_at=time.time()))
+                db.commit()
+        except Exception as e:
+            print("Could not save document:", repr(e))
         return {"ok": True, "message": f"{name} indexed ({n} chunks).", "chunks": n}
     except Exception as e:
         return {"ok": False, "message": "Something went wrong. Please try again."}
@@ -1072,8 +1247,16 @@ def upload(request: Request, file: UploadFile = File(...)):
 @app.get("/books")
 def books(request: Request):
     owner = owner_of(request)
-    folder = os.path.join(UPLOAD_DIR, owner) if owner else ""
-    return {"ok": True, "books": sorted(os.listdir(folder)) if os.path.isdir(folder) else []}
+    if not owner:
+        return {"ok": True, "books": []}
+    folder = os.path.join(UPLOAD_DIR, owner)
+    names = set(os.listdir(folder)) if os.path.isdir(folder) else set()
+    try:
+        with SessionLocal() as db:
+            names |= {d.filename for d in db.query(Document.filename).filter(Document.owner == owner).all()}
+    except Exception as e:
+        print("Could not list documents:", repr(e))
+    return {"ok": True, "books": sorted(names)}
 
 
 @app.delete("/delete-book/{filename}")
@@ -1085,7 +1268,11 @@ def delete_book(filename: str, request: Request):
     path = os.path.join(UPLOAD_DIR, owner, name)
     if os.path.isfile(path):
         os.remove(path)
-    remove_from_rag(owner, name)
+    with SessionLocal() as db:
+        db.query(Document).filter(Document.owner == owner, Document.filename == name).delete()
+        db.commit()
+    with rag_lock:
+        remove_from_rag(owner, name)
     return {"ok": True}
 
 
@@ -1095,7 +1282,8 @@ def delete_book(filename: str, request: Request):
 def intel_vt_url(data: dict):
     r = vt_url_check(data.get("url",""))
     if not r["ok"]: return {"ok": False, "error": r["error"]}
-    return {"ok": True, "result": f"VirusTotal URL Scan\n{'─'*40}\nMalicious:  {r['malicious']}\nSuspicious: {r['suspicious']}\nHarmless:   {r['harmless']}\nReputation: {r['reputation']}"}
+    return {"ok": True, "result": f"VirusTotal URL Scan\n{'─'*40}\nMalicious:  {r['malicious']}\nSuspicious: {r['suspicious']}\nHarmless:   {r['harmless']}\nReputation: {r['reputation']}",
+            "scan": {k: r[k] for k in ("malicious", "suspicious", "harmless", "reputation")}}
 
 @app.post("/intel/virustotal-hash")
 def intel_vt_hash(data: dict):
@@ -1122,7 +1310,8 @@ def intel_cve(data: dict):
     r = cve_lookup(data.get("keyword",""))
     if not r["ok"]: return {"ok": False, "error": r["error"]}
     lines = [f"• {c.get('id','?')}  [{c.get('severity','?')}]  {c.get('description','')}" for c in r["cves"]]
-    return {"ok": True, "result": f"CVE Lookup Results\n{'─'*40}\n" + ("\n".join(lines) if lines else "No CVEs found.")}
+    return {"ok": True, "result": f"CVE Lookup Results\n{'─'*40}\n" + ("\n".join(lines) if lines else "No CVEs found."),
+            "cves": r["cves"]}
 
 @app.post("/intel/hibp")
 def intel_hibp(data: dict):
@@ -1141,14 +1330,17 @@ Write plain text with no Markdown symbols. Never say a message is definitely saf
 
 
 @app.post("/tool/scam")
-def tool_scam(data: dict):
+def tool_scam(data: dict, request: Request):
     text = str(data.get("text", "")).strip()[:5000]
     if not text:
         return {"ok": False, "error": "Paste a message first."}
-    answer = llm_call("fast", [{"role": "user", "content": f"<message>\n{text}\n</message>"}], SCAM_PROMPT)
-    if answer.startswith("❌"):
-        return {"ok": False, "error": answer}
-    return {"ok": True, "result": answer}
+    try:
+        answer = llm_call("fast", [{"role": "user", "content": f"<message>\n{text}\n</message>"}], SCAM_PROMPT,
+                          cache_scope=owner_of(request))
+    except ProvidersUnavailable as e:
+        print("No provider could answer:", e)
+        return {"ok": False, "busy": e.busy, "error": e.user_message}
+    return {"ok": True, "result": answer.text}
 
 
 @app.post("/tool/hash")
@@ -1187,12 +1379,14 @@ def tool_headers(data: dict):
     out = f"HTTP {r['status']} · {len(r['headers'])} headers\n{'─'*46}\n{lines}"
     if missing: out += f"\n\n⚠ Missing security headers:\n" + "\n".join(f"  • {h}" for h in missing)
     else:        out += "\n\n✅ All common security headers present"
-    return {"ok": True, "result": out}
+    return {"ok": True, "result": out, "status": r["status"], "headers": r["headers"],
+            "missing_security_headers": missing, "checked_security_headers": SECURITY_HEADERS_LIST}
 
 @app.post("/tool/logs")
 def tool_logs(data: dict):
     r = _log_analyze(data.get("text",""))
-    return {"ok": r["ok"], "analysis": r.get("analysis",[]), "error": r.get("error","")}
+    return {"ok": r["ok"], "analysis": r.get("analysis",[]), "error": r.get("error",""),
+            "lines": r.get("lines", 0), "events": r.get("events", [])}
 
 @app.post("/tool/whois")
 def tool_whois(data: dict):

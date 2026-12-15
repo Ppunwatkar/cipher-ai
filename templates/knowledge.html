@@ -153,7 +153,7 @@
 <span aria-hidden="true" class="material-symbols-outlined text-[22px]">upload_file</span>
 </span>
 <span class="text-label-lg" data-design-text-token="label-lg">Drag and drop PDF, TXT, or DOCX</span>
-<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Files are stored on the server and clear when it restarts.</span>
+<span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Files are saved to your account and stay after the server restarts.</span>
 </div>
 <div class="flex flex-col gap-sm" id="file-list">
 
@@ -201,7 +201,7 @@
 </span>
 <div class="flex flex-col">
 <span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary" data-design-text-token="label-sm">Vector Index</span>
-<span class="text-label-lg" data-design-text-token="label-lg">In-memory · resets on restart</span>
+<span class="text-label-lg" data-design-text-token="label-lg">In-memory · rebuilt from saved files on restart</span>
 </div>
 </div>
 
@@ -240,8 +240,9 @@ function md0(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)
  t=t.replace(/`([^`\n]+)`/g,`<code class="${MDC.code}">$1</code>`).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6} (.+)$/gm,`<h3 class="${MDC.h}">$1</h3>`);
  t=t.replace(/(^|\n)((?:[-*] .+(?:\n|$))+)/g,(_,a,l)=>a+`<ul class="list-disc pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^[-*] /,"")+"</li>").join("")+"</ul>");
  t=t.replace(/(^|\n)((?:\d+\. .+(?:\n|$))+)/g,(_,a,l)=>a+`<ol class="list-decimal pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^\d+\. /,"")+"</li>").join("")+"</ol>");
- t=t.split(/\n{2,}/).map(p=>/^\s*(<(ul|ol|h3)|\u0000)/.test(p)?p:`<p class="${MDC.p}">`+p.replace(/\n/g,"<br>")+"</p>").join("");
- return t.replace(/\u0000(\d+)\u0000/g,(_,i)=>bl[i])}
+ t=t.replace(/(\u0000\d+\u0000|<ul[\s\S]*?<\/ul>|<ol[\s\S]*?<\/ol>|<h3[^>]*>[\s\S]*?<\/h3>)/g,"\n\n$1\n\n");
+ t=t.split(/\n{2,}/).map(p=>p.trim()).filter(Boolean).map(p=>/^(<(ul|ol|h3)|\u0000)/.test(p)?p:`<p class="${MDC.p}">`+p.replace(/\n/g,"<br>")+"</p>").join("");
+ return `<div class="md">${t.replace(/\u0000(\d+)\u0000/g,(_,i)=>bl[i])}</div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b){navigator.clipboard.writeText(b.closest("div[class]").parentElement.querySelector("pre").innerText);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1400)}});
 function setUserUI(){const n=ME?(ME.name||ME.email):"Guest";const a=$("#me-avatar"),m=$("#me-name");if(a)a.textContent=n.slice(0,2).toUpperCase();if(m)m.textContent=ME?n:"Guest · Log in"}
 (function chrome(){const root=document.documentElement;$("#theme-toggle-btn")?.addEventListener("click",()=>{root.classList.toggle("dark");try{localStorage.cipher_theme=root.classList.contains("dark")?"dark":"light"}catch{}});
@@ -269,7 +270,7 @@ load();
 </script><style>
 .md>*+*{margin-top:.6em}.md h1,.md h2,.md h3{font-weight:600}.md ul{list-style:disc;padding-left:1.4em}.md ol{list-style:decimal;padding-left:1.4em}
 .md table{display:block;overflow-x:auto;border-collapse:collapse}.md th,.md td{border:1px solid #8886;padding:4px 10px}
-.md pre{overflow-x:auto;padding:12px;border-radius:12px;background:#8882}.md code{font-family:monospace}.cp{font-size:12px;opacity:.7;display:block;margin-left:auto}
+.md pre{overflow-x:auto;padding:12px;border-radius:12px;background:#8882}.md code{font-family:monospace}.md :not(pre)>code{display:inline;white-space:break-spaces;word-break:break-word;padding:.1em .4em;border-radius:6px;background:rgba(127,127,127,.2);font-size:.88em}.cp{font-size:12px;opacity:.7;display:block;margin-left:auto}
 #nav-btn{display:none}
 body>div:has(>aside){height:100vh;height:100dvh;min-height:0!important}
 body>div:has(>aside)>main{min-height:0;overflow:auto}
@@ -297,6 +298,22 @@ body:has(#panel-login) input{padding-top:6px!important;padding-bottom:6px!import
 body:has(#panel-login) form button[type=submit]{padding-top:9px!important;padding-bottom:9px!important}
 @media(max-width:1023px){body:has(#panel-login) section{display:none}body:has(#panel-login) main{margin:0 auto}body:has(#panel-login) footer{flex-direction:column;text-align:center;padding-top:8px}}
 @media(max-height:760px){body:has(#panel-login) section>div,body:has(#panel-login) footer{display:none}}
+/* phones: one scroll per page, tool panel first, compact chat header */
+@media(max-width:1023px){
+body>div>main>div.overflow-y-auto{overflow:visible;flex:none}
+#tool-sheet:has(#t-in){order:-1}
+textarea,input,select{font-size:16px!important}
+#case-sheet-backdrop,#spotlight-backdrop{padding:12px!important}
+#case-sheet-backdrop>div{padding:16px!important;max-height:90dvh;overflow:auto}
+}
+@media(max-width:640px){
+#open-case-sheet-btn>span:not(.material-symbols-outlined){display:none}
+#open-case-sheet-btn{padding:6px 10px!important}
+#workspace-root header .mode-tab{padding:4px 9px!important}
+body>div>header nav a[href^="#"]{display:none}
+body>div>header{padding:8px 12px!important}
+body>div>header nav{gap:10px!important}
+}
 </style>
 <script>(function(){var s=document.querySelector("body>div>aside");if(!s)return;var b=document.createElement("button");b.id="nav-btn";b.textContent="☰";b.setAttribute("aria-label","Menu");document.body.appendChild(b);b.onclick=function(){document.body.classList.toggle("nav-open")};document.querySelector("body>div>main").addEventListener("click",function(){document.body.classList.remove("nav-open")})})();
 document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<1024&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>

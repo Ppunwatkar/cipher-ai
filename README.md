@@ -131,7 +131,7 @@ cipher-ai/
 ├── app.py
 ├── database.py
 ├── models.py
-├── rag_engine.py
+├── llm_providers.py   # Groq + OpenRouter fallback, answer cache
 ├── requirements.txt
 
 ├── templates/
@@ -204,31 +204,24 @@ Create:
 Example:
 
 ```env
+# Required
+DATABASE_URL=        # Neon Postgres connection string
+SESSION_SECRET=      # any long random string; keep it the same between deploys
+GROQ_API_KEY=        # main AI provider (free at console.groq.com)
 
-OPENAI_API_KEY=
+# Optional backup AI provider: used automatically when Groq is busy or at its limit
+OPENROUTER_API_KEY=  # free at openrouter.ai/keys
+OPENROUTER_MODEL=    # defaults to openrouter/free (any free model that is available)
 
-OPENROUTER_API_KEY=
+# Optional answer cache for repeated identical questions (per user, in memory)
+ANSWER_CACHE_TTL=    # seconds an answer is kept, default 21600 (6 hours); 0 turns it off
+ANSWER_CACHE_SIZE=   # most answers kept, default 300
 
-GROQ_API_KEY=
-
-ANTHROPIC_API_KEY=
-
-VT_API_KEY=
-
-SHODAN_API_KEY=
-
-HIBP_API_KEY=
-
-NVD_API_KEY=
-
+# Optional (the matching tools say "not configured" without them)
+VIRUSTOTAL_API_KEY=
 ABUSEIPDB_API_KEY=
-
-DATABASE_URL=
-
-GOOGLE_CLIENT_ID=
-
-GOOGLE_CLIENT_SECRET=
-
+SHODAN_API_KEY=
+HIBP_API_KEY=
 ```
 
 ---
@@ -263,25 +256,35 @@ cloudflared tunnel --url http://localhost:8000
 
 # Supported Models
 
-Current recommended configuration:
+Main provider is Groq (free tier). Models per mode are set in `MODEL_MAP` in `app.py`:
 
-### FAST
+| Mode | Groq model |
+|---|---|
+| FAST | `openai/gpt-oss-20b` (low reasoning) |
+| CODE | `openai/gpt-oss-120b` (medium reasoning) |
+| THINK | `openai/gpt-oss-120b` (high reasoning) |
+| VISION | `qwen/qwen3.8-27b` |
+| Agent mode router | `openai/gpt-oss-20b` |
 
-```
-llama-3.3-70b-versatile
-```
+## Fallback
 
-### THINK
+`llm_providers.py` tries each provider in order. When Groq is rate limited, out of
+quota or down, the same request goes to OpenRouter's free router (`openrouter/free`),
+if `OPENROUTER_API_KEY` is set. When every provider is busy, the chat shows
+"CIPHER is busy or at its free limit right now. Please try again in a few minutes."
 
-```
-deepseek-r1-distill-llama-70b
-```
+The Agent mode router and the conversation summary run on Groq only, so they never use
+up OpenRouter's smaller free allowance (50 requests a day on a free account).
 
-### CODE
+To add another OpenAI-compatible provider (for example Gemini), add one `Provider(...)`
+entry in `build_providers()` in `llm_providers.py`; there is a commented example.
 
-```
-deepseek/deepseek-r1
-```
+## Answer cache
+
+Repeated identical questions from the same signed-in user are answered from memory,
+without using a request. The cache key includes the user, mode, personality, document
+context and recent history, so one user's answers never reach another user. Answers that
+use live tool results or images are never cached. The cache is cleared on every restart.
 
 ---
 

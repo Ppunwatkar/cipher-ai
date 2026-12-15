@@ -183,27 +183,27 @@
 <div class="flex flex-col gap-sm pt-sm border-t border-black/10 dark:border-white/10">
 <span class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary px-sm" data-design-text-token="label-sm">Security Control Center</span>
 <div class="grid grid-cols-3 gap-sm">
-<button class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
+<button aria-label="Open JWT tool" data-go="/tools?t=jwt" class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
 <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-os-light-accent dark:text-os-dark-accent">key</span>
 <span class="text-label-sm" data-design-text-token="label-sm">JWT</span>
 </button>
-<button class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
+<button aria-label="Open Hash tool" data-go="/tools?t=hash" class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
 <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-os-light-accent dark:text-os-dark-accent">tag</span>
 <span class="text-label-sm" data-design-text-token="label-sm">Hash</span>
 </button>
-<button class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
+<button aria-label="Open Logs tool" data-go="/tools?t=logs" class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
 <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-os-light-accent dark:text-os-dark-accent">receipt_long</span>
 <span class="text-label-sm" data-design-text-token="label-sm">Logs</span>
 </button>
-<button class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
+<button aria-label="Open URL tool" data-go="/tools?t=vu" class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
 <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-os-light-accent dark:text-os-dark-accent">link</span>
 <span class="text-label-sm" data-design-text-token="label-sm">URL</span>
 </button>
-<button class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
+<button aria-label="Open DNS tool" data-go="/tools?t=dns" class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
 <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-os-light-accent dark:text-os-dark-accent">dns</span>
 <span class="text-label-sm" data-design-text-token="label-sm">DNS</span>
 </button>
-<button class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
+<button aria-label="Open CVE tool" data-go="/tools?t=cve" class="p-sm rounded-panel bg-os-light-surface-2/70 dark:bg-os-dark-surface-2/70 hover:bg-os-light-surface-2 dark:hover:bg-os-dark-surface-2 flex flex-col items-center gap-xs transition-transform duration-spring-fast ease-spring active:scale-95" type="button">
 <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-os-light-accent dark:text-os-dark-accent">bug_report</span>
 <span class="text-label-sm" data-design-text-token="label-sm">CVE</span>
 </button>
@@ -360,8 +360,9 @@ function md0(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)
  t=t.replace(/`([^`\n]+)`/g,`<code class="${MDC.code}">$1</code>`).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6} (.+)$/gm,`<h3 class="${MDC.h}">$1</h3>`);
  t=t.replace(/(^|\n)((?:[-*] .+(?:\n|$))+)/g,(_,a,l)=>a+`<ul class="list-disc pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^[-*] /,"")+"</li>").join("")+"</ul>");
  t=t.replace(/(^|\n)((?:\d+\. .+(?:\n|$))+)/g,(_,a,l)=>a+`<ol class="list-decimal pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^\d+\. /,"")+"</li>").join("")+"</ol>");
- t=t.split(/\n{2,}/).map(p=>/^\s*(<(ul|ol|h3)|\u0000)/.test(p)?p:`<p class="${MDC.p}">`+p.replace(/\n/g,"<br>")+"</p>").join("");
- return t.replace(/\u0000(\d+)\u0000/g,(_,i)=>bl[i])}
+ t=t.replace(/(\u0000\d+\u0000|<ul[\s\S]*?<\/ul>|<ol[\s\S]*?<\/ol>|<h3[^>]*>[\s\S]*?<\/h3>)/g,"\n\n$1\n\n");
+ t=t.split(/\n{2,}/).map(p=>p.trim()).filter(Boolean).map(p=>/^(<(ul|ol|h3)|\u0000)/.test(p)?p:`<p class="${MDC.p}">`+p.replace(/\n/g,"<br>")+"</p>").join("");
+ return `<div class="md">${t.replace(/\u0000(\d+)\u0000/g,(_,i)=>bl[i])}</div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b){navigator.clipboard.writeText(b.closest("div[class]").parentElement.querySelector("pre").innerText);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1400)}});
 function setUserUI(){const n=ME?(ME.name||ME.email):"Guest";const a=$("#me-avatar"),m=$("#me-name");if(a)a.textContent=n.slice(0,2).toUpperCase();if(m)m.textContent=ME?n:"Guest · Log in"}
 (function chrome(){const root=document.documentElement;$("#theme-toggle-btn")?.addEventListener("click",()=>{root.classList.toggle("dark");try{localStorage.cipher_theme=root.classList.contains("dark")?"dark":"light"}catch{}});
@@ -390,7 +391,7 @@ $$(".mode-tab").forEach(t=>t.onclick=()=>setMode(t.textContent.trim().toLowerCas
 function renderList(){const L=$("#chat-list"),g=(l,t)=>l.length?`<span class="${CLS.label}">${t}</span>`+l.map(c=>`<div role="button" tabindex="0" data-id="${c.id}" class="chat-item group ${c.id===cur?CLS.active:CLS.idle}"><span class="flex-1 truncate">${esc(c.title)}</span><span class="chat-actions flex gap-1"><span class="material-symbols-outlined text-[16px]" data-pin="${c.id}" title="Pin">push_pin</span><span class="material-symbols-outlined text-[16px]" data-del="${c.id}" title="Delete">delete</span></span></div>`).join(""):"";
  L.innerHTML=g(chats.filter(c=>c.pin),"Pinned")+g(chats.filter(c=>!c.pin),"Recent")||`<span class="${CLS.label}">No chats yet</span>`;$("#chat-title").textContent=cc()?.title||"New chat"}
 $("#chat-list").addEventListener("click",e=>{const p=e.target.closest("[data-pin]"),d=e.target.closest("[data-del]"),i=e.target.closest(".chat-item");
- if(p){const c=chats.find(x=>x.id===p.dataset.pin);c.pin=!c.pin;save();renderList()}else if(d){chats=chats.filter(c=>c.id!==d.dataset.del);if(cur===d.dataset.del)cur=null;save();renderList();renderChat()}else if(i){cur=i.dataset.id;renderList();renderChat()}});
+ if(p){const c=chats.find(x=>x.id===p.dataset.pin);c.pin=!c.pin;save();renderList();if(ME)J("/chats/"+encodeURIComponent(c.id)+"/pin",{pin:c.pin}).catch(()=>{})}else if(d){const id=d.dataset.del;chats=chats.filter(c=>c.id!==id);if(cur===id)cur=null;save();renderList();renderChat();if(ME)fetch("/chats/"+encodeURIComponent(id),{method:"DELETE"}).catch(()=>{})}else if(i){cur=i.dataset.id;renderList();renderChat()}});
 $("#new-chat-btn").onclick=()=>{cur=null;renderList();renderChat();ta.focus()};
 /* messages */
 function userEl(t){const e=TPL("tpl-user");e.querySelector("p").textContent=t;return e}
@@ -398,7 +399,15 @@ function botEl(m){const e=TPL("tpl-bot");e.querySelector("[data-mode]").textCont
  const tools=m.tools||[],src=m.src||[];if(tools.length||src.length){const ev=e.querySelector("[data-ev]");ev.classList.remove("hidden");ev.innerHTML=tools.map(t=>`<div class="${CLS.cell}"><span class="${CLS.cl}">Tool run</span><span class="${CLS.cv}">${esc(String(t).replace(/_/g," "))}</span></div>`).join("")+src.map(s=>`<div class="${CLS.cell}" title="${esc(s.snippet||"")}"><span class="${CLS.cl}">Source</span><span class="${CLS.cv}">${esc(s.filename)}</span></div>`).join("")}
  if(m.out){const x=document.createElement("details");x.innerHTML="<summary>Tool results</summary>";const p=document.createElement("pre");p.style.cssText="white-space:pre-wrap;word-break:break-word";p.textContent=m.out;x.append(p);e.append(x)}
  e.dataset.raw=m.t;return e}
-function renderChat(){const c=cc(),has=c&&c.msgs.length;stream.classList.toggle("hidden",!has);empty.classList.toggle("hidden",!!has);stream.innerHTML="";
+/* saved chats: the account keeps them on the server; this browser keeps a copy */
+async function syncChats(){if(!ME)return;try{let d=await(await fetch("/chats")).json();if(!d.ok)return;
+ const have=new Set(d.chats.map(c=>c.id)),local=chats.filter(c=>!have.has(c.id)&&c.msgs&&c.msgs.length);
+ if(local.length){const r=await J("/chats/import",{chats:local}).catch(()=>({}));if(r.imported)d=await(await fetch("/chats")).json()}
+ const byId=Object.fromEntries(chats.map(c=>[c.id,c])),ids=new Set(d.chats.map(c=>c.id));
+ chats=[...chats.filter(c=>!ids.has(c.id)&&c.msgs&&c.msgs.length),...d.chats.map(x=>{const l=byId[x.id];return{id:x.id,title:x.title,pin:x.pin,n:x.count,msgs:l&&l.msgs.length>=x.count?l.msgs:[]}})];
+ save();renderList();renderChat()}catch{}}
+async function loadSaved(c){if(c.loading)return;c.loading=true;try{const d=await(await fetch("/chats/"+encodeURIComponent(c.id))).json();if(d.ok&&d.messages.length>c.msgs.length){c.msgs=d.messages;save();if(cc()===c)renderChat()}}catch{}c.loading=false}
+function renderChat(){const c=cc(),has=c&&c.msgs.length;if(c&&ME&&(c.n||0)>c.msgs.length)loadSaved(c);stream.classList.toggle("hidden",!has);empty.classList.toggle("hidden",!!has);stream.innerHTML="";
  if(has)c.msgs.forEach(m=>stream.append(m.r==="u"?userEl(m.t):botEl(m)));scroller.scrollTop=1e9;
  const n=P.name||ME?.name;$("#empty-chat-view h2").textContent=n?"Hello, "+n+". What would you like to investigate?":"What would you like to investigate?"}
 function pill(tools){const l=$("#scan-pill-label");l.textContent=tools.length?`${tools.length} tool${tools.length>1?"s":""} run · ${tools.map(t=>String(t).replace(/_/g," ")).join(", ")}`:"Ready"}
@@ -408,7 +417,7 @@ atts.onclick=e=>{const a=e.target.closest("[data-rd]");if(a)docs.splice(+a.datas
 $("#attach-btn").onclick=()=>$("#f-any").click();
 $("#f-any").onchange=e=>{[...e.target.files].forEach(f=>{if(f.type.startsWith("image/")){const r=new FileReader();r.onload=()=>{img={name:f.name,mime:f.type,b64:r.result.split(",")[1]};renderAtts()};r.readAsDataURL(f)}else docs.push(f)});e.target.value="";renderAtts()};
 async function uploadDocs(list){let ok=0;for(const f of list){const fd=new FormData();fd.append("file",f);try{const d=await(await fetch("/upload",{method:"POST",body:fd})).json();d.ok?ok++:toast(f.name+": "+(d.message||"failed"))}catch{toast("Upload failed: "+f.name)}}if(ok)toast(ok+" file(s) indexed");return ok}
-async function loadFiles(){try{const d=await(await fetch("/books")).json(),L=$("#case-files"),b=d.books||[];$("#case-count").textContent=b.length?`${b.length} file${b.length>1?"s":""} indexed for this server session`:"No files indexed yet. Use + to add documents.";L.innerHTML=b.map(f=>{const r=TPL("tpl-file");r.querySelector("[data-name]").textContent=f;return r.outerHTML}).join("")}catch{}}
+async function loadFiles(){try{const d=await(await fetch("/books")).json(),L=$("#case-files"),b=d.books||[];$("#case-count").textContent=b.length?`${b.length} file${b.length>1?"s":""} saved to your account`:"No files indexed yet. Use + to add documents.";L.innerHTML=b.map(f=>{const r=TPL("tpl-file");r.querySelector("[data-name]").textContent=f;return r.outerHTML}).join("")}catch{}}
 /* send */
 const grow=()=>{ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,180)+"px"};ta.addEventListener("input",grow);
 ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});sendB.onclick=send;
@@ -422,6 +431,7 @@ async function send(){if(busy)return;const text=ta.value.trim();if(!text&&!img&&
   const d=await J("/chat",body);c.msgs.push({r:"b",t:d.response||"No response.",mode:d.mode_used||mode,tools:d.agent_tools||[],out:d.tool_output||"",src:d.sources||[]});pill(d.agent_tools||[])}
  catch(e){c.msgs.push({r:"b",t:"Something went wrong: "+e.message,mode:"error"});pill([])}
  save();renderChat();busy=false;sendB.disabled=false;ta.focus()}
+$$("[data-go]").forEach(b=>b.onclick=()=>{location.href=b.dataset.go});
 $$("#empty-chat-view button").forEach(b=>b.onclick=()=>{ta.value=b.dataset.q||b.textContent.trim();send()});
 /* spotlight */
 const ACTS=[["Open tools & threat intel","/tools"],["Knowledge & images","/knowledge"],["Settings","/settings"],["Toggle light / dark",()=>$("#theme-toggle-btn").click()],["New chat",()=>$("#new-chat-btn").click()],...["JWT","Hash","Logs","URL","DNS","CVE"].map(n=>["Tool: "+n,"/tools?t="+({JWT:"jwt",Hash:"hash",Logs:"logs",URL:"vu",DNS:"dns",CVE:"cve"})[n]])];
@@ -433,13 +443,13 @@ $("#spot-list").onclick=e=>{const b=e.target.closest("[data-i]");if(b)run(spotIt
 function run(x){closeSpot();typeof x.f==="string"?location.href=x.f:x.f()}
 /* init */
 const pre=sessionStorage.getItem("cipher_prefill");if(pre){sessionStorage.removeItem("cipher_prefill");ta.value=pre;grow()}
-window.onMe=renderChat;renderList();renderChat();pill([]);
+window.onMe=()=>{renderChat();syncChats()};renderList();renderChat();pill([]);
 
 })();
 </script><style>
 .md>*+*{margin-top:.6em}.md h1,.md h2,.md h3{font-weight:600}.md ul{list-style:disc;padding-left:1.4em}.md ol{list-style:decimal;padding-left:1.4em}
 .md table{display:block;overflow-x:auto;border-collapse:collapse}.md th,.md td{border:1px solid #8886;padding:4px 10px}
-.md pre{overflow-x:auto;padding:12px;border-radius:12px;background:#8882}.md code{font-family:monospace}.cp{font-size:12px;opacity:.7;display:block;margin-left:auto}
+.md pre{overflow-x:auto;padding:12px;border-radius:12px;background:#8882}.md code{font-family:monospace}.md :not(pre)>code{display:inline;white-space:break-spaces;word-break:break-word;padding:.1em .4em;border-radius:6px;background:rgba(127,127,127,.2);font-size:.88em}.cp{font-size:12px;opacity:.7;display:block;margin-left:auto}
 #nav-btn{display:none}
 body>div:has(>aside){height:100vh;height:100dvh;min-height:0!important}
 body>div:has(>aside)>main{min-height:0;overflow:auto}
@@ -467,6 +477,22 @@ body:has(#panel-login) input{padding-top:6px!important;padding-bottom:6px!import
 body:has(#panel-login) form button[type=submit]{padding-top:9px!important;padding-bottom:9px!important}
 @media(max-width:1023px){body:has(#panel-login) section{display:none}body:has(#panel-login) main{margin:0 auto}body:has(#panel-login) footer{flex-direction:column;text-align:center;padding-top:8px}}
 @media(max-height:760px){body:has(#panel-login) section>div,body:has(#panel-login) footer{display:none}}
+/* phones: one scroll per page, tool panel first, compact chat header */
+@media(max-width:1023px){
+body>div>main>div.overflow-y-auto{overflow:visible;flex:none}
+#tool-sheet:has(#t-in){order:-1}
+textarea,input,select{font-size:16px!important}
+#case-sheet-backdrop,#spotlight-backdrop{padding:12px!important}
+#case-sheet-backdrop>div{padding:16px!important;max-height:90dvh;overflow:auto}
+}
+@media(max-width:640px){
+#open-case-sheet-btn>span:not(.material-symbols-outlined){display:none}
+#open-case-sheet-btn{padding:6px 10px!important}
+#workspace-root header .mode-tab{padding:4px 9px!important}
+body>div>header nav a[href^="#"]{display:none}
+body>div>header{padding:8px 12px!important}
+body>div>header nav{gap:10px!important}
+}
 </style>
 <script>(function(){var s=document.querySelector("body>div>aside");if(!s)return;var b=document.createElement("button");b.id="nav-btn";b.textContent="☰";b.setAttribute("aria-label","Menu");document.body.appendChild(b);b.onclick=function(){document.body.classList.toggle("nav-open")};document.querySelector("body>div>main").addEventListener("click",function(){document.body.classList.remove("nav-open")})})();
 document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<1024&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>

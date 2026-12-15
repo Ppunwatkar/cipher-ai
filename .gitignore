@@ -1,0 +1,15 @@
+# Local virtualenvs
+cyberbot/
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Runtime data
+uploads/
+*.db
+
+# Secrets
+.env

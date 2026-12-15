@@ -304,8 +304,9 @@ function md0(t){const bl=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)
  t=t.replace(/`([^`\n]+)`/g,`<code class="${MDC.code}">$1</code>`).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6} (.+)$/gm,`<h3 class="${MDC.h}">$1</h3>`);
  t=t.replace(/(^|\n)((?:[-*] .+(?:\n|$))+)/g,(_,a,l)=>a+`<ul class="list-disc pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^[-*] /,"")+"</li>").join("")+"</ul>");
  t=t.replace(/(^|\n)((?:\d+\. .+(?:\n|$))+)/g,(_,a,l)=>a+`<ol class="list-decimal pl-5 ${MDC.p}">`+l.trim().split("\n").map(x=>"<li>"+x.replace(/^\d+\. /,"")+"</li>").join("")+"</ol>");
- t=t.split(/\n{2,}/).map(p=>/^\s*(<(ul|ol|h3)|\u0000)/.test(p)?p:`<p class="${MDC.p}">`+p.replace(/\n/g,"<br>")+"</p>").join("");
- return t.replace(/\u0000(\d+)\u0000/g,(_,i)=>bl[i])}
+ t=t.replace(/(\u0000\d+\u0000|<ul[\s\S]*?<\/ul>|<ol[\s\S]*?<\/ol>|<h3[^>]*>[\s\S]*?<\/h3>)/g,"\n\n$1\n\n");
+ t=t.split(/\n{2,}/).map(p=>p.trim()).filter(Boolean).map(p=>/^(<(ul|ol|h3)|\u0000)/.test(p)?p:`<p class="${MDC.p}">`+p.replace(/\n/g,"<br>")+"</p>").join("");
+ return `<div class="md">${t.replace(/\u0000(\d+)\u0000/g,(_,i)=>bl[i])}</div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b){navigator.clipboard.writeText(b.closest("div[class]").parentElement.querySelector("pre").innerText);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1400)}});
 function setUserUI(){const n=ME?(ME.name||ME.email):"Guest";const a=$("#me-avatar"),m=$("#me-name");if(a)a.textContent=n.slice(0,2).toUpperCase();if(m)m.textContent=ME?n:"Guest · Log in"}
 (function chrome(){const root=document.documentElement;$("#theme-toggle-btn")?.addEventListener("click",()=>{root.classList.toggle("dark");try{localStorage.cipher_theme=root.classList.contains("dark")?"dark":"light"}catch{}});
@@ -314,9 +315,46 @@ function setUserUI(){const n=ME?(ME.name||ME.email):"Guest";const a=$("#me-avata
 
 const CLS={"ta": "w-full p-md rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/15 dark:border-white/15 font-mono text-mono-md focus:border-os-light-accent dark:focus:border-os-dark-accent", "lbl": "text-label-lg", "pre": "p-md rounded-panel bg-os-light-surface dark:bg-os-dark-surface border border-black/10 dark:border-white/10 font-mono text-mono-md overflow-x-auto", "primary": "flex-1 py-md rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg text-center transition-transform duration-spring-fast ease-spring active:scale-95", "run": "w-full py-md rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg text-center transition-transform duration-spring-fast ease-spring active:scale-95", "secondary": "flex-1 py-md rounded-full bg-os-light-surface-2 dark:bg-os-dark-surface-2 border border-black/10 dark:border-white/10 transition-transform duration-spring-fast ease-spring active:scale-95", "h2": "text-headline-md", "sub": "text-body-md text-os-light-secondary dark:text-os-dark-secondary", "row": "flex"};
 if(CLS.mdc)Object.assign(MDC,CLS.mdc);
-const T={jwt:{n:"JWT Decoder",i:"key",u:"/tool/jwt",f:"text",ph:"Paste a JWT token",big:1},hash:{n:"Hash Generator",i:"tag",u:"/tool/hash",f:"text",ph:"Text to hash",sel:["mode",["sha256","sha1","md5"]]},pw:{n:"Password Strength",i:"password",u:"/tool/password",f:"text",ph:"Password to test (not stored)"},logs:{n:"Log Analyzer",i:"receipt_long",u:"/tool/logs",f:"text",ph:"Paste log lines",big:1},hdr:{n:"Header Scanner",i:"http",u:"/tool/headers",f:"text",ph:"https://example.com"},vu:{n:"URL Risk Check",i:"link",u:"/intel/virustotal-url",f:"url",ph:"https://suspicious.example",key:1},b64:{n:"Encode & Decode",i:"code",u:"/tool/base64",f:"text",ph:"Text",sel:["mode",["encode","decode"]]},who:{n:"WHOIS Lookup",i:"badge",u:"/tool/whois",f:"text",ph:"example.com"},cve:{n:"CVE Lookup",i:"bug_report",u:"/intel/cve",f:"keyword",ph:"Product name or CVE id",key:1},ip:{n:"IP Lookup",i:"public",u:"/intel/abuseipdb",f:"ip",ph:"8.8.8.8",key:1},sh:{n:"Shodan Host",i:"travel_explore",u:"/intel/shodan",f:"ip",ph:"8.8.8.8",key:1},dns:{n:"DNS Lookup",i:"dns",u:"/tool/dns",f:"text",ph:"example.com"},vh:{n:"Hash Reputation",i:"fingerprint",u:"/intel/virustotal-hash",f:"hash",ph:"MD5, SHA-1 or SHA-256",key:1},hb:{n:"Email Breach Check",i:"mark_email_unread",u:"/intel/hibp",f:"email",ph:"name@example.com",key:1}};
+const T={jwt:{n:"JWT Decoder",i:"key",u:"/tool/jwt",f:"text",ph:"Paste a JWT token",big:1},hash:{n:"Hash Generator",i:"tag",u:"/tool/hash",f:"text",ph:"Text to hash",sel:["mode",["sha256","sha1","md5"]]},pw:{n:"Password Strength",i:"password",u:"/tool/password",f:"text",ph:"Password to test (not stored)"},logs:{n:"Log Analyzer",i:"receipt_long",u:"/tool/logs",f:"text",ph:"Paste log lines",big:1},hdr:{n:"Header Scanner",i:"http",u:"/tool/headers",f:"text",ph:"https://example.com"},vu:{n:"URL Risk Check",i:"link",u:"/intel/virustotal-url",f:"url",ph:"https://suspicious.example",key:1},b64:{n:"Encode & Decode",i:"code",u:"/tool/base64",f:"text",ph:"Text",sel:["mode",["encode","decode"]]},who:{n:"WHOIS Lookup",i:"badge",u:"/tool/whois",f:"text",ph:"example.com"},cve:{n:"CVE Lookup",i:"bug_report",u:"/intel/cve",f:"keyword",ph:"Product name or CVE id"},ip:{n:"IP Lookup",i:"public",u:"/intel/abuseipdb",f:"ip",ph:"8.8.8.8",key:1},sh:{n:"Shodan Host",i:"travel_explore",u:"/intel/shodan",f:"ip",ph:"8.8.8.8",key:1},dns:{n:"DNS Lookup",i:"dns",u:"/tool/dns",f:"text",ph:"example.com"},vh:{n:"Hash Reputation",i:"fingerprint",u:"/intel/virustotal-hash",f:"hash",ph:"MD5, SHA-1 or SHA-256",key:1},hb:{n:"Email Breach Check",i:"mark_email_unread",u:"/intel/hibp",f:"email",ph:"name@example.com",key:1}};
 T.scam={n:"Scam Checker",i:"gpp_maybe",u:"/tool/scam",f:"text",ph:"Paste a suspicious email, SMS or WhatsApp message",big:1};
 (function(){const a=$('[data-tool="jwt"]');if(!a)return;const c=a.cloneNode(true);c.dataset.tool="scam";const s=c.querySelectorAll("span");s[1].textContent="gpp_maybe";s[2].textContent="Scam Checker";s[s.length-1].textContent="Check an email, SMS or WhatsApp message for warning signs";a.parentElement.prepend(c)})();
+/* structured tool results */
+const RC={cell:"p-md rounded-panel bg-os-light-surface dark:bg-os-dark-surface border border-black/10 dark:border-white/10",lab:"text-label-sm text-os-light-secondary dark:text-os-dark-secondary",mono:"font-mono text-mono-md break-all",tr:"border-t border-black/10 dark:border-white/10"};
+const TONE={high:["text-risk-high","error"],medium:["text-risk-medium","warning"],low:["text-os-light-secondary dark:text-os-dark-secondary","info"],safe:["text-risk-safe","check_circle"]};
+const badge=(word,k)=>`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-current text-label-sm font-medium ${TONE[k][0]}"><span aria-hidden="true" class="material-symbols-outlined text-[14px]">${TONE[k][1]}</span>${esc(word)}</span>`;
+const sec=(title,inner)=>`<section class="flex flex-col gap-2"><h3 class="${RC.lab}">${esc(title)}</h3>${inner}</section>`;
+const stat=(label,val,k)=>`<div class="${RC.cell} flex flex-col gap-1"><span class="${RC.lab}">${esc(label)}</span><span class="text-headline-md ${k?TONE[k][0]:""}">${esc(val)}</span></div>`;
+const kvTable=(o,extra)=>`<div class="${RC.cell} overflow-x-auto"><table class="w-full text-left"><tbody>${Object.entries(o||{}).map(([k,v],i)=>`<tr class="${i?RC.tr:""}"><td class="py-1.5 pr-3 align-top whitespace-nowrap ${RC.mono} ${RC.lab}">${esc(k)}</td><td class="py-1.5 ${RC.mono}">${esc(typeof v==="object"?JSON.stringify(v):v)}${extra?extra(k,v):""}</td></tr>`).join("")||`<tr><td class="${RC.lab}">Empty</td></tr>`}</tbody></table></div>`;
+const when=v=>typeof v==="number"&&v>1e9&&v<1e11?new Date(v*1000).toLocaleString():"";
+const R={
+ jwt:d=>{const h=d.header||{},p=d.payload||{},alg=String(h.alg||"?"),exp=d.expiry||"",warn=[];
+  if(/^none$/i.test(alg))warn.push("The algorithm is none, so the token has no signature and anyone can forge it.");
+  if(/^HS/i.test(alg))warn.push(alg+" uses a shared secret. The server should use a long random secret and accept only this algorithm.");
+  if(!("exp" in p))warn.push("There is no exp claim, so this token never expires.");
+  const ek=exp==="EXPIRED"?"high":exp==="Not expired"?"safe":"medium";
+  return `<div class="flex flex-wrap gap-2">${badge(exp==="EXPIRED"?"Expired":exp==="Not expired"?"Not expired":"No expiry",ek)}${badge("alg "+alg,/^none$/i.test(alg)?"high":"low")}</div>`
+   +sec("Header",kvTable(h))+sec("Payload claims",kvTable(p,(k,v)=>["exp","iat","nbf","auth_time"].includes(k)&&when(v)?`<div class="${RC.lab}">${esc(when(v))}</div>`:""))
+   +(warn.length?sec("Things to check",`<ul class="flex flex-col gap-1">${warn.map(w=>`<li class="text-body-md ${TONE.medium[0]}">${esc(w)}</li>`).join("")}</ul>`):"")
+   +`<p class="${RC.lab}">The signature was not verified. Decoding only shows what the token claims.</p>`},
+ pw:d=>{const s=+d.score||0,k=s<=2?"high":s<=4?"medium":"safe";
+  return `<div class="flex items-center justify-between gap-2">${badge(d.strength||"?",k)}<span class="${RC.lab}">${s} of 6 checks passed</span></div>`
+   +`<div class="flex gap-1" role="meter" aria-valuemin="0" aria-valuemax="6" aria-valuenow="${s}" aria-label="Password strength">${[1,2,3,4,5,6].map(i=>`<span class="h-2 flex-1 rounded-full ${i<=s?(k==="high"?"bg-risk-high":k==="medium"?"bg-risk-medium":"bg-risk-safe"):"bg-black/10 dark:bg-white/10"}"></span>`).join("")}</div>`
+   +((d.feedback||[]).length?sec("How to make it stronger",`<ul class="list-disc pl-5 flex flex-col gap-1 text-body-md">${d.feedback.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`):`<p class="text-body-md">It passes every check this tool runs.</p>`)},
+ hdr:d=>{if(!d.headers)return null;const low={};Object.entries(d.headers).forEach(([k,v])=>low[k.toLowerCase()]=v);const chk=d.checked_security_headers||[],miss=d.missing_security_headers||[];
+  return `<div class="grid grid-cols-3 gap-2">${stat("HTTP status",d.status,d.status>=400?"medium":null)}${stat("Present",chk.length-miss.length,"safe")}${stat("Missing",miss.length,miss.length?"high":null)}</div>`
+   +sec("Security headers",`<div class="${RC.cell} flex flex-col">${chk.map((h,i)=>{const v=low[h];return `<div class="flex items-start gap-2 py-1.5 ${i?RC.tr:""}"><span aria-hidden="true" class="material-symbols-outlined text-[18px] ${v!==undefined?TONE.safe[0]:TONE.high[0]}">${v!==undefined?"check_circle":"cancel"}</span><div class="min-w-0 flex-1"><div class="${RC.mono}">${esc(h)}</div><div class="${RC.lab} break-all">${v!==undefined?esc(v):"Missing"}</div></div></div>`}).join("")}</div>`)
+   +`<details class="${RC.cell}"><summary class="cursor-pointer text-label-lg">All ${Object.keys(d.headers).length} response headers</summary><div class="mt-2">${kvTable(d.headers)}</div></details>`},
+ logs:d=>{if(!Array.isArray(d.events))return null;const ev=d.events,c=l=>ev.filter(e=>e.level===l).length;
+  return `<div class="grid grid-cols-3 gap-2">${stat("Lines scanned",d.lines??"?")}${stat("High",c("high"),c("high")?"high":null)}${stat("Medium / low",c("medium")+c("low"),c("medium")?"medium":null)}</div>`
+   +(ev.length?sec("Events",`<div class="flex flex-col gap-2">${ev.map(e=>`<div class="${RC.cell} flex flex-col gap-1"><div class="flex flex-wrap items-center gap-2">${badge(e.tag,e.level)}<span class="text-label-lg">${esc(e.desc)}</span><span class="${RC.lab} ml-auto">line ${e.line_no}</span></div><code class="font-mono text-mono-md break-words ${RC.lab}">${esc(e.line)}</code></div>`).join("")}</div>`)
+   :`<p class="text-body-md">None of the known attack patterns matched. Patterns this tool does not know can still be present.</p>`)},
+ vu:d=>{const s=d.scan;if(!s)return null;const v=s.malicious>0?["Flagged as malicious by "+s.malicious+" engine"+(s.malicious>1?"s":""),"high"]:s.suspicious>0?["Flagged as suspicious by "+s.suspicious+" engine"+(s.suspicious>1?"s":""),"medium"]:["No engine flagged this URL","low"];
+  return `<div>${badge(v[0],v[1])}</div><div class="grid grid-cols-2 gap-2">${stat("Malicious",s.malicious,s.malicious?"high":null)}${stat("Suspicious",s.suspicious,s.suspicious?"medium":null)}${stat("Harmless",s.harmless)}${stat("Reputation",s.reputation,s.reputation<0?"high":null)}</div>`
+   +`<p class="${RC.lab}">From VirusTotal's last scan of this URL. No flags does not prove a link is safe.</p>`},
+ cve:d=>{if(!Array.isArray(d.cves))return null;if(!d.cves.length)return `<p class="text-body-md">No CVEs matched that search.</p>`;
+  const sk=s=>/CRITICAL|HIGH/i.test(s)?"high":/MEDIUM/i.test(s)?"medium":/LOW/i.test(s)?"low":"low";
+  return `<div class="flex flex-col gap-2">${d.cves.map(c=>`<div class="${RC.cell} flex flex-col gap-1"><div class="flex flex-wrap items-center gap-2"><a class="font-mono text-label-lg underline underline-offset-2" href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.id)}" target="_blank" rel="noopener noreferrer">${esc(c.id)}</a>${badge((c.severity&&c.severity!=="?"?c.severity:"No score")+(c.score!=null?" "+c.score:""),sk(c.severity))}<span class="${RC.lab} ml-auto">${esc(c.published||"")}</span></div><p class="text-body-md">${esc(c.description)}</p></div>`).join("")}</div><p class="${RC.lab}">Results from the NVD database.</p>`}
+};
 const side=$("#tool-sheet");let last=null;
 function showEmpty(){side.innerHTML=`<div class="${CLS.row} items-center"><h2 class="${CLS.h2}">Choose a tool</h2></div><p class="${CLS.sub}">Pick a card to run a check. Results can be sent straight to chat.</p>`}
 function open(id){const t=T[id];if(!t)return;$$("[data-tool]").forEach(b=>b.classList.toggle("ring-2",b.dataset.tool===id));last=null;history.replaceState(null,"","?t="+id);
@@ -327,9 +365,10 @@ function open(id){const t=T[id];if(!t)return;$$("[data-tool]").forEach(b=>b.clas
  <div id="t-out" aria-live="polite"></div>
  <div class="flex gap-2 mt-auto"><button type="button" id="t-copy" class="${CLS.secondary} hidden">Copy result</button><button type="button" id="t-send" class="${CLS.primary} hidden">Send to chat</button></div>`;
  $("#t-in").focus();$("#t-run").onclick=run;$("#t-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!T[id].big){e.preventDefault();run()}});
- async function run(){const v=$("#t-in").value.trim();if(!v){$("#t-in").focus();return}const b=$("#t-run");b.textContent="Running…";b.disabled=true;const body={[t.f]:v};if(t.sel)body[t.sel[0]]=$("#t-sel").value;let txt,err=false;
-  try{const d=await J(t.u,body);if(d.ok===false||d.error){err=true;txt=d.error||d.message||"Failed"}else if(typeof d.result==="string")txt=d.result;else if(Array.isArray(d.analysis))txt=d.analysis.join("\n\n");else if(Array.isArray(d.records))txt=d.records.join("\n");else{const{ok,...r}=d;txt=JSON.stringify(r,null,2)}}catch(e){err=true;txt=e.message}
-  $("#t-out").innerHTML=`<pre class="${CLS.pre} ${err?"text-risk-high":""}" style="white-space:pre-wrap;word-break:break-word">${esc(txt)}</pre>`;b.textContent="Run check";b.disabled=false;
+ async function run(){const v=$("#t-in").value.trim();if(!v){$("#t-in").focus();return}const b=$("#t-run");b.textContent="Running…";b.disabled=true;const body={[t.f]:v};if(t.sel)body[t.sel[0]]=$("#t-sel").value;let txt,err=false,d=null,rich=null;
+  try{d=await J(t.u,body);if(d.ok===false||d.error){err=true;txt=d.error||d.message||"Failed"}else if(typeof d.result==="string")txt=d.result;else if(Array.isArray(d.analysis))txt=d.analysis.join("\n\n");else if(Array.isArray(d.records))txt=d.records.join("\n");else{const{ok,...r}=d;txt=JSON.stringify(r,null,2)}}catch(e){err=true;txt=e.message}
+  if(!err&&R[id]){try{rich=R[id](d)}catch(e){rich=null}}
+  $("#t-out").innerHTML=rich?`<div class="flex flex-col gap-3">${rich}</div>`:`<pre class="${CLS.pre} ${err?"text-risk-high":""}" style="white-space:pre-wrap;word-break:break-word">${esc(txt)}</pre>`+(err&&(!ME||/log in/i.test(txt))?`<a href="/login?next=${encodeURIComponent(location.pathname+location.search)}" class="${CLS.primary} mt-3 inline-flex px-xl">Log in or sign up to run tools</a>`:"");b.textContent="Run check";b.disabled=false;
   last=err?null:{t,v,txt};$("#t-copy").classList.toggle("hidden",err);$("#t-send").classList.toggle("hidden",err)}
  $("#t-copy").onclick=()=>{navigator.clipboard.writeText(last.txt);toast("Copied")};
  $("#t-send").onclick=()=>{sessionStorage.setItem("cipher_prefill",`Explain this ${last.t.n} result and what I should do next:\n\n${last.txt.slice(0,1500)}`);location.href="/"}}
@@ -340,7 +379,7 @@ const q=new URLSearchParams(location.search).get("t");q&&T[q]?open(q):showEmpty(
 </script><style>
 .md>*+*{margin-top:.6em}.md h1,.md h2,.md h3{font-weight:600}.md ul{list-style:disc;padding-left:1.4em}.md ol{list-style:decimal;padding-left:1.4em}
 .md table{display:block;overflow-x:auto;border-collapse:collapse}.md th,.md td{border:1px solid #8886;padding:4px 10px}
-.md pre{overflow-x:auto;padding:12px;border-radius:12px;background:#8882}.md code{font-family:monospace}.cp{font-size:12px;opacity:.7;display:block;margin-left:auto}
+.md pre{overflow-x:auto;padding:12px;border-radius:12px;background:#8882}.md code{font-family:monospace}.md :not(pre)>code{display:inline;white-space:break-spaces;word-break:break-word;padding:.1em .4em;border-radius:6px;background:rgba(127,127,127,.2);font-size:.88em}.cp{font-size:12px;opacity:.7;display:block;margin-left:auto}
 #nav-btn{display:none}
 body>div:has(>aside){height:100vh;height:100dvh;min-height:0!important}
 body>div:has(>aside)>main{min-height:0;overflow:auto}
@@ -368,6 +407,22 @@ body:has(#panel-login) input{padding-top:6px!important;padding-bottom:6px!import
 body:has(#panel-login) form button[type=submit]{padding-top:9px!important;padding-bottom:9px!important}
 @media(max-width:1023px){body:has(#panel-login) section{display:none}body:has(#panel-login) main{margin:0 auto}body:has(#panel-login) footer{flex-direction:column;text-align:center;padding-top:8px}}
 @media(max-height:760px){body:has(#panel-login) section>div,body:has(#panel-login) footer{display:none}}
+/* phones: one scroll per page, tool panel first, compact chat header */
+@media(max-width:1023px){
+body>div>main>div.overflow-y-auto{overflow:visible;flex:none}
+#tool-sheet:has(#t-in){order:-1}
+textarea,input,select{font-size:16px!important}
+#case-sheet-backdrop,#spotlight-backdrop{padding:12px!important}
+#case-sheet-backdrop>div{padding:16px!important;max-height:90dvh;overflow:auto}
+}
+@media(max-width:640px){
+#open-case-sheet-btn>span:not(.material-symbols-outlined){display:none}
+#open-case-sheet-btn{padding:6px 10px!important}
+#workspace-root header .mode-tab{padding:4px 9px!important}
+body>div>header nav a[href^="#"]{display:none}
+body>div>header{padding:8px 12px!important}
+body>div>header nav{gap:10px!important}
+}
 </style>
 <script>(function(){var s=document.querySelector("body>div>aside");if(!s)return;var b=document.createElement("button");b.id="nav-btn";b.textContent="☰";b.setAttribute("aria-label","Menu");document.body.appendChild(b);b.onclick=function(){document.body.classList.toggle("nav-open")};document.querySelector("body>div>main").addEventListener("click",function(){document.body.classList.remove("nav-open")})})();
 document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<1024&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>
