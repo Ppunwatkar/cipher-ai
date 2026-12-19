@@ -87,7 +87,7 @@
   </style>
 <script>try{if(localStorage.cipher_theme==='light')document.documentElement.classList.remove('dark');else if(localStorage.cipher_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script><style>.chat-actions{opacity:0;transition:opacity .2s}.chat-item:hover .chat-actions,.chat-item:focus-within .chat-actions{opacity:.8}#cz-toast{box-shadow:0 8px 24px rgba(0,0,0,.35)}</style><script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-</head>
+<link rel="stylesheet" href="/static/motion.css"/></head>
 <body class="bg-os-light-bg dark:bg-os-dark-bg text-os-light-text dark:text-os-dark-text font-sans antialiased">
 <div class="min-h-[1024px] p-lg bg-os-light-bg dark:bg-os-dark-bg bg-pattern flex gap-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
 <!-- Floating Frosted-Glass Sidebar -->
@@ -316,8 +316,12 @@ function setUserUI(){const n=ME?(ME.name||ME.email):"Guest";const a=$("#me-avata
 const CLS={"ta": "w-full p-md rounded-panel bg-os-light-bg dark:bg-os-dark-bg border border-black/15 dark:border-white/15 font-mono text-mono-md focus:border-os-light-accent dark:focus:border-os-dark-accent", "lbl": "text-label-lg", "pre": "p-md rounded-panel bg-os-light-surface dark:bg-os-dark-surface border border-black/10 dark:border-white/10 font-mono text-mono-md overflow-x-auto", "primary": "flex-1 py-md rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg text-center transition-transform duration-spring-fast ease-spring active:scale-95", "run": "w-full py-md rounded-full bg-os-light-accent dark:bg-os-dark-accent text-white dark:text-os-dark-bg text-center transition-transform duration-spring-fast ease-spring active:scale-95", "secondary": "flex-1 py-md rounded-full bg-os-light-surface-2 dark:bg-os-dark-surface-2 border border-black/10 dark:border-white/10 transition-transform duration-spring-fast ease-spring active:scale-95", "h2": "text-headline-md", "sub": "text-body-md text-os-light-secondary dark:text-os-dark-secondary", "row": "flex"};
 if(CLS.mdc)Object.assign(MDC,CLS.mdc);
 const T={jwt:{n:"JWT Decoder",i:"key",u:"/tool/jwt",f:"text",ph:"Paste a JWT token",big:1},hash:{n:"Hash Generator",i:"tag",u:"/tool/hash",f:"text",ph:"Text to hash",sel:["mode",["sha256","sha1","md5"]]},pw:{n:"Password Strength",i:"password",u:"/tool/password",f:"text",ph:"Password to test (not stored)"},logs:{n:"Log Analyzer",i:"receipt_long",u:"/tool/logs",f:"text",ph:"Paste log lines",big:1},hdr:{n:"Header Scanner",i:"http",u:"/tool/headers",f:"text",ph:"https://example.com"},vu:{n:"URL Risk Check",i:"link",u:"/intel/virustotal-url",f:"url",ph:"https://suspicious.example",key:1},b64:{n:"Encode & Decode",i:"code",u:"/tool/base64",f:"text",ph:"Text",sel:["mode",["encode","decode"]]},who:{n:"WHOIS Lookup",i:"badge",u:"/tool/whois",f:"text",ph:"example.com"},cve:{n:"CVE Lookup",i:"bug_report",u:"/intel/cve",f:"keyword",ph:"Product name or CVE id"},ip:{n:"IP Lookup",i:"public",u:"/intel/abuseipdb",f:"ip",ph:"8.8.8.8",key:1},sh:{n:"Shodan Host",i:"travel_explore",u:"/intel/shodan",f:"ip",ph:"8.8.8.8",key:1},dns:{n:"DNS Lookup",i:"dns",u:"/tool/dns",f:"text",ph:"example.com"},vh:{n:"Hash Reputation",i:"fingerprint",u:"/intel/virustotal-hash",f:"hash",ph:"MD5, SHA-1 or SHA-256",key:1},hb:{n:"Email Breach Check",i:"mark_email_unread",u:"/intel/hibp",f:"email",ph:"name@example.com",key:1}};
+T.passgen={n:"Password Generator",i:"casino",u:"/tool/passgen",f:"length",ph:"Type a length from 8 to 64, for example 20"};
+T.mail={n:"Email Header Analyzer",i:"mark_email_read",u:"/tool/email",f:"text",ph:"Paste the full email headers. In Gmail: open the email, choose ⋮, then Show original.",big:1};
+T.link={n:"Link & QR Checker",i:"qr_code_scanner",u:"/tool/link",f:"url",ph:"Paste a link, including short links like bit.ly/…",qr:1};
 T.scam={n:"Scam Checker",i:"gpp_maybe",u:"/tool/scam",f:"text",ph:"Paste a suspicious email, SMS or WhatsApp message",big:1};
 (function(){const a=$('[data-tool="jwt"]');if(!a)return;const c=a.cloneNode(true);c.dataset.tool="scam";const s=c.querySelectorAll("span");s[1].textContent="gpp_maybe";s[2].textContent="Scam Checker";s[s.length-1].textContent="Check an email, SMS or WhatsApp message for warning signs";a.parentElement.prepend(c)})();
+(function(){const a=$('[data-tool="pw"]');if(!a)return;const c=a.cloneNode(true);c.dataset.tool="passgen";const s=c.querySelectorAll("span");s[1].textContent="casino";s[2].textContent="Password Generator";s[s.length-1].textContent="Random password from a secure source";a.after(c)})();
 /* structured tool results */
 const RC={cell:"p-md rounded-panel bg-os-light-surface dark:bg-os-dark-surface border border-black/10 dark:border-white/10",lab:"text-label-sm text-os-light-secondary dark:text-os-dark-secondary",mono:"font-mono text-mono-md break-all",tr:"border-t border-black/10 dark:border-white/10"};
 const TONE={high:["text-risk-high","error"],medium:["text-risk-medium","warning"],low:["text-os-light-secondary dark:text-os-dark-secondary","info"],safe:["text-risk-safe","check_circle"]};
@@ -339,6 +343,7 @@ const R={
  pw:d=>{const s=+d.score||0,k=s<=2?"high":s<=4?"medium":"safe";
   return `<div class="flex items-center justify-between gap-2">${badge(d.strength||"?",k)}<span class="${RC.lab}">${s} of 6 checks passed</span></div>`
    +`<div class="flex gap-1" role="meter" aria-valuemin="0" aria-valuemax="6" aria-valuenow="${s}" aria-label="Password strength">${[1,2,3,4,5,6].map(i=>`<span class="h-2 flex-1 rounded-full ${i<=s?(k==="high"?"bg-risk-high":k==="medium"?"bg-risk-medium":"bg-risk-safe"):"bg-black/10 dark:bg-white/10"}"></span>`).join("")}</div>`
+   +`<div class="grid grid-cols-3 gap-2">${stat("Randomness",(d.entropy_bits||0)+" bits",null)}${stat("Cracking time",d.crack_time||"?",null)}${stat("Known breaches",d.breach_count==null?"Not checked":(d.breach_count?d.breach_count.toLocaleString():"None found"),d.breach_count?"high":(d.breach_count===0?"safe":null))}</div>`
    +((d.feedback||[]).length?sec("How to make it stronger",`<ul class="list-disc pl-5 flex flex-col gap-1 text-body-md">${d.feedback.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`):`<p class="text-body-md">It passes every check this tool runs.</p>`)},
  hdr:d=>{if(!d.headers)return null;const low={};Object.entries(d.headers).forEach(([k,v])=>low[k.toLowerCase()]=v);const chk=d.checked_security_headers||[],miss=d.missing_security_headers||[];
   return `<div class="grid grid-cols-3 gap-2">${stat("HTTP status",d.status,d.status>=400?"medium":null)}${stat("Present",chk.length-miss.length,"safe")}${stat("Missing",miss.length,miss.length?"high":null)}</div>`
@@ -355,21 +360,66 @@ const R={
   const sk=s=>/CRITICAL|HIGH/i.test(s)?"high":/MEDIUM/i.test(s)?"medium":/LOW/i.test(s)?"low":"low";
   return `<div class="flex flex-col gap-2">${d.cves.map(c=>`<div class="${RC.cell} flex flex-col gap-1"><div class="flex flex-wrap items-center gap-2"><a class="font-mono text-label-lg underline underline-offset-2" href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.id)}" target="_blank" rel="noopener noreferrer">${esc(c.id)}</a>${badge((c.severity&&c.severity!=="?"?c.severity:"No score")+(c.score!=null?" "+c.score:""),sk(c.severity))}<span class="${RC.lab} ml-auto">${esc(c.published||"")}</span></div><p class="text-body-md">${esc(c.description)}</p></div>`).join("")}</div><p class="${RC.lab}">Results from the NVD database.</p>`}
 };
+/* Learning tools: findings view, quiz and streak */
+function addTile(key,icon,title,desc,after){const a=$('[data-tool="'+after+'"]')||$('[data-tool="jwt"]');if(!a)return;const c=a.cloneNode(true);c.dataset.tool=key;const s=c.querySelectorAll("span");s[1].textContent=icon;s[2].textContent=title;s[s.length-1].textContent=desc;a.after(c)}
+addTile("mail","mark_email_read","Email Header Analyzer","Check who really sent an email, with the proof","scam");
+addTile("link","qr_code_scanner","Link & QR Checker","See where a link or QR code really goes","mail");
+const LV={bad:["high","error","Warning sign"],warn:["medium","warning","Be careful"],info:["low","info","Note"],good:["safe","check_circle","Passed"]};
+const LEARN_KEY="cipher_learn_v1",EMPTY_LEARN={streak:0,best:0,correct:0,total:0,last:""};
+const learn=()=>{try{return Object.assign({},EMPTY_LEARN,JSON.parse(localStorage.getItem(LEARN_KEY)||"{}"))}catch(e){return {...EMPTY_LEARN}}};
+const dayStr=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function paintLearn(){const el=$("#learn-pill");if(!el)return;const s=learn();
+ el.innerHTML=s.total?`<span aria-hidden="true" class="material-symbols-outlined text-[16px] text-risk-medium">local_fire_department</span><span>${s.streak} day${s.streak===1?"":"s"} streak</span><span class="${RC.lab}">${s.correct} of ${s.total} right</span>`
+  :`<span aria-hidden="true" class="material-symbols-outlined text-[16px]">school</span><span class="${RC.lab}">Learning mode: finish a quiz after any email or link check</span>`}
+(function(){const h=$("h1");if(!h)return;const el=document.createElement("div");el.id="learn-pill";el.className="inline-flex items-center gap-2 mt-2 px-3 py-1 rounded-full border border-black/10 dark:border-white/10 text-label-sm";h.parentElement.appendChild(el);paintLearn()})();
+function learnRecord(ok){const s=learn(),today=dayStr(new Date()),y=new Date();y.setDate(y.getDate()-1);s.total++;if(ok)s.correct++;
+ if(s.last!==today){s.streak=s.last===dayStr(y)?s.streak+1:1;s.last=today}s.best=Math.max(s.best,s.streak);try{localStorage.setItem(LEARN_KEY,JSON.stringify(s))}catch(e){}paintLearn()}
+let lastQuiz=null;
+const hopTable=h=>`<div class="${RC.cell} overflow-x-auto"><table class="w-full text-left"><tbody>${h.map((x,i)=>`<tr class="${i?RC.tr:""}"><td class="py-1.5 pr-3 ${RC.lab}">${i+1}</td><td class="py-1.5 ${RC.mono}">${esc(x.from||"?")} → ${esc(x.by||"?")}${x.ip?` <span class="${RC.lab}">(${esc(x.ip)})</span>`:""}${x.time?`<div class="${RC.lab}">${esc(x.time)}</div>`:""}</td></tr>`).join("")}</tbody></table></div>`;
+function findingsView(d){
+ const vk=d.verdict==="dangerous"?"high":d.verdict==="suspicious"?"medium":"safe",fl=d.findings||[],ord={bad:0,warn:1};
+ const flagged=fl.filter(f=>f.level in ord).sort((a,b)=>ord[a.level]-ord[b.level]),notes=fl.filter(f=>f.level==="info"),good=fl.filter(f=>f.level==="good");
+ const card=(f,i)=>{const L=LV[f.level];return `<div class="${RC.cell} flex flex-col gap-1 mo-load" style="animation-delay:${i*70}ms"><div class="flex flex-wrap items-center gap-2">${badge(L[2],L[0])}<span class="text-label-lg font-medium">${esc(f.title)}</span></div>${f.detail?`<p class="text-body-md">${esc(f.detail)}</p>`:""}${f.teach?`<p class="${RC.lab}"><span class="font-medium">Spot it next time:</span> ${esc(f.teach)}</p>`:""}</div>`};
+ const bar=vk==="high"?"bg-risk-high":vk==="medium"?"bg-risk-medium":"bg-risk-safe";
+ lastQuiz=d.quiz||null;
+ let h=`<div class="flex items-center justify-between gap-2">${badge(d.verdict_label||"Result",vk)}<span class="${RC.lab}">Risk ${d.risk} of 100</span></div>`
+  +`<div class="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${d.risk}" aria-label="Risk score"><div class="h-full rounded-full ${bar}" style="width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)" data-w="${d.risk}"></div></div>`;
+ if(d.kind==="email")h+=`<div class="${RC.cell}"><div class="${RC.lab}">From</div><div class="${RC.mono}">${esc((d.from.name?d.from.name+" ":"")+"<"+d.from.address+">")}</div>${d.subject?`<div class="${RC.lab} mt-2">Subject</div><div class="text-body-md">${esc(d.subject)}</div>`:""}</div>`;
+ else h+=`<div class="${RC.cell}"><div class="${RC.lab}">${(d.hops||[]).length>1?"Where it really goes":"Address"}</div>${(d.hops||[d.url]).map((u,i,a)=>`<div class="${RC.mono} ${i===a.length-1&&a.length>1?"font-medium":""}">${i?"↳ ":""}${esc(u)}</div>`).join("")}${d.note?`<p class="${RC.lab} mt-2">${esc(d.note)}</p>`:""}</div>`;
+ h+=flagged.length?sec("What stood out",`<div class="flex flex-col gap-2">${flagged.map(card).join("")}</div>`):`<p class="text-body-md">None of this tool's checks raised a warning.</p>`;
+ if(notes.length)h+=sec("Good to know",`<div class="flex flex-col gap-2">${notes.map((f,i)=>card(f,i+flagged.length)).join("")}</div>`);
+ if(d.quiz)h+=`<div id="quiz" class="${RC.cell} flex flex-col gap-2"><div class="flex items-center gap-2"><span aria-hidden="true" class="material-symbols-outlined text-os-light-accent dark:text-os-dark-accent">school</span><h3 class="text-label-lg font-medium">Test yourself</h3></div><p class="text-body-md">${esc(d.quiz.question)}</p>${d.quiz.options.map((o,i)=>`<button type="button" data-qi="${i}" class="text-left p-md rounded-panel border border-black/15 dark:border-white/15 transition-transform duration-spring-fast ease-spring active:scale-95">${esc(o)}</button>`).join("")}<p id="quiz-fb" class="text-body-md hidden" aria-live="polite"></p></div>`;
+ if(good.length)h+=`<details class="${RC.cell}"><summary class="cursor-pointer text-label-lg">${good.length} check${good.length===1?"":"s"} passed</summary><ul class="mt-2 flex flex-col gap-1 text-body-md">${good.map(f=>`<li>${esc(f.title)}</li>`).join("")}</ul></details>`;
+ if(d.kind==="email"&&(d.hops||[]).length)h+=`<details class="${RC.cell}"><summary class="cursor-pointer text-label-lg">Route the email took (${d.hops.length} server${d.hops.length===1?"":"s"})</summary><div class="mt-2">${hopTable(d.hops)}</div></details>`;
+ return h+`<p class="${RC.lab}">${esc(d.caveat||"")}</p>`}
+R.mail=findingsView;R.link=findingsView;
+document.addEventListener("click",e=>{const b=e.target.closest("#quiz [data-qi]");if(!b||!lastQuiz||b.disabled)return;const pick=+b.dataset.qi,ok=pick===lastQuiz.answer,box=b.closest("#quiz");
+ $$("[data-qi]",box).forEach(x=>{x.disabled=true;const i=+x.dataset.qi;if(i===lastQuiz.answer)x.className+=" border-risk-safe text-risk-safe ring-2 ring-risk-safe";else if(i===pick)x.className+=" border-risk-high text-risk-high"});
+ const fb=$("#quiz-fb",box);fb.classList.remove("hidden");fb.innerHTML=`<span class="font-medium ${ok?"text-risk-safe":"text-risk-high"}">${ok?"Correct. ":"Not quite. "}</span>${esc(lastQuiz.explain)}`;learnRecord(ok)});
+function postRender(){requestAnimationFrame(()=>requestAnimationFrame(()=>$$("#t-out [data-w]").forEach(e=>e.style.width=e.dataset.w+"%")))}
+const loadJsQR=()=>window.jsQR?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+async function readQR(file){const bmp=await createImageBitmap(file);
+ if("BarcodeDetector" in window){try{const r=await new BarcodeDetector({formats:["qr_code"]}).detect(bmp);if(r[0])return r[0].rawValue}catch(e){}}
+ const sc=Math.min(1,1400/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+ const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(bmp,0,0,c.width,c.height);const im=x.getImageData(0,0,c.width,c.height);
+ await loadJsQR();const r=window.jsQR(im.data,im.width,im.height,{inversionAttempts:"attemptBoth"});return r?r.data:null}
 const side=$("#tool-sheet");let last=null;
 function showEmpty(){side.innerHTML=`<div class="${CLS.row} items-center"><h2 class="${CLS.h2}">Choose a tool</h2></div><p class="${CLS.sub}">Pick a card to run a check. Results can be sent straight to chat.</p>`}
 function open(id){const t=T[id];if(!t)return;$$("[data-tool]").forEach(b=>b.classList.toggle("ring-2",b.dataset.tool===id));last=null;history.replaceState(null,"","?t="+id);
  side.innerHTML=`<div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2"><span class="material-symbols-outlined">${t.i}</span><h2 class="${CLS.h2}">${t.n}</h2></div><span class="${CLS.sub} text-label-sm">${t.key?"Needs API key on server":"Runs on the server"}</span></div>
  ${t.sel?`<select id="t-sel" class="${CLS.ta}">${t.sel[1].map(o=>`<option>${o}</option>`).join("")}</select>`:""}
  <label class="flex flex-col gap-2"><span class="${CLS.lbl}">Input</span>${t.big?`<textarea id="t-in" rows="5" class="${CLS.ta}" placeholder="${esc(t.ph)}"></textarea>`:`<input id="t-in" class="${CLS.ta}" placeholder="${esc(t.ph)}" autocomplete="off">`}</label>
+ ${t.qr?`<div class="flex flex-wrap items-center gap-2"><button type="button" id="t-qr" class="${CLS.secondary}">Scan a QR code image</button><input id="t-qrf" type="file" accept="image/*" class="hidden"><span id="t-qrm" class="${CLS.sub} text-label-sm" aria-live="polite">Read on your device. The image is never uploaded.</span></div>`:""}
  <button type="button" id="t-run" class="${CLS.run}">Run check</button>
  <div id="t-out" aria-live="polite"></div>
  <div class="flex gap-2 mt-auto"><button type="button" id="t-copy" class="${CLS.secondary} hidden">Copy result</button><button type="button" id="t-send" class="${CLS.primary} hidden">Send to chat</button></div>`;
- $("#t-in").focus();$("#t-run").onclick=run;$("#t-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!T[id].big){e.preventDefault();run()}});
+ $("#t-in").focus();$("#t-run").onclick=run;
+ if(t.qr){$("#t-qr").onclick=()=>$("#t-qrf").click();$("#t-qrf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const m=$("#t-qrm");m.textContent="Reading…";try{const u=await readQR(f);if(!u){m.textContent="No QR code found. Try a sharper, closer photo.";return}m.textContent="QR code found. Checking where it leads…";$("#t-in").value=u;run()}catch(x){m.textContent="Could not read that image."}}}$("#t-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!T[id].big){e.preventDefault();run()}});
  async function run(){const v=$("#t-in").value.trim();if(!v){$("#t-in").focus();return}const b=$("#t-run");b.textContent="Running…";b.disabled=true;const body={[t.f]:v};if(t.sel)body[t.sel[0]]=$("#t-sel").value;let txt,err=false,d=null,rich=null;
   try{d=await J(t.u,body);if(d.ok===false||d.error){err=true;txt=d.error||d.message||"Failed"}else if(typeof d.result==="string")txt=d.result;else if(Array.isArray(d.analysis))txt=d.analysis.join("\n\n");else if(Array.isArray(d.records))txt=d.records.join("\n");else{const{ok,...r}=d;txt=JSON.stringify(r,null,2)}}catch(e){err=true;txt=e.message}
   if(!err&&R[id]){try{rich=R[id](d)}catch(e){rich=null}}
   $("#t-out").innerHTML=rich?`<div class="flex flex-col gap-3">${rich}</div>`:`<pre class="${CLS.pre} ${err?"text-risk-high":""}" style="white-space:pre-wrap;word-break:break-word">${esc(txt)}</pre>`+(err&&(!ME||/log in/i.test(txt))?`<a href="/login?next=${encodeURIComponent(location.pathname+location.search)}" class="${CLS.primary} mt-3 inline-flex px-xl">Log in or sign up to run tools</a>`:"");b.textContent="Run check";b.disabled=false;
-  last=err?null:{t,v,txt};$("#t-copy").classList.toggle("hidden",err);$("#t-send").classList.toggle("hidden",err)}
+  postRender();last=err?null:{t,v,txt};$("#t-copy").classList.toggle("hidden",err);$("#t-send").classList.toggle("hidden",err)}
  $("#t-copy").onclick=()=>{navigator.clipboard.writeText(last.txt);toast("Copied")};
  $("#t-send").onclick=()=>{sessionStorage.setItem("cipher_prefill",`Explain this ${last.t.n} result and what I should do next:\n\n${last.txt.slice(0,1500)}`);location.href="/"}}
 $$("[data-tool]").forEach(b=>b.onclick=()=>open(b.dataset.tool));
@@ -426,4 +476,4 @@ body>div>header nav{gap:10px!important}
 </style>
 <script>(function(){var s=document.querySelector("body>div>aside");if(!s)return;var b=document.createElement("button");b.id="nav-btn";b.textContent="☰";b.setAttribute("aria-label","Menu");document.body.appendChild(b);b.onclick=function(){document.body.classList.toggle("nav-open")};document.querySelector("body>div>main").addEventListener("click",function(){document.body.classList.remove("nav-open")})})();
 document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<1024&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>
-</body></html>
+<script src="/static/motion.js" defer></script></body></html>

@@ -13,3 +13,6 @@
 - Logging out ends the session on every device (by design, so a copied cookie stops working).
 - The search index and conversation memory live in server memory, so they reset when Render restarts (documents are rebuilt from the database).
 - Rate limits are counted in memory per server instance.
+- QR reading uses the browser's built-in detector where available; otherwise it loads the jsQR script from a CDN (the image itself never leaves the device).
+- Link tracing visits the link from the server (never reading the page), so a site can see the server's address. Only public addresses are allowed at every hop.
+- Header results can only be trusted as far as the Authentication-Results line, which the receiving mail server writes. Headers pasted from a forwarded email may not include it.

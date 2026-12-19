@@ -17,6 +17,9 @@
 - Server now trusts the proxy's forwarded address (`--proxy-headers` in the Procfile) so limits apply per visitor
 
 ### New features
+- Email Header Analyzer: checks SPF, DKIM and DMARC, mismatched Reply-To and Return-Path, display-name tricks, look-alike domains and brand impersonation, and shows the route the email took. Every finding explains how to spot it next time
+- Link & QR Checker: unshortens links safely one hop at a time (every hop checked against the private-address guard), flags raw-number addresses, the `@` trick, look-alike characters, brand imitation and risky endings, and reads QR codes from an image on your own device
+- Learning mode: a one-question quiz after each email or link check, built only from that result, with a daily streak and score kept in your browser
 - Motion layer: hold-to-confirm for destructive actions, sliding tab pill, dialogs that expand from their button, focus staging, skeleton-to-result handoff, rubber-band scrolling, magnetic buttons, slider bubble, scroll reveals and a progress line for slow requests (see `docs/MOTION.md`)
 - Password Generator tool using the operating system's secure random source
 

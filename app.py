@@ -15,6 +15,7 @@ from fastapi import FastAPI, Request, UploadFile, File, Form
 from fastapi.responses import HTMLResponse
 from starlette.middleware.sessions import SessionMiddleware
 
+from analyzers import analyze_email_headers, analyze_url
 from llm_providers import (Answer, AnswerCache, ProviderChain, ProviderError,
                            ProvidersUnavailable, build_providers)
 
@@ -825,13 +826,21 @@ SECURITY_HEADERS_LIST = [
 ]
 
 
-def _safe_get(url: str):
-    for _ in range(5):
-        p = urlparse(url)
+def _assert_public(url: str):
+    """Refuses anything that is not a public website (private, loopback, link-local, or unresolvable addresses)."""
+    p = urlparse(url)
+    try:
         if p.scheme not in ("http", "https") or not p.hostname or any(
                 not ipaddress.ip_address(i[4][0].split("%")[0]).is_global
                 for i in socket.getaddrinfo(p.hostname, None)):
-            raise ValueError("That address is not a public website.")
+            raise ValueError
+    except (ValueError, socket.gaierror, UnicodeError):
+        raise ValueError("That address is not a public website.")
+
+
+def _safe_get(url: str):
+    for _ in range(5):
+        _assert_public(url)
         r = requests.get(url, timeout=10, allow_redirects=False, stream=True)
         r.close()
         if not r.is_redirect:
@@ -1574,6 +1583,48 @@ def tool_base64(data: dict):
         return {"ok": True, "result": result}
     except Exception as e:
         return {"ok": False, "error": "Something went wrong. Please try again."}
+
+def _trace_redirects(url: str, limit: int = 6):
+    """Follows redirects one hop at a time, checking every hop is a public site. Never reads page bodies.
+    Returns (hops, note). Stops quietly on errors so a dead link still gets its address-based analysis."""
+    hops, note = [url], ""
+    for _ in range(limit):
+        try:
+            _assert_public(hops[-1])
+            r = requests.get(hops[-1], timeout=6, allow_redirects=False, stream=True,
+                             headers={"User-Agent": "Mozilla/5.0 (compatible; CIPHER-link-check)"})
+            r.close()
+        except ValueError:
+            note = "This link was not followed: the address does not exist, is down, or is not a public website. The checks above come from the address alone."
+            break
+        except Exception:
+            note = "The site did not answer, so the chain could not be followed further."
+            break
+        if not r.is_redirect or not r.headers.get("location"):
+            break
+        hops.append(urljoin(hops[-1], r.headers["location"]))
+    else:
+        note = "Stopped after several redirects. Long chains are a warning sign on their own."
+    return hops, note
+
+
+@app.post("/tool/email")
+def tool_email(data: dict):
+    return analyze_email_headers(str(data.get("text", "")))
+
+
+@app.post("/tool/link")
+def tool_link(data: dict):
+    url = str(data.get("url", data.get("text", ""))).strip()[:2000]
+    first = analyze_url(url)
+    if not first.get("ok"):
+        return first
+    hops, note = _trace_redirects(first["url"]) if data.get("trace", True) else ([first["url"]], "")
+    out = analyze_url(first["url"], hops) if len(hops) > 1 else first
+    if note:
+        out["note"] = note
+    return out
+
 
 @app.post("/tool/passgen")
 def tool_passgen(data: dict):
