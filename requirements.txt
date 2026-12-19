@@ -13,4 +13,3 @@ python-docx
 requests
 dnspython
 python-whois
-PyJWT

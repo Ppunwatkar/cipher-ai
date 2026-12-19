@@ -1,0 +1,118 @@
+/* CIPHER motion layer. Progressive enhancement: pages work without it.
+   Principles taken from two UI-motion tip reels: respond instantly, animate the same element rather than a new one,
+   stage the focus, keep frequent actions quiet, and make targets big. */
+:root{--mo-spring:cubic-bezier(.34,1.56,.64,1);--mo-ease:cubic-bezier(.2,.8,.2,1)}
+
+/* Doherty threshold: a thin progress line shows if a request takes longer than ~300 ms */
+#mo-bar{position:fixed;top:0;left:0;height:2px;width:100%;z-index:200;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,rgb(var(--mo-accent,10 132 255)),transparent);transform:translateX(-100%)}
+#mo-bar.on{opacity:1;animation:mo-bar 1.1s var(--mo-ease) infinite}
+@keyframes mo-bar{to{transform:translateX(100%)}}
+
+/* 1. Pulse to confirm (saves, copies; never on send, which is used constantly) */
+.mo-pulse{animation:mo-pulse .6s var(--mo-ease)}
+@keyframes mo-pulse{0%{box-shadow:0 0 0 0 rgba(48,209,88,.55)}100%{box-shadow:0 0 0 14px rgba(48,209,88,0)}}
+
+/* 3. Icon swap: scale and blur in */
+.mo-swap{animation:mo-swap .32s var(--mo-spring)}
+@keyframes mo-swap{from{opacity:0;transform:scale(.55) rotate(-25deg);filter:blur(4px)}to{opacity:1;transform:none;filter:blur(0)}}
+
+/* 1b. Toggle squash: buttons compress on press and spring back */
+#theme-toggle-btn,#settings-theme-btn{transition:transform .35s var(--mo-spring)}
+#theme-toggle-btn:active,#settings-theme-btn:active{transform:scale(1.14,.84)}
+
+/* 5. Reveal with masks */
+[data-mo-reveal]{clip-path:inset(0 0 100% 0);transform:translateY(14px);opacity:0;
+  transition:clip-path .8s var(--mo-ease),transform .8s var(--mo-ease),opacity .5s ease}
+[data-mo-reveal].mo-in{clip-path:inset(-10% -5% -10% -5%);transform:none;opacity:1}
+
+/* 6. Stage the focus: the app behind a dialog dims, blurs and steps back */
+#workspace-root,main{transition:transform .45s var(--mo-ease),filter .45s var(--mo-ease),opacity .45s ease}
+body.mo-staged #workspace-root{transform:scale(.985);filter:blur(3px) saturate(.85);opacity:.7}
+#spotlight-backdrop,#case-sheet-backdrop{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+/* 8. Fitts's law: small icon buttons get a larger invisible hit area */
+#theme-toggle-btn,#toggle-pw-btn,.chat-actions button,[data-pin],[data-del]{position:relative}
+#theme-toggle-btn::after,#toggle-pw-btn::after,.chat-actions button::after,[data-pin]::after,[data-del]::after{
+  content:"";position:absolute;inset:-8px}
+
+/* 4. Tap pill glide: one pill slides between tabs */
+.mo-glide{position:relative}
+.mo-glide>[role=tab]{position:relative;z-index:1;background:transparent!important;box-shadow:none!important}
+.mo-pill{position:absolute;z-index:0;border-radius:9999px;background:rgba(255,255,255,.95);
+  box-shadow:0 1px 4px rgba(0,0,0,.18);transition:transform .45s var(--mo-spring),width .45s var(--mo-spring)}
+.dark .mo-pill{background:rgba(255,255,255,.14)}
+
+/* 2. Hold to confirm */
+.mo-hold{position:relative;overflow:hidden;isolation:isolate;touch-action:manipulation;user-select:none}
+.mo-hold::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(255,69,58,.28);
+  transform:scaleX(0);transform-origin:left;transition:transform .2s ease}
+.mo-hold.mo-holding::before{transform:scaleX(1);transition:transform var(--mo-hold,.9s) linear}
+.mo-hold.mo-holding{animation:mo-shake .12s linear infinite alternate}
+@keyframes mo-shake{from{transform:translateX(-.6px)}to{transform:translateX(.6px)}}
+.mo-hint{position:absolute;left:50%;transform:translate(-50%,-6px);bottom:100%;white-space:nowrap;font-size:12px;
+  padding:4px 10px;border-radius:9999px;background:#1c1c1e;color:#fff;pointer-events:none;z-index:300;
+  animation:mo-hint 1.4s ease forwards}
+@keyframes mo-hint{0%{opacity:0;transform:translate(-50%,4px)}15%,75%{opacity:1;transform:translate(-50%,-6px)}100%{opacity:0}}
+
+/* 6. Button to progress: a busy button shows progress in place */
+.mo-busy{position:relative;overflow:hidden;isolation:isolate}
+.mo-busy::after{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.35) 50%,transparent 80%);
+  transform:translateX(-100%);animation:mo-sweep 1.1s linear infinite}
+@keyframes mo-sweep{to{transform:translateX(100%)}}
+
+/* 5. Skeleton handoff */
+.mo-skel{display:flex;flex-direction:column;gap:10px;padding:6px 0}
+.mo-skel i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,rgba(128,128,128,.15) 25%,rgba(128,128,128,.3) 50%,rgba(128,128,128,.15) 75%);
+  background-size:200% 100%;animation:mo-shim 1.2s linear infinite}
+.mo-skel i:nth-child(1){width:62%}.mo-skel i:nth-child(2){width:94%}.mo-skel i:nth-child(3){width:78%}.mo-skel i:nth-child(4){width:40%}
+@keyframes mo-shim{to{background-position:-200% 0}}
+.mo-handoff{animation:mo-handoff .45s var(--mo-ease)}
+@keyframes mo-handoff{from{opacity:0;transform:translateY(8px);filter:blur(5px)}to{opacity:1;transform:none;filter:blur(0)}}
+
+/* 10. Liquid pop for pins (squash, stretch, settle) */
+.mo-pop{animation:mo-pop .55s var(--mo-spring)}
+@keyframes mo-pop{0%{transform:scale(1)}25%{transform:scale(1.35,.7)}50%{transform:scale(.8,1.25)}75%{transform:scale(1.08,.94)}100%{transform:scale(1)}}
+
+/* 9. Velocity tilt slider bubble */
+.mo-bubble{position:fixed;z-index:300;pointer-events:none;padding:3px 9px;border-radius:8px;background:#1c1c1e;color:#fff;
+  font:600 12px/1.2 system-ui,sans-serif;opacity:0;transform:translate(-50%,-4px) scale(.7);transform-origin:50% 100%;
+  transition:opacity .15s ease}
+.mo-bubble.on{opacity:1}
+
+/* Search expand: focused search-style inputs grow slightly */
+#spot-input,#t-in,#m-note{transition:box-shadow .3s var(--mo-ease),transform .3s var(--mo-spring)}
+#spot-input:focus,#m-note:focus{box-shadow:0 0 0 4px rgba(10,132,255,.18)}
+
+/* Magnetic buttons ease back to rest */
+.mo-mag{transition:transform .5s var(--mo-spring);will-change:transform}
+
+/* Page-to-page navigation: the sidebar stays put and the content crossfades (Chrome and Safari; others ignore it) */
+@view-transition{navigation:auto}
+aside{view-transition-name:sidebar}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.24s;animation-timing-function:var(--mo-ease)}
+::view-transition-old(sidebar),::view-transition-new(sidebar){animation:none;mix-blend-mode:normal}
+
+/* Load-in choreography: runs once when a page opens, never again (frequent actions stay quiet) */
+@keyframes mo-rise{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(4px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes mo-slide{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+aside nav[aria-label="Primary sections"]>a{animation:mo-slide .5s var(--mo-ease) backwards}
+aside nav[aria-label="Primary sections"]>a:nth-child(1){animation-delay:.05s}
+aside nav[aria-label="Primary sections"]>a:nth-child(2){animation-delay:.1s}
+aside nav[aria-label="Primary sections"]>a:nth-child(3){animation-delay:.15s}
+aside nav[aria-label="Primary sections"]>a:nth-child(4){animation-delay:.2s}
+[data-tool]{animation:mo-rise .6s var(--mo-ease) backwards;transition:transform .35s var(--mo-spring),box-shadow .35s ease,border-color .3s ease}
+[data-tool]:nth-child(1){animation-delay:100ms}[data-tool]:nth-child(2){animation-delay:140ms}[data-tool]:nth-child(3){animation-delay:180ms}[data-tool]:nth-child(4){animation-delay:220ms}[data-tool]:nth-child(5){animation-delay:260ms}[data-tool]:nth-child(6){animation-delay:300ms}[data-tool]:nth-child(7){animation-delay:340ms}[data-tool]:nth-child(8){animation-delay:380ms}[data-tool]:nth-child(9){animation-delay:420ms}[data-tool]:nth-child(10){animation-delay:460ms}[data-tool]:nth-child(11){animation-delay:500ms}[data-tool]:nth-child(12){animation-delay:540ms}[data-tool]:nth-child(13){animation-delay:580ms}[data-tool]:nth-child(14){animation-delay:620ms}[data-tool]:nth-child(15){animation-delay:660ms}[data-tool]:nth-child(16){animation-delay:700ms}
+[data-tool]:hover{transform:translateY(-4px) scale(1.015);box-shadow:0 14px 30px rgba(0,0,0,.28)}
+[data-tool]:active{transform:scale(.98);transition-duration:.12s}
+aside nav[aria-label="Primary sections"]>a{transition:transform .3s var(--mo-spring),background-color .25s ease}
+aside nav[aria-label="Primary sections"]>a:hover{transform:translateX(4px)}
+.chat-item{transition:transform .25s var(--mo-spring),background-color .2s ease}
+.chat-item:hover{transform:translateX(3px)}
+.mo-load{animation:mo-rise .65s var(--mo-ease) backwards}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  [data-mo-reveal]{clip-path:none;transform:none;opacity:1}
+}

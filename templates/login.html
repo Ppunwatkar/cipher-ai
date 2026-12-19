@@ -121,7 +121,7 @@
   </style>
 <script>try{if(localStorage.cipher_theme==='light')document.documentElement.classList.remove('dark');else if(localStorage.cipher_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script><style>.chat-actions{opacity:0;transition:opacity .2s}.chat-item:hover .chat-actions,.chat-item:focus-within .chat-actions{opacity:.8}#cz-toast{box-shadow:0 8px 24px rgba(0,0,0,.35)}</style><script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-</head>
+<link rel="stylesheet" href="/static/motion.css"/></head>
 <body class="bg-os-light-bg dark:bg-os-dark-bg bg-pattern text-os-light-text dark:text-os-dark-text font-sans antialiased selection:bg-os-light-accent/20 dark:selection:bg-os-dark-accent/30">
 <div class="min-h-[1024px] flex flex-col justify-between p-2xl gap-2xl max-w-6xl mx-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
 <!-- Top Bar -->
@@ -241,7 +241,7 @@
 </button>
 </form>
 <div class="pt-md border-t border-black/10 dark:border-white/10 flex items-center justify-between">
-<a class="text-label-sm text-os-light-accent dark:text-os-dark-accent hover:underline" data-design-text-token="label-sm" href="/">Continue as guest</a>
+<a class="text-label-sm text-os-light-accent dark:text-os-dark-accent hover:underline" data-design-text-token="label-sm" href="/landing">Back to home</a>
 <a class="text-label-sm text-os-light-secondary dark:text-os-dark-secondary hover:text-os-light-text dark:hover:text-os-dark-text" data-design-text-token="label-sm" href="/landing">Back to home</a>
 </div>
 </main>
@@ -285,7 +285,7 @@ function tab(s){pS.classList.toggle("hidden",!s);pL.classList.toggle("hidden",s)
 tabS.onclick=()=>tab(true);tabL.onclick=()=>tab(false);tab(location.hash!=="#login");
 $("#toggle-pw-btn").onclick=e=>{e.preventDefault();const i=$("#signup-password");i.type=i.type==="password"?"text":"password"};
 const bars=$$("#pw-bars > span"),lab=$("#pw-label");lab.parentElement.style.visibility="hidden";
-$("#signup-password").addEventListener("input",e=>{const v=e.target.value;let n=0;if(v.length>=6)n++;if(v.length>=10)n++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))n++;if(/\d/.test(v)&&/[^A-Za-z0-9]/.test(v))n++;if(!v)n=0;bars.forEach((b,i)=>b.style.opacity=i<n?1:.2);lab.parentElement.style.visibility=n?"visible":"hidden";lab.textContent=["","Weak","Fair","Good","Strong"][n]});
+$("#signup-password").addEventListener("input",e=>{const v=e.target.value;let n=0;if(v.length>=8)n++;if(v.length>=12)n++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))n++;if(/\d/.test(v)&&/[^A-Za-z0-9]/.test(v))n++;if(!v)n=0;bars.forEach((b,i)=>b.style.opacity=i<n?1:.2);lab.parentElement.style.visibility=n?"visible":"hidden";lab.textContent=["","Weak","Fair","Good","Strong"][n]});
 function err(p,m){const e=p.querySelector("[data-err]");e.classList.remove("hidden");e.querySelector("[data-msg]").textContent=m;p.animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(0)"}],{duration:300})}
 async function go(p,url,body,btn){p.querySelector("[data-err]").classList.add("hidden");const t=btn.textContent;btn.disabled=true;btn.textContent="Please wait…";
  try{const d=await J(url,body);if(d.ok){const nx=new URLSearchParams(location.search).get("next")||"/";location.href=/^\/(?![\/\\])/.test(nx)?nx:"/"}else err(p,d.message||"Something went wrong")}catch{err(p,"Server error. Try again.")}btn.disabled=false;btn.textContent=t}
@@ -343,4 +343,4 @@ body>div>header nav{gap:10px!important}
 </style>
 <script>(function(){var s=document.querySelector("body>div>aside");if(!s)return;var b=document.createElement("button");b.id="nav-btn";b.textContent="☰";b.setAttribute("aria-label","Menu");document.body.appendChild(b);b.onclick=function(){document.body.classList.toggle("nav-open")};document.querySelector("body>div>main").addEventListener("click",function(){document.body.classList.remove("nav-open")})})();
 document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<1024&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>
-</body></html>
+<script src="/static/motion.js" defer></script></body></html>

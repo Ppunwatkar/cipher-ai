@@ -150,7 +150,7 @@
   </style>
 <script>try{if(localStorage.cipher_theme==='light')document.documentElement.classList.remove('dark');else if(localStorage.cipher_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script><style>.chat-actions{opacity:0;transition:opacity .2s}.chat-item:hover .chat-actions,.chat-item:focus-within .chat-actions{opacity:.8}#cz-toast{box-shadow:0 8px 24px rgba(0,0,0,.35)}</style><script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-</head>
+<link rel="stylesheet" href="/static/motion.css"/></head>
 <body class="bg-os-light-bg dark:bg-os-dark-bg text-os-light-text dark:text-os-dark-text font-sans antialiased selection:bg-os-dark-accent/30">
 <!-- Outer Desktop Window Frame (24px concentric radius) -->
 <div class="min-h-[1024px] p-lg bg-os-light-bg dark:bg-os-dark-bg bg-pattern flex gap-lg transition-transform duration-spring ease-spring origin-center" data-stitch-vh="min-h-[1024px]===min-h-screen" id="workspace-root">
@@ -454,6 +454,13 @@ window.onMe=()=>{renderChat();syncChats()};renderList();renderChat();pill([]);
 body>div:has(>aside){height:100vh;height:100dvh;min-height:0!important}
 body>div:has(>aside)>main{min-height:0;overflow:auto}
 #workspace-root>main>div{min-height:0}
+@media(min-width:1024px){
+/* sidebar: the chat list scrolls inside the panel instead of spilling out of it */
+body>div:has(>aside)>aside{min-height:0;overflow:hidden}
+body>div:has(>aside)>aside>div:first-child{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+body>div:has(>aside)>aside>div:first-child>*{flex-shrink:0}
+body>div:has(>aside)>aside nav[aria-label="Chats"]{flex:1 1 90px;min-height:90px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:2px}
+}
 @media(max-width:1023px){
 #nav-btn{display:block;position:fixed;z-index:70;top:10px;left:10px;width:40px;height:40px;border-radius:20px;background:#0A84FF;color:#fff;font-size:20px}
 body>div:has(>aside){padding:8px!important;padding-top:58px!important}
@@ -496,4 +503,4 @@ body>div>header nav{gap:10px!important}
 </style>
 <script>(function(){var s=document.querySelector("body>div>aside");if(!s)return;var b=document.createElement("button");b.id="nav-btn";b.textContent="☰";b.setAttribute("aria-label","Menu");document.body.appendChild(b);b.onclick=function(){document.body.classList.toggle("nav-open")};document.querySelector("body>div>main").addEventListener("click",function(){document.body.classList.remove("nav-open")})})();
 document.addEventListener("click",function(e){var b=e.target.closest(".cp");if(b){navigator.clipboard.writeText(b.nextElementSibling.innerText);b.textContent="Copied"}if(innerWidth<1024&&e.target.closest("[data-tool]"))setTimeout(function(){var x=document.getElementById("tool-sheet");x&&x.scrollIntoView({behavior:"smooth"})},60)})</script>
-</body></html>
+<script src="/static/motion.js" defer></script></body></html>

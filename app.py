@@ -29,11 +29,12 @@ from docx import Document as DocxDocument
 
 import faiss
 import numpy as np
-import hashlib, base64, jwt
+from fastapi.staticfiles import StaticFiles
+import hashlib, base64, math, secrets, string
 import dns.resolver
 import whois as whois_lib
 import requests
-import os, shutil, json, re, time, datetime, uuid
+import os, shutil, json, re, time, uuid
 from collections import defaultdict
 
 # ═══════════════════════════════════════════════════════
@@ -41,6 +42,10 @@ from collections import defaultdict
 # ═══════════════════════════════════════════════════════
 
 app = FastAPI(title="CIPHER AI v3.3", docs_url=None, redoc_url=None, openapi_url=None)
+
+# ── STATIC FILES (logo, motion layer) ──
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 # ── SECURITY ──
 HITS: dict = {}
@@ -68,6 +73,20 @@ def limited(key: str, limit: int, window: int) -> bool:
     return False
 
 
+def client_ip(request: Request) -> str:
+    """Caller's address. Needs `--proxy-headers` (see Procfile) so this is the visitor, not Render's proxy."""
+    return request.client.host if request.client else "unknown"
+
+
+def same_origin(request: Request) -> bool:
+    """Cross-site requests carry an Origin that is not our own host. Browsers always send it on POST, PUT, PATCH and DELETE."""
+    origin = request.headers.get("origin")
+    if origin is None:
+        return True                      # no Origin header: not a browser form or fetch (curl, tests)
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+    return urlparse(origin).netloc.lower() == host.lower()
+
+
 def refuse(message: str, status: int = 200):
     return JSONResponse({"ok": False, "message": message, "error": message, "response": message, "analysis": message}, status)
 
@@ -82,18 +101,20 @@ def session_valid(user: dict) -> bool:
 async def guard(request: Request, call_next):
     path = request.url.path
     user = request.session.get("user")
-    if user and not session_valid(user):
+    if user and not path.startswith("/static/") and not session_valid(user):
         request.session.clear()
         user = None
     response = None
-    if request.method in ("POST", "PUT", "PATCH"):
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and not same_origin(request):
+        response = refuse("Blocked: this request did not come from CIPHER's own pages.", 403)
+    if response is None and request.method in ("POST", "PUT", "PATCH"):
         size = request.headers.get("content-length", "")
         if "transfer-encoding" in request.headers or (size.isdigit() and int(size) > MAX_BODY):
             response = refuse("That is too large. The limit is 5 MB.", 413)
     if response is None and request.method != "GET" and path.startswith(PROTECTED):
         if not user:
             response = refuse("Please log in or sign up to use this.")
-        elif limited("u:" + user["email"], 20, 60) or limited("all", 300, 3600):
+        elif limited("u:" + user["email"], 20, 60) or limited("uh:" + user["email"], 150, 3600) or limited("all", 2000, 3600):
             response = refuse("Too many requests. Please wait a minute and try again.")
     if response is None:
         try:
@@ -103,7 +124,16 @@ async def guard(request: Request, call_next):
             response = refuse("Something went wrong. Please check your input and try again.", 400)
     response.headers.update({"Content-Security-Policy": CSP, "X-Frame-Options": "DENY",
                              "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin",
-                             "Strict-Transport-Security": "max-age=31536000"})
+                             "Strict-Transport-Security": "max-age=31536000",
+                             "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+                             "Cross-Origin-Opener-Policy": "same-origin"})
+    # Pages are the same for everyone (user data loads afterwards), so let the browser reuse them briefly.
+    # This makes moving between sections feel instant. Static files are cached a little longer.
+    if request.method == "GET" and response.status_code == 200 and "cache-control" not in response.headers:
+        if path in ("/", "/landing", "/login", "/tools", "/knowledge", "/settings"):
+            response.headers["Cache-Control"] = "private, max-age=30, stale-while-revalidate=300"
+        elif path.startswith("/static/"):
+            response.headers["Cache-Control"] = "public, max-age=300"
     return response
 
 app.add_middleware(SessionMiddleware, secret_key=os.environ["SESSION_SECRET"],
@@ -125,6 +155,7 @@ for _table, _col, _type in (("chats", "pinned", "INTEGER"), ("chats", "updated_a
 # ═══════════════════════════════════════════════════════
 
 UPLOAD_DIR = "uploads"
+MAX_DOCS_PER_USER = 25
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 GROQ_API_KEY       = os.getenv("GROQ_API_KEY",       "")
@@ -356,7 +387,19 @@ def get_session_id(request: Request) -> str:
     return sid
 
 
+def evict_old_memory(max_age: int = 6 * 3600, max_entries: int = 400):
+    """Drops conversation memory that has not been used for hours; keeps the newest entries if there are too many."""
+    now = time.time()
+    for k in [k for k, v in list(session_memory.items()) if (v.get("last_updated") or 0) and now - v["last_updated"] > max_age]:
+        session_memory.pop(k, None)
+    if len(session_memory) > max_entries:
+        for k, _ in sorted(session_memory.items(), key=lambda kv: kv[1].get("last_updated") or 0)[:len(session_memory) - max_entries]:
+            session_memory.pop(k, None)
+
+
 def add_to_memory(sid: str, role: str, content: str):
+    if len(session_memory) > 200:
+        evict_old_memory()
     mem = session_memory[sid]
     mem["messages"].append({"role": role, "content": content, "ts": time.time()})
     mem["last_updated"] = time.time()
@@ -600,9 +643,11 @@ def cve_lookup(keyword: str) -> dict:
                 cves.append({"id": cve_data["id"], "description": desc, "severity": severity, "score": score,
                              "published": cve_data.get("published", "")[:10]})
             return {"ok": True, "cves": cves}
-        return {"ok": False, "error": f"NVD HTTP {r.status_code}"}
-    except Exception as e:
-        return {"ok": False, "error": "Something went wrong. Please try again."}
+        if r.status_code in (403, 429):
+            return {"ok": False, "error": "The CVE database is rate limiting requests right now. Wait a minute and try again."}
+        return {"ok": False, "error": f"The CVE database answered with an error ({r.status_code}). Try again shortly."}
+    except Exception:
+        return {"ok": False, "error": "Could not reach the CVE database. It can be slow, so try again in a minute."}
 
 
 def hibp_check(email: str) -> dict:
@@ -627,6 +672,66 @@ def hibp_check(email: str) -> dict:
 # SECURITY TOOL HELPERS
 # ═══════════════════════════════════════════════════════
 
+COMMON_PASSWORDS = {
+    "password", "123456", "12345678", "123456789", "qwerty", "abc123", "letmein", "welcome", "admin", "iloveyou",
+    "monkey", "dragon", "football", "baseball", "master", "login", "passw0rd", "p@ssw0rd", "password1", "qwerty123",
+    "1q2w3e4r", "111111", "000000", "123123", "sunshine", "princess", "trustno1", "changeme", "india123", "root",
+}
+SEQUENCES = ("abcdefghijklmnopqrstuvwxyz", "qwertyuiop", "asdfghjkl", "zxcvbnm", "0123456789")
+
+
+def _has_sequence(text: str, run: int = 4) -> bool:
+    low = text.lower()
+    for seq in SEQUENCES:
+        for rev in (seq, seq[::-1]):
+            if any(rev[i:i + run] in low for i in range(len(rev) - run + 1)):
+                return True
+    return False
+
+
+def _entropy_bits(text: str) -> float:
+    """Rough upper bound: length x log2(size of the character classes used)."""
+    pool = 0
+    pool += 26 if any(c.islower() for c in text) else 0
+    pool += 26 if any(c.isupper() for c in text) else 0
+    pool += 10 if any(c.isdigit() for c in text) else 0
+    pool += 33 if any(not c.isalnum() for c in text) else 0
+    return round(len(text) * math.log2(pool), 1) if pool else 0.0
+
+
+def _crack_time(bits: float) -> str:
+    """Time to try half of all guesses at 10 billion guesses per second (offline attack on a fast hash)."""
+    seconds = (2 ** bits) / 2 / 1e10
+    for limit, unit in ((60, "seconds"), (3600, "minutes"), (86400, "hours"), (86400 * 365, "days"),
+                        (86400 * 365 * 100, "years"), (86400 * 365 * 1e6, "centuries")):
+        if seconds < limit:
+            div = {"seconds": 1, "minutes": 60, "hours": 3600, "days": 86400, "years": 86400 * 365,
+                   "centuries": 86400 * 365 * 100}[unit]
+            value = max(1, int(seconds / div)) if unit != "seconds" else max(1, int(seconds))
+            return "instantly" if seconds < 1 else f"about {value} {unit}"
+    return "longer than the age of the universe" if bits > 120 else "millions of years"
+
+
+def pwned_count(password: str):
+    """How many times a password appears in known breaches, using the Pwned Passwords range API.
+    Only the first 5 characters of the SHA-1 hash leave the server (k-anonymity), never the password.
+    Returns None when the service cannot be reached."""
+    digest = hashlib.sha1(password.encode("utf-8"), usedforsecurity=False).hexdigest().upper()
+    prefix, suffix = digest[:5], digest[5:]
+    try:
+        r = requests.get(f"https://api.pwnedpasswords.com/range/{prefix}", timeout=4,
+                         headers={"Add-Padding": "true", "User-Agent": "cipher-ai"})
+        if r.status_code != 200:
+            return None
+        for line in r.text.splitlines():
+            h, _, n = line.partition(":")
+            if h.strip() == suffix:
+                return int(n.strip() or 0)
+        return 0
+    except Exception:
+        return None
+
+
 def _password_check(text: str) -> dict:
     if not text:
         return {"ok": False, "error": "No password provided."}
@@ -634,6 +739,7 @@ def _password_check(text: str) -> dict:
     if len(text) >= 8:   score += 1
     else:                feedback.append("Use at least 8 characters")
     if len(text) >= 12:  score += 1
+    else:                feedback.append("Aim for 12 or more characters. Length matters most")
     if any(c.isupper() for c in text): score += 1
     else: feedback.append("Add uppercase letters")
     if any(c.islower() for c in text): score += 1
@@ -641,21 +747,76 @@ def _password_check(text: str) -> dict:
     else: feedback.append("Add numbers")
     if any(not c.isalnum() for c in text): score += 1
     else: feedback.append("Add special characters (!@#$…)")
+    bits = _entropy_bits(text)
+    common = text.lower() in COMMON_PASSWORDS or text.lower().rstrip("0123456789!@#") in COMMON_PASSWORDS
+    if common:
+        score = min(score, 1)
+        feedback.insert(0, "This is one of the most common passwords. Attackers try it first")
+    if len(set(text)) <= max(2, len(text) // 4):
+        score = min(score, 2)
+        feedback.append("Too many repeated characters")
+    if _has_sequence(text):
+        score = max(0, score - 1)
+        feedback.append("Avoid keyboard or alphabet runs such as abcd or qwer")
+    breached = pwned_count(text)
+    if breached:
+        score = min(score, 1)
+        feedback.insert(0, f"This password appears in {breached:,} known data breaches. Never use it")
     levels = {0:"Very Weak",1:"Very Weak",2:"Weak",3:"Medium",4:"Medium",5:"Strong",6:"Very Strong"}
-    return {"ok": True, "strength": levels.get(score,"Very Weak"), "score": score, "feedback": feedback}
+    return {"ok": True, "strength": levels.get(score,"Very Weak"), "score": score, "feedback": feedback,
+            "entropy_bits": bits, "crack_time": _crack_time(bits), "breach_count": breached}
+
+
+def generate_password(length: int = 20, digits: bool = True, symbols: bool = True, avoid_lookalikes: bool = True) -> dict:
+    """Random password from the operating system's secure random source."""
+    length = max(8, min(int(length), 64))
+    sets = [string.ascii_lowercase, string.ascii_uppercase]
+    if digits:
+        sets.append(string.digits)
+    if symbols:
+        sets.append("!@#$%^&*()-_=+[]{};:,.?")
+    if avoid_lookalikes:
+        sets = ["".join(c for c in chars if c not in "O0oIl1|") for chars in sets]
+    pool = "".join(sets)
+    chars = [secrets.choice(chars) for chars in sets]                    # at least one of each type
+    chars += [secrets.choice(pool) for _ in range(length - len(chars))]
+    secrets.SystemRandom().shuffle(chars)
+    password = "".join(chars)
+    bits = round(length * math.log2(len(pool)), 1)
+    return {"ok": True, "password": password, "length": length, "entropy_bits": bits, "crack_time": _crack_time(bits)}
+
+
+def _b64url_json(part: str):
+    return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)).decode("utf-8"))
 
 
 def _jwt_decode(token: str) -> dict:
+    """Reads a JWT without checking its signature (the tool says so). Works even when the signature is damaged."""
+    token = (token or "").strip()
+    if token.lower().startswith("bearer "):
+        token = token[7:].strip()
     if not token:
         return {"ok": False, "error": "No token provided."}
+    parts = token.split(".")
+    if len(parts) not in (2, 3):
+        return {"ok": False, "error": "That does not look like a JWT. A JWT has three parts separated by dots."}
     try:
-        decoded = jwt.decode(token, options={"verify_signature": False},
-                             algorithms=["HS256","HS384","HS512","RS256","RS384","RS512","ES256","none"])
-        exp = decoded.get("exp")
+        header, payload = _b64url_json(parts[0]), _b64url_json(parts[1])
+        if not isinstance(header, dict) or not isinstance(payload, dict):
+            raise ValueError
+    except Exception:
+        return {"ok": False, "error": "Could not read this token. The header or payload is not valid Base64 JSON."}
+    exp = payload.get("exp")
+    try:
         status = "No exp claim" if exp is None else ("EXPIRED" if float(exp) < time.time() else "Not expired")
-        return {"ok": True, "header": jwt.get_unverified_header(token), "payload": decoded, "expiry": status}
-    except Exception as e:
-        return {"ok": False, "error": "Something went wrong. Please try again."}
+    except (TypeError, ValueError):
+        status = "exp claim is not a number"
+    warnings = []
+    if str(header.get("alg", "")).lower() == "none":
+        warnings.append("alg is 'none': this token is unsigned, so anyone could have written it.")
+    if len(parts) == 2 or not parts[2]:
+        warnings.append("There is no signature part.")
+    return {"ok": True, "header": header, "payload": payload, "expiry": status, "warnings": warnings}
 
 
 SECURITY_HEADERS_LIST = [
@@ -731,10 +892,23 @@ def _log_analyze(text: str) -> dict:
     return {"ok": True, "analysis": [summary] + findings, "lines": len(lines), "events": events[:200]}
 
 
+DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+
+
+def _clean_domain(text: str):
+    """Returns a plain public-looking domain name, or None. Keeps lookups from being pointed at internal names."""
+    d = str(text or "").strip().lower().replace("https://", "").replace("http://", "").split("/")[0].split(":")[0]
+    if not DOMAIN_RE.match(d) or d.endswith((".local", ".internal", ".localhost", ".lan", ".home", ".corp")):
+        return None
+    return d
+
+
 def _dns_lookup(domain: str) -> dict:
     if not domain:
         return {"ok": False, "error": "No domain provided."}
-    domain = domain.replace("https://","").replace("http://","").split("/")[0].strip()
+    domain = _clean_domain(domain)
+    if not domain:
+        return {"ok": False, "error": "Enter a domain name such as example.com."}
     results = {}
     for rtype in ["A","AAAA","MX","NS","TXT"]:
         try:
@@ -749,12 +923,14 @@ def _dns_lookup(domain: str) -> dict:
 def _whois_lookup(domain: str) -> dict:
     if not domain:
         return {"ok": False, "error": "No domain provided."}
-    domain = domain.replace("https://","").replace("http://","").split("/")[0].strip()
+    domain = _clean_domain(domain)
+    if not domain:
+        return {"ok": False, "error": "Enter a domain name such as example.com."}
     try:
         result = whois_lib.whois(domain)
         return {"ok": True, "result": str(result)}
-    except Exception as e:
-        return {"ok": False, "error": "Something went wrong. Please try again."}
+    except Exception:
+        return {"ok": False, "error": "WHOIS did not answer for that domain. Check the spelling or try again in a minute."}
 
 
 # ═══════════════════════════════════════════════════════
@@ -797,6 +973,15 @@ def _extract_target(message: str, tool: str) -> dict:
     return {"text": message}
 
 
+def scrub(text: str) -> str:
+    """Removes configured API keys from error text (some libraries put the full URL, including ?key=..., in errors)."""
+    for secret in (GROQ_API_KEY, VIRUSTOTAL_API_KEY, ABUSEIPDB_API_KEY, SHODAN_API_KEY, HIBP_API_KEY,
+                   os.getenv("OPENROUTER_API_KEY", "")):
+        if secret and len(secret) > 6:
+            text = text.replace(secret, "***")
+    return text
+
+
 def run_agent_tools(message: str, tool_names: list) -> str:
     results = []
     for tool in tool_names:
@@ -807,7 +992,7 @@ def run_agent_tools(message: str, tool_names: list) -> str:
             result = TOOL_REGISTRY[tool](params)
             results.append(f"[TOOL: {tool.upper()}]\n{json.dumps(result, indent=2)}")
         except Exception as e:
-            results.append(f"[TOOL: {tool.upper()}]\nError: {str(e)}")
+            results.append(f"[TOOL: {tool.upper()}]\nError: {scrub(str(e))[:300]}")
     return "\n\n".join(results) if results else ""
 
 
@@ -855,20 +1040,32 @@ async def settings_page():
 
 # ── AUTH ──────────────────────────────────────────────
 
+EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s.]{2,}$")
+# A real bcrypt hash of a random string, used so unknown emails take as long to reject as wrong passwords
+_DUMMY_HASH = bcrypt.hashpw(uuid.uuid4().hex.encode(), bcrypt.gensalt())
+
+
 @app.post("/login")
 def login(data: dict, request: Request):
-    email = data.get("email","").strip().lower()
-    password = data.get("password","").encode()
+    email = str(data.get("email", "")).strip().lower()
+    password = str(data.get("password", "")).encode()
     if not email or not password:
         return {"ok": False, "message": "Please fill in all fields."}
-    if len(recent("login:" + email, 900)) >= 5:
+    # Failures are counted per email AND address, so a stranger cannot lock you out of your own account
+    keys = ("login:" + email + "|" + client_ip(request), "loginip:" + client_ip(request))
+    if len(recent(keys[0], 900)) >= 5 or len(recent(keys[1], 900)) >= 20:
         return {"ok": False, "message": "Too many failed attempts. Try again in 15 minutes."}
     with SessionLocal() as db:
         row = db.query(User).filter(User.email == email).first()
-    if not row or len(password) > 72 or not bcrypt.checkpw(password, row.password.encode()):
-        recent("login:" + email, 900).append(time.time())
+    good = False
+    if len(password) <= 72:
+        good = bcrypt.checkpw(password, row.password.encode() if row else _DUMMY_HASH) and bool(row)
+    if not good:
+        for k in keys:
+            recent(k, 900).append(time.time())
         return {"ok": False, "message": "Wrong email or password."}
-    HITS.pop("login:" + email, None)
+    HITS.pop(keys[0], None)
+    request.session.clear()
     user = {"name": row.name or email.split("@")[0].capitalize(), "email": email, "v": row.session_version or 0}
     request.session["user"] = user
     return {"ok": True, "user": user}
@@ -876,17 +1073,19 @@ def login(data: dict, request: Request):
 
 @app.post("/signup")
 def signup(data: dict, request: Request):
-    name = data.get("name","").strip()
-    email = data.get("email","").strip().lower()
-    password = data.get("password","")
+    name = str(data.get("name", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
+    password = str(data.get("password", ""))
     if not name or not email or not password:
         return {"ok": False, "message": "Please fill in all fields."}
-    if len(password) < 6 or len(password.encode()) > 72:
-        return {"ok": False, "message": "Password must be 6 to 72 characters."}
     if len(name) > 60 or len(email) > 254:
         return {"ok": False, "message": "Name or email is too long."}
-    if limited("signup", 30, 3600):
-        return {"ok": False, "message": "Too many new accounts right now. Try again later."}
+    if not EMAIL_RE.match(email):
+        return {"ok": False, "message": "That email address does not look right."}
+    if len(password) < 8 or len(password.encode()) > 72:
+        return {"ok": False, "message": "Password must be 8 to 72 characters."}
+    if limited("signup:" + client_ip(request), 10, 3600):
+        return {"ok": False, "message": "Too many new accounts from this network. Try again later."}
     hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
     try:
         with SessionLocal() as db:
@@ -894,7 +1093,8 @@ def signup(data: dict, request: Request):
             db.commit()
     except IntegrityError:
         return {"ok": False, "message": "That email is already registered."}
-    user = {"name": name, "email": email}
+    request.session.clear()
+    user = {"name": name, "email": email, "v": 0}
     request.session["user"] = user
     return {"ok": True, "user": user}
 
@@ -961,7 +1161,7 @@ def chat(data: dict, request: Request):
             mode = "thinking"
         personality   = data.get("personality","expert")
         custom_prompt = data.get("customPrompt","").strip()
-        top_k         = int(data.get("topK", 5))
+        top_k         = max(1, min(int(data.get("topK", 5)), 10))
         agent_mode    = data.get("agentMode", True)
         image_b64     = data.get("image_b64", None)
         image_mime    = data.get("image_mime","image/png")
@@ -1138,8 +1338,9 @@ def delete_chat(chat_id: str, request: Request):
         db.query(Message).filter(Message.chat_id == key).delete()
         db.query(Chat).filter(Chat.id == key, Chat.user_id == user_id).delete()
         db.commit()
-    for k in [k for k in list(session_memory) if k.endswith(":" + str(chat_id)[:40])]:
-        del session_memory[k]
+    sid = request.session.get("session_id")
+    if sid:
+        session_memory.pop(f"{sid}:{str(chat_id)[:40]}", None)
     return {"ok": True}
 
 
@@ -1196,9 +1397,11 @@ def analyze_image(
     request: Request = None,
 ):
     try:
+        mime = (file.content_type or "").lower()
+        if mime not in ("image/png", "image/jpeg", "image/webp", "image/gif"):
+            return {"ok": False, "error": "Please choose a PNG, JPEG, WebP or GIF image."}
         data = file.file.read()
         b64  = base64.b64encode(data).decode()
-        mime = file.content_type or "image/png"
         answer = llm_call(
             mode="vision",
             messages=[{"role": "user", "content": prompt}],
@@ -1221,15 +1424,25 @@ def upload(request: Request, file: UploadFile = File(...)):
     if not owner:
         return {"ok": False, "message": "Please log in to upload files."}
     try:
-        name = os.path.basename(file.filename)
+        name = os.path.basename(file.filename or "").strip()
+        if not name or name.startswith(".") or not name.lower().endswith((".pdf", ".txt", ".docx")):
+            return {"ok": False, "message": "Only PDF, TXT and DOCX files are supported."}
+        name = name[:120]
+        with SessionLocal() as db:
+            have = db.query(Document.filename).filter(Document.owner == owner).all()
+        if len(have) >= MAX_DOCS_PER_USER and name not in {h[0] for h in have}:
+            return {"ok": False, "message": f"You can keep up to {MAX_DOCS_PER_USER} files. Delete one first."}
         folder = os.path.join(UPLOAD_DIR, owner)
         os.makedirs(folder, exist_ok=True)
         filepath = os.path.join(folder, name)
         with open(filepath, "wb") as buf:
             shutil.copyfileobj(file.file, buf)
-        text = extract_text(filepath)[:200_000]
+        try:
+            text = extract_text(filepath)[:200_000]
+        finally:
+            if os.path.exists(filepath):
+                os.remove(filepath)      # the text is saved in the database; the raw file is not needed and the disk is small
         if not text.strip():
-            os.remove(filepath)
             return {"ok": False, "message": "Only PDF, TXT and DOCX files with readable text work."}
         n = add_to_rag(text, name, owner)
         try:
@@ -1347,8 +1560,8 @@ def tool_scam(data: dict, request: Request):
 def tool_hash(data: dict):
     text, mode = data.get("text",""), data.get("mode","sha256")
     if not text: return {"ok": False, "error": "No input provided."}
-    if mode == "md5":   result = hashlib.md5(text.encode()).hexdigest()
-    elif mode == "sha1":result = hashlib.sha1(text.encode()).hexdigest()
+    if mode == "md5":   result = hashlib.md5(text.encode(), usedforsecurity=False).hexdigest()
+    elif mode == "sha1":result = hashlib.sha1(text.encode(), usedforsecurity=False).hexdigest()
     else:               result = hashlib.sha256(text.encode()).hexdigest()
     return {"ok": True, "result": result}
 
@@ -1361,6 +1574,17 @@ def tool_base64(data: dict):
         return {"ok": True, "result": result}
     except Exception as e:
         return {"ok": False, "error": "Something went wrong. Please try again."}
+
+@app.post("/tool/passgen")
+def tool_passgen(data: dict):
+    try:
+        r = generate_password(int(data.get("length") or 20), bool(data.get("digits", True)),
+                              bool(data.get("symbols", True)), bool(data.get("avoid_lookalikes", True)))
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "Length must be a number from 8 to 64."}
+    r["result"] = f"{r['password']}\n\nLength {r['length']} · about {r['entropy_bits']} bits of randomness · cracking would take {r['crack_time']}"
+    return r
+
 
 @app.post("/tool/password")
 def tool_password(data: dict):
